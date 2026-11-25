@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "channel": "auto",
+  "preset": "codex-pure-white",
+  "telemetryLayout": "compact",
+  "telemetryCacheMode": "session",
+  "contextLimit": "auto",
+  "modules": {
+    "theme": false,
+    "i18n": true,
+    "metrics": true,
+    "sshRemote": false,
+    "deadlockHealer": false,
+    "zoomShortcuts": false,
+    "cdpAutoRelaunch": true,
+    "customCss": true,
+    "customJs": true
+  },
+  "sshHosts": [],
+  "themeVars": {}
+}

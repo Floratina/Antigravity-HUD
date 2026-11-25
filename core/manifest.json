@@ -1,0 +1,120 @@
+{
+  "name": "antigravity-codex-theme",
+  "version": "1.2.0",
+  "minNodeVersion": "22.13.0",
+  "fullMetricsNodeVersion": "22.13.0",
+  "files": {
+    "daemon.mjs": {
+      "sha256": "6572138b81263edf6b230cab6b28544238da3e483b2831691f6bab2bd482db0c",
+      "bytes": 3766
+    },
+    "daemon/cdp-bridge.mjs": {
+      "sha256": "151321d1b0f041f08fc722f500dd9fdf8e980774a81b770b8fcc2f53d4b7b2bb",
+      "bytes": 27995
+    },
+    "daemon/cdp-relaunch.mjs": {
+      "sha256": "51e9a4212942252547594c3294a6cccba426d081b5934a69fab3068aa21370c1",
+      "bytes": 15048
+    },
+    "daemon/ls-log.mjs": {
+      "sha256": "bc81e76d861392490903eede432ecc64913acb8617835cc7aa01b74fb0509834",
+      "bytes": 2123
+    },
+    "daemon/paths.mjs": {
+      "sha256": "5695e55542886c7b795688be128adbb0364a92490907a6fc2c53b6b0c735e42d",
+      "bytes": 13567
+    },
+    "daemon/protobuf.mjs": {
+      "sha256": "9e1cff0e22d8361fc80a9b7d4076a0071b64bbab036386d644713e2d82cf3367",
+      "bytes": 7375
+    },
+    "daemon/sqlite-metrics.mjs": {
+      "sha256": "50139aabd1872bf47ba4cbcf96c829a17cedc197678e1314acf3d4d5e78bcdfa",
+      "bytes": 21830
+    },
+    "daemon/ssh-remote.mjs": {
+      "sha256": "4915c2323ec6ade10eaa66c56afbc830ef7ed243df467b1457e013a40ccc4145",
+      "bytes": 18428
+    },
+    "daemon/telemetry-renderer.mjs": {
+      "sha256": "463af7fe16a2a28c9210d249b4d92e6214487b9e090c18e8fda4d881e555f64d",
+      "bytes": 20216
+    },
+    "i18n.json": {
+      "sha256": "22f5e7c475d9110c228eaeb94f23a1e60b34918b347d7c726c77d1ae298fd065",
+      "bytes": 117134
+    },
+    "installer/cdp-launch.mjs": {
+      "sha256": "8b63ba4676bbca083fd154687c7784d6279a951c869de4d6fcaf19c56ce61e12",
+      "bytes": 28826
+    },
+    "installer/env.mjs": {
+      "sha256": "0b9394917e972869bce0911340f30242227987850e7e4b5658f306fe123536e2",
+      "bytes": 12591
+    },
+    "installer/features.mjs": {
+      "sha256": "559efeb3d3c7c8220295c114ef7c5a1fff710a13755a6edf48607e241e7df53d",
+      "bytes": 5312
+    },
+    "installer/manifest.mjs": {
+      "sha256": "4001613efc367581f47aa39e7080f39466810a38aff58c373eb654e54da5a651",
+      "bytes": 5745
+    },
+    "installer/service.mjs": {
+      "sha256": "a42491d4c07b98493bd7d4ea82b274fed7e827c1358717c89a8bf33211f6f5eb",
+      "bytes": 13336
+    },
+    "runtime/00-head.js": {
+      "sha256": "dbd0e103f52a779c5b2626f81cd4d24df892818ade4114d8617417687576e468",
+      "bytes": 12256
+    },
+    "runtime/10-guards.js": {
+      "sha256": "f4aedd3e4c615f638fe213c3c9304e51467dd6eceb4ae57b7085db47f6155087",
+      "bytes": 2542
+    },
+    "runtime/20-theme-sync.js": {
+      "sha256": "fd4d48ff82246a690d684a98d9a70f4c1126476d4e7078ed90971ec6a6b98dc5",
+      "bytes": 6481
+    },
+    "runtime/30-antigravity-probe.js": {
+      "sha256": "df553bf2ee72675ca24e9f94ff1a0cd797571e728032c32d2ea1994302545514",
+      "bytes": 7875
+    },
+    "runtime/40-status-machine.js": {
+      "sha256": "8ad1d45561ce91c127e4b6adb4b30fd329f26bf3c0d27858db42622285115ea1",
+      "bytes": 10320
+    },
+    "runtime/50-telemetry-ui.js": {
+      "sha256": "f56c7929c077614220add9460f69441f13b5a2ea6fcca341db8d8213b92a47c3",
+      "bytes": 62640
+    },
+    "runtime/60-i18n-engine.js": {
+      "sha256": "cd47a833fe2df838b3a33ab6fa967c71d70707fd175650c098e8e3d58f1f53d2",
+      "bytes": 37588
+    },
+    "runtime/90-tail.js": {
+      "sha256": "9e9ab5e1219797d146d9c1cf62144aa629cf057a83796c0ddab64c3e47c858b3",
+      "bytes": 2772
+    },
+    "shared.mjs": {
+      "sha256": "986f2acb964253183358d2d4bdea54341d5b2be8f3060101390261586d4ebad2",
+      "bytes": 7088
+    },
+    "styles/00-base.css": {
+      "sha256": "f0bba9e219a971d68f31d16bf125a576f17f790065b7f256a3bf7c9fb792f26a",
+      "bytes": 14992
+    },
+    "styles/10-light-codex.css": {
+      "sha256": "604503205029bb79494946920dcd7baef73050f9709a0cd02ecbd2245ca16275",
+      "bytes": 4073
+    },
+    "styles/20-dark-codex.css": {
+      "sha256": "b3660e55c19d56b0c58143615440a973cf17026dd4501e4aeaf5dff065ef5ecd",
+      "bytes": 7354
+    },
+    "styles/30-telemetry.css": {
+      "sha256": "6d5fe7a2a9dad5def0d1de232073b90fb9c621a5f84bec34a7151543349b9e4c",
+      "bytes": 27476
+    }
+  }
+}

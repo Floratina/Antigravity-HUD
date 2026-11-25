@@ -1,0 +1,8 @@
+# Local runtime & OS-generated files
+*.vbs
+backups/
+core.prev/
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
