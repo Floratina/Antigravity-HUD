@@ -309,6 +309,10 @@
 
   function applyInlineMetricsHtml(textEl, html, cid, allowAnim = true) {
     if (!textEl) return;
+    if (textEl.__agRollSettleTimer) {
+      clearTimeout(textEl.__agRollSettleTimer);
+      textEl.__agRollSettleTimer = null;
+    }
     const sameCid = Boolean(cid && textEl.__agInlineCid === cid);
     const prevSlots = sameCid && textEl.__agPrevInlineSlots ? textEl.__agPrevInlineSlots : null;
 
@@ -326,6 +330,7 @@
     textEl.__agPrevInlineSlots = nextSlots;
 
     if (allowAnim && prevSlots) {
+      const toSettle = [];
       for (let i = 0; i < slotEls.length; i++) {
         const el = slotEls[i];
         const key = el.getAttribute('data-ag-slot') || String(i);
@@ -335,8 +340,21 @@
           const rolledHtml = buildOdometerHtml(prevStr, nextStr);
           if (rolledHtml) {
             el.innerHTML = rolledHtml;
+            toSettle.push({ el, text: nextStr });
           }
         }
+      }
+      if (toSettle.length > 0) {
+        textEl.__agRollSettleTimer = setTimeout(() => {
+          textEl.__agRollSettleTimer = null;
+          if (!textEl.isConnected) return;
+          for (let i = 0; i < toSettle.length; i++) {
+            const item = toSettle[i];
+            if (item.el && item.el.isConnected) {
+              item.el.textContent = item.text;
+            }
+          }
+        }, 490);
       }
     }
   }
@@ -359,6 +377,10 @@
 
   function applyTooltipHtml(tt, html, cid) {
     if (!tt) return;
+    if (tt.__agRollSettleTimer) {
+      clearTimeout(tt.__agRollSettleTimer);
+      tt.__agRollSettleTimer = null;
+    }
     const sameCid = Boolean(cid && tt.__agHeroCid === cid);
     const prevVals = sameCid && Array.isArray(tt.__agPrevHeroVals) ? tt.__agPrevHeroVals : null;
     const prevBars = sameCid && Array.isArray(tt.__agPrevBarWidths) ? tt.__agPrevBarWidths : null;
@@ -375,6 +397,7 @@
     tt.__agPrevBarWidths = nextBars;
 
     if (isVisible && prevVals) {
+      const toSettle = [];
       for (let i = 0; i < heroEls.length; i++) {
         const el = heroEls[i];
         const prevStr = prevVals[i] || '';
@@ -383,8 +406,21 @@
           const rolledHtml = buildOdometerHtml(prevStr, nextStr);
           if (rolledHtml) {
             el.innerHTML = rolledHtml;
+            toSettle.push({ el, text: nextStr });
           }
         }
+      }
+      if (toSettle.length > 0) {
+        tt.__agRollSettleTimer = setTimeout(() => {
+          tt.__agRollSettleTimer = null;
+          if (!tt.isConnected) return;
+          for (let i = 0; i < toSettle.length; i++) {
+            const item = toSettle[i];
+            if (item.el && item.el.isConnected) {
+              item.el.textContent = item.text;
+            }
+          }
+        }, 490);
       }
     }
 
@@ -696,7 +732,7 @@
     const rightUsed = Math.ceil(rightGroup.getBoundingClientRect().width || 0);
     const freeWidth = rowWidth - leftUsed - rightUsed - 32;
 
-    const threshold = prevMode === 'middle' ? 168 : 202;
+    const threshold = prevMode === 'middle' ? 168 : 198;
     const mode = rowWidth > 0 && freeWidth >= threshold ? 'middle' : 'bottom';
     const sig = mode + ':' + Math.round(rowWidth / 8);
 
@@ -872,7 +908,7 @@
       const textEl = pill.querySelector('.ag-live-metrics-text');
       if (textEl && hasInlineData) {
         if (textEl.getAttribute('data-ag-raw-html') !== m.inlineHtml) {
-          applyInlineMetricsHtml(textEl, m.inlineHtml, cid, true);
+          applyInlineMetricsHtml(textEl, m.inlineHtml, curCid, true);
         }
       } else if (textEl && !hasInlineData && showPill) {
         const fallbackLabel =
@@ -1067,14 +1103,42 @@
     const promptTok = typeof t.promptTok === 'number' ? t.promptTok : t.inTok + t.cacheWrite + t.cacheRead;
     const promptStr = t.promptStr || '';
     if (promptTok > 0 && promptStr) {
-      parts.push('<span>In ' + escapeStatusHtml(promptStr) + '</span>');
+      parts.push(
+        '<span class="ag-metric-item" aria-label="输入">' +
+          AG_ICO_IN +
+          '<span>' +
+          escapeStatusHtml(promptStr) +
+          '</span></span>'
+      );
     }
-    if (t.outTok > 0) parts.push('<span>Out ' + escapeStatusHtml(t.outStr) + '</span>');
+    if (t.outTok > 0) {
+      parts.push(
+        '<span class="ag-metric-item" aria-label="输出">' +
+          AG_ICO_OUT +
+          '<span>' +
+          escapeStatusHtml(t.outStr) +
+          '</span></span>'
+      );
+    }
     if (promptTok > 0 && t.cacheRate) {
-      parts.push('<span>Cache ' + escapeStatusHtml(t.cacheRate) + '</span>');
+      parts.push(
+        '<span class="ag-metric-item" aria-label="缓存命中率">' +
+          AG_ICO_CACHE +
+          '<span>' +
+          escapeStatusHtml(t.cacheRate) +
+          '</span></span>'
+      );
     }
-    if (t.tps > 0) parts.push('<span>' + t.tps + ' t/s</span>');
-    const html = parts.join('<span class="ag-sep"> · </span>');
+    if (t.tps > 0) {
+      parts.push(
+        '<span class="ag-metric-item" aria-label="生成速度">' +
+          AG_ICO_TICKETS +
+          '<span>' +
+          t.tps +
+          ' t/s</span></span>'
+      );
+    }
+    const html = parts.join('');
 
     const rows = [];
     if (t.lastCtx > 0) {

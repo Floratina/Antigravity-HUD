@@ -38,7 +38,6 @@
     backend: boot.backend || 'node-daemon',
     version: PATCH_VERSION,
     enabled: ENABLED,
-    telemetryLayout: boot.telemetryLayout === 'detailed' ? 'detailed' : 'compact',
     telemetryCacheMode: boot.telemetryCacheMode === 'step' ? 'step' : 'session',
     modules: Object.assign({}, MODULES),
     sshHostsCount:

@@ -213,6 +213,7 @@ async function runInstall({ forceSyncUser = false, skipBuild = false } = {}) {
     try {
       const cfg = JSON.parse(stripUtf8Bom(fs.readFileSync(cfgPath, 'utf8')));
       if (typeof cfg.enabled !== 'boolean') cfg.enabled = true;
+      delete cfg.telemetryLayout;
       if (!cfg.modules || typeof cfg.modules !== 'object') cfg.modules = {};
       cfg.modules.theme = false;
       cfg.modules.cdpAutoRelaunch = false;

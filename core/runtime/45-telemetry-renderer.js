@@ -102,9 +102,45 @@
     return '<span class="' + cls + '" aria-label="' + escapeStatusHtml(title) + '"></span>';
   }
 
+  const AG_ICO_TICKETS =
+    '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="m3.173 8.18 11-5a2 2 0 0 1 2.647.993L18.56 8"/>' +
+    '<path d="M6 10V8"/><path d="M6 14v1"/><path d="M6 19v2"/>' +
+    '<rect x="2" y="8" width="20" height="13" rx="2"/>' +
+    '</svg>';
+
+  const AG_ICO_CTX =
+    '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/>' +
+    '<path d="M7 11h10"/><path d="M7 15h6"/><path d="M7 7h8"/>' +
+    '</svg>';
+
+  const AG_ICO_CACHE =
+    '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 2a10 10 0 0 1 7.38 16.75"/>' +
+    '<path d="m16 9-5.5 5.5L8 12"/>' +
+    '<path d="M2.5 8.875a10 10 0 0 0-.5 3"/>' +
+    '<path d="M2.83 16a10 10 0 0 0 2.43 3.4"/>' +
+    '<path d="M4.636 5.235a10 10 0 0 1 .891-.857"/>' +
+    '<path d="M8.644 21.42a10 10 0 0 0 7.631-.38"/>' +
+    '</svg>';
+
+  const AG_ICO_IN =
+    '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 21V11"/>' +
+    '<path d="m16 15-4-4-4 4"/>' +
+    '<path d="M8 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/>' +
+    '</svg>';
+
+  const AG_ICO_OUT =
+    '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M12 3v10"/>' +
+    '<path d="m8 9 4 4 4-4"/>' +
+    '<path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/>' +
+    '</svg>';
+
   function buildTooltipQuickPrefsHtml(runtimeCfg) {
     const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
-    const layout = cfg.telemetryLayout === 'detailed' ? 'detailed' : 'compact';
     const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const mods = cfg.modules || MODULES;
     const i18nOn = mods.i18n !== false;
@@ -113,17 +149,6 @@
     return (
       '<div class="ag-tt-prefs">' +
       '<div class="ag-tt-prefs-inner">' +
-      '<div class="ag-tt-prefs-row">' +
-      '<span class="ag-tt-prefs-lbl">底部统计内容</span>' +
-      '<span class="ag-hud-seg" role="group" aria-label="底部统计内容">' +
-      '<button type="button" class="ag-hud-seg-btn' +
-      (layout === 'compact' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryLayout" data-ag-cfg-val="compact">紧凑</button>' +
-      '<button type="button" class="ag-hud-seg-btn' +
-      (layout === 'detailed' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryLayout" data-ag-cfg-val="detailed">详细</button>' +
-      '</span>' +
-      '</div>' +
       '<div class="ag-tt-prefs-row">' +
       '<span class="ag-tt-prefs-lbl">缓存命中口径</span>' +
       '<span class="ag-hud-seg" role="group" aria-label="缓存命中口径">' +
@@ -155,51 +180,24 @@
   function renderInlineTelemetryFromStats(stats, runtimeCfg) {
     if (!stats) return '';
     const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
-    const telemetryLayout = cfg.telemetryLayout === 'detailed' ? 'detailed' : 'compact';
     const telemetryCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const statusDotHtml = buildDefaultStatusDotHtml(stats);
     const displayTps = Number(stats.tps) || 0;
-    const ttft = Number(stats.ttft) || 0;
-    const lastCtx = Number(stats.ctx) || 0;
-    const limitKStr = stats.limitStr || formatContextLimitLabelHud(stats.contextLimit);
     const ctxPct = Number(stats.ctxPct) || 0;
     const ctxClass =
       stats.ctxClass || (ctxPct >= 90 ? 'ag-ctx-crit' : ctxPct >= 75 ? 'ag-ctx-warn' : 'ag-ctx-ok');
     const compactedPending = Boolean(stats.compactedPending);
-    const outTok = Number(stats.outTok) || 0;
     const lastCacheRate = stripPercentSuffix(stats.stepCacheRate);
     const sessionCacheRate = stripPercentSuffix(stats.sessionCacheRate);
 
-    if (telemetryLayout === 'detailed') {
-      const inlineCtxHtml = compactedPending
-        ? '<span class="ag-ctx-compacted">Ctx 已压缩</span>'
-        : '<span>Ctx <span class="ag-inline-num" data-ag-slot="ctx-used">' +
-          fmtTokHud(lastCtx) +
-          '</span>/' +
-          escapeStatusHtml(limitKStr) +
-          ' <span class="' +
-          ctxClass +
-          '">(<span class="ag-inline-num" data-ag-slot="ctx-pct">' +
-          ctxPct +
-          '%</span>)</span></span>';
-      return (
-        statusDotHtml +
-        [
-          '<span><span class="ag-inline-num" data-ag-slot="tps">' + Math.round(displayTps) + '</span> t/s</span>',
-          '<span class="ag-sep">·</span>',
-          '<span>TTFT <span class="ag-inline-num" data-ag-slot="ttft">' + ttft.toFixed(1) + 's</span></span>',
-          '<span class="ag-sep">·</span>',
-          inlineCtxHtml,
-          '<span class="ag-sep">·</span>',
-          '<span>Out <span class="ag-inline-num" data-ag-slot="out">' + fmtTokHud(outTok) + '</span></span>'
-        ].join('')
-      );
-    }
-
     const cacheVal = telemetryCacheMode === 'step' ? lastCacheRate : sessionCacheRate;
-    const compactCtxHtml = compactedPending
-      ? '<span class="ag-ctx-compacted">Ctx 已压缩</span>'
-      : '<span>Ctx <span class="' +
+    const ctxHtml = compactedPending
+      ? '<span class="ag-metric-item" aria-label="上下文状态">' +
+        AG_ICO_CTX +
+        '<span class="ag-ctx-compacted">已压缩</span></span>'
+      : '<span class="ag-metric-item" aria-label="上下文占比">' +
+        AG_ICO_CTX +
+        '<span class="' +
         ctxClass +
         ' ag-inline-num" data-ag-slot="ctx-pct">' +
         ctxPct +
@@ -207,13 +205,17 @@
 
     return (
       statusDotHtml +
-      [
-        '<span><span class="ag-inline-num" data-ag-slot="tps">' + Math.round(displayTps) + '</span> t/s</span>',
-        '<span class="ag-sep">·</span>',
-        compactCtxHtml,
-        '<span class="ag-sep">·</span>',
-        '<span>Cache <span class="ag-inline-num" data-ag-slot="cache">' + cacheVal + '%</span></span>'
-      ].join('')
+      '<span class="ag-metric-item" aria-label="生成速度">' +
+      AG_ICO_TICKETS +
+      '<span><span class="ag-inline-num" data-ag-slot="tps">' +
+      Math.round(displayTps) +
+      '</span> t/s</span></span>' +
+      ctxHtml +
+      '<span class="ag-metric-item" aria-label="缓存命中率">' +
+      AG_ICO_CACHE +
+      '<span class="ag-inline-num" data-ag-slot="cache">' +
+      cacheVal +
+      '%</span></span>'
     );
   }
 

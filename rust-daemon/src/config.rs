@@ -308,7 +308,6 @@ impl Default for ModulesConfig {
 pub struct ActiveConfig {
     pub enabled: bool,
     pub channel: String,
-    pub telemetry_layout: String,
     pub telemetry_cache_mode: String,
     pub manual_context_limit: u64,
     pub fallback_context_limit: u64,
@@ -323,7 +322,6 @@ impl Default for ActiveConfig {
         Self {
             enabled: true,
             channel: "auto".to_string(),
-            telemetry_layout: "compact".to_string(),
             telemetry_cache_mode: "session".to_string(),
             manual_context_limit: 0,
             fallback_context_limit: 256_000,
@@ -546,10 +544,7 @@ impl BundleController {
         }
         let cur_obj = cur_val.as_object_mut().unwrap();
 
-        if let Some(layout) = patch_obj.get("telemetryLayout").and_then(|v| v.as_str()) {
-            let clean = if layout == "detailed" { "detailed" } else { "compact" };
-            cur_obj.insert("telemetryLayout".to_string(), Value::String(clean.to_string()));
-        }
+        cur_obj.remove("telemetryLayout");
         if let Some(cache_mode) = patch_obj.get("telemetryCacheMode").and_then(|v| v.as_str()) {
             let clean = if cache_mode == "step" { "step" } else { "session" };
             cur_obj.insert("telemetryCacheMode".to_string(), Value::String(clean.to_string()));
@@ -653,10 +648,6 @@ impl BundleController {
             })
             .unwrap_or_else(|| "auto".to_string());
 
-        let telemetry_layout = match user_cfg.get("telemetryLayout").and_then(|v| v.as_str()) {
-            Some("detailed") => "detailed".to_string(),
-            _ => "compact".to_string(),
-        };
         let telemetry_cache_mode = match user_cfg.get("telemetryCacheMode").and_then(|v| v.as_str()) {
             Some("step") => "step".to_string(),
             _ => "session".to_string(),
@@ -818,7 +809,6 @@ impl BundleController {
 
         let dict_json = serde_json::to_string(&merged_dict).unwrap_or_else(|_| "{}".to_string());
         let meta_json = serde_json::to_string(&json!({
-            "telemetryLayout": telemetry_layout,
             "telemetryCacheMode": telemetry_cache_mode,
             "modules": modules,
             "themeVars": theme_vars,
@@ -867,7 +857,6 @@ impl BundleController {
             "platform": platform_str,
             "enabled": enabled,
             "preset": "codex-pure-white",
-            "telemetryLayout": telemetry_layout,
             "telemetryCacheMode": telemetry_cache_mode,
             "cssText": base_css,
             "customCss": custom_css,
@@ -878,7 +867,6 @@ impl BundleController {
             "userConfig": {
                 "enabled": enabled,
                 "channel": channel,
-                "telemetryLayout": telemetry_layout,
                 "telemetryCacheMode": telemetry_cache_mode,
                 "contextLimit": context_limit_val,
                 "modules": modules,
@@ -895,7 +883,6 @@ impl BundleController {
         self.active_config = ActiveConfig {
             enabled,
             channel,
-            telemetry_layout,
             telemetry_cache_mode,
             manual_context_limit,
             fallback_context_limit,

@@ -25,7 +25,7 @@
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
   font-size: 12px !important;
-  font-weight: 400 !important;
+  font-weight: 350 !important;
   letter-spacing: 0 !important;
   line-height: 1.2 !important;
   color: var(--secondary-foreground, #404040) !important;
@@ -33,15 +33,38 @@
 }
 
 :is(#ag-live-metrics-pill, .ag-live-metrics-pill) :is(#ag-live-metrics-text, .ag-live-metrics-text) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
   font-size: 12px !important;
-  font-weight: 400 !important;
+  font-weight: 350 !important;
   letter-spacing: 0 !important;
   line-height: 1.35 !important;
   padding-block: 2px !important;
   color: inherit !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-metric-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-metric-ico {
+  display: block !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  opacity: 0.72 !important;
+  transition: opacity 0.14s ease !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill):hover .ag-metric-ico {
+  opacity: 0.92 !important;
 }
 
 :is(#ag-live-metrics-pill, .ag-live-metrics-pill):hover,
@@ -534,8 +557,32 @@
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
   font-size: 12px !important;
-  font-weight: 400 !important;
+  font-weight: 350 !important;
   letter-spacing: 0 !important;
+}
+
+.ag-turn-metrics {
+  gap: 10px !important;
+}
+
+.ag-turn-metrics .ag-metric-item {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex-shrink: 0 !important;
+}
+
+.ag-turn-metrics .ag-metric-ico {
+  display: block !important;
+  width: 14px !important;
+  height: 14px !important;
+  flex-shrink: 0 !important;
+  opacity: 0.72 !important;
+  transition: opacity 0.14s ease !important;
+}
+
+.ag-turn-metrics:hover .ag-metric-ico {
+  opacity: 0.92 !important;
 }
 
 .ag-turn-metrics,
@@ -749,6 +796,7 @@
 }
 
 :is(#ag-live-metrics-tooltip, #ag-live-metrics-pill, .ag-live-metrics-pill) .ag-roll-slot {
+  position: relative !important;
   display: inline-grid !important;
   align-items: center !important;
   justify-items: center !important;
@@ -760,7 +808,16 @@
   mask-image: linear-gradient(transparent 0%, #000 22%, #000 78%, transparent 100%) !important;
 }
 
-:is(#ag-live-metrics-tooltip, #ag-live-metrics-pill, .ag-live-metrics-pill) .ag-roll-old,
+:is(#ag-live-metrics-tooltip, #ag-live-metrics-pill, .ag-live-metrics-pill) .ag-roll-old {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  will-change: transform, opacity !important;
+}
+
 :is(#ag-live-metrics-tooltip, #ag-live-metrics-pill, .ag-live-metrics-pill) .ag-roll-new {
   grid-area: 1 / 1 !important;
   display: inline-block !important;

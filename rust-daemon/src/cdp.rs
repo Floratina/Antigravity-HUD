@@ -808,12 +808,11 @@ impl CdpManager {
             };
 
             let session_key = format!(
-                "{}@{}|lim:{}:{}|ly:{}:{}{}",
+                "{}@{}|lim:{}:{}|cm:{}{}",
                 cid,
                 raw_sig,
                 cfg.manual_context_limit,
                 cfg.fallback_context_limit,
-                cfg.telemetry_layout,
                 cfg.telemetry_cache_mode,
                 if ls_sig.is_empty() {
                     String::new()

@@ -74,7 +74,9 @@
 }
 
 :is(#ag-live-metrics-pill, .ag-live-metrics-pill) :is(#ag-live-metrics-text, .ag-live-metrics-text) {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
@@ -85,6 +87,26 @@
   font-weight: 500 !important;
   letter-spacing: -0.025em !important;
   color: inherit !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-metric-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  flex-shrink: 0;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-metric-ico {
+  display: block;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill):hover .ag-metric-ico {
+  opacity: 0.92;
 }
 
 #antigravity\.agentSidePanelInputBox :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-sep,
@@ -711,7 +733,7 @@
 .ag-turn-metrics {
   display: inline-flex;
   align-items: center;
-  gap: 0;
+  gap: 9px;
   min-width: 0;
   max-width: 100%;
   font-family: var(--font-mono, "SF Mono", Menlo, Monaco, ui-monospace, SFMono-Regular, "PingFang SC", Consolas, monospace) !important;
@@ -737,8 +759,29 @@
 .ag-turn-metrics .ag-turn-model {
   font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", sans-serif) !important;
   font-weight: 500 !important;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ag-turn-metrics .ag-metric-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  flex-shrink: 0;
+}
+
+.ag-turn-metrics .ag-metric-ico {
+  display: block;
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+
+.ag-turn-metrics:hover .ag-metric-ico {
+  opacity: 0.92;
 }
 
 .ag-turn-metrics .ag-sep {

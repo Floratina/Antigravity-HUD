@@ -877,11 +877,10 @@ struct DbQuerySnapshot {
 
 fn build_full_session_sig(raw_db_sig: &str, cfg: &ActiveConfig, ls_sig: &str) -> String {
     let base = format!(
-        "{}|lim:{}:{}|ly:{}:{}",
+        "{}|lim:{}:{}|cm:{}",
         raw_db_sig,
         cfg.manual_context_limit,
         cfg.fallback_context_limit,
-        cfg.telemetry_layout,
         cfg.telemetry_cache_mode
     );
     if ls_sig.is_empty() {

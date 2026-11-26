@@ -8,9 +8,6 @@
   function sendHudConfigPatch(patch) {
     if (!patch || typeof patch !== 'object') return;
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
-    if (typeof patch.telemetryLayout === 'string') {
-      cfg.telemetryLayout = patch.telemetryLayout === 'detailed' ? 'detailed' : 'compact';
-    }
     if (typeof patch.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = patch.telemetryCacheMode === 'step' ? 'step' : 'session';
     }
@@ -79,7 +76,6 @@
   function buildHudPluginCardInnerHtml() {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
-    const layout = cfg.telemetryLayout === 'detailed' ? 'detailed' : 'compact';
     const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const i18nOn = mods.i18n !== false;
     const metricsOn = mods.metrics !== false;
@@ -122,22 +118,8 @@
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">底部统计栏布局</div>' +
-      '<div class="ag-hud-row-desc">紧凑显示速度、上下文占比与缓存；详细额外显示 TTFT 与单步输出</div>' +
-      '</div>' +
-      '<span class="ag-hud-seg" role="group" aria-label="底部统计栏布局">' +
-      '<button type="button" class="ag-hud-seg-btn' +
-      (layout === 'compact' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryLayout" data-ag-cfg-val="compact">紧凑</button>' +
-      '<button type="button" class="ag-hud-seg-btn' +
-      (layout === 'detailed' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryLayout" data-ag-cfg-val="detailed">详细</button>' +
-      '</span>' +
-      '</div>' +
-      '<div class="ag-hud-row">' +
-      '<div class="ag-hud-row-text">' +
       '<div class="ag-hud-row-name">缓存命中率口径</div>' +
-      '<div class="ag-hud-row-desc">切换紧凑模式下展示整场会话累计命中率或最近单步命中率</div>' +
+      '<div class="ag-hud-row-desc">切换底栏展示整场会话累计命中率或最近单步命中率</div>' +
       '</div>' +
       '<span class="ag-hud-seg" role="group" aria-label="缓存命中率口径">' +
       '<button type="button" class="ag-hud-seg-btn' +
@@ -196,7 +178,7 @@
         const btn = segBtns[i];
         const key = btn.getAttribute('data-ag-cfg-key');
         const val = btn.getAttribute('data-ag-cfg-val');
-        const cur = key === 'telemetryLayout' ? cfg.telemetryLayout : cfg.telemetryCacheMode;
+        const cur = key ? cfg[key] : '';
         btn.classList.toggle('is-active', cur === val);
       }
       const modBtns = root.querySelectorAll('[data-ag-cfg-mod]');
