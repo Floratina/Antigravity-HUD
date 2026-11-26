@@ -102,11 +102,11 @@
     return '<span class="' + cls + '" aria-label="' + escapeStatusHtml(title) + '"></span>';
   }
 
-  const AG_ICO_TICKETS =
+  const AG_ICO_SPEED =
     '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="m3.173 8.18 11-5a2 2 0 0 1 2.647.993L18.56 8"/>' +
-    '<path d="M6 10V8"/><path d="M6 14v1"/><path d="M6 19v2"/>' +
-    '<rect x="2" y="8" width="20" height="13" rx="2"/>' +
+    '<path d="M15.6 2.7a10 10 0 1 0 5.7 5.7"/>' +
+    '<circle cx="12" cy="12" r="2"/>' +
+    '<path d="M13.4 10.6 19 5"/>' +
     '</svg>';
 
   const AG_ICO_CTX =
@@ -215,7 +215,7 @@
     return (
       statusDotHtml +
       '<span class="ag-metric-item" aria-label="生成速度">' +
-      AG_ICO_TICKETS +
+      AG_ICO_SPEED +
       '<span><span class="ag-inline-num" data-ag-slot="tps">' +
       tpsText +
       '</span> t/s</span></span>' +

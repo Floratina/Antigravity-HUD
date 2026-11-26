@@ -1139,7 +1139,7 @@
     if (hasTurnTps) {
       parts.push(
         '<span class="ag-metric-item" aria-label="生成速度">' +
-          AG_ICO_TICKETS +
+          AG_ICO_SPEED +
           '<span>' +
           Math.round(Number(t.tps)) +
           ' t/s</span></span>'
