@@ -511,6 +511,7 @@ export function createMetricsReader({ getDatabaseSync, getConfig }) {
           tps: Math.round(displayTps),
           streamTps: Number(streamTps.toFixed(1)),
           e2eTps: Number(e2eTps.toFixed(1)),
+          streamTpsValid: Boolean(streamTpsValid),
           ttft: Number(last.ttft.toFixed(2)),
           streamDur: Number(last.stream.toFixed(2)),
           totDur: Number(last.totDur.toFixed(2)),
@@ -519,6 +520,8 @@ export function createMetricsReader({ getDatabaseSync, getConfig }) {
           cacheWrite: last.cacheWrite,
           cacheRead: last.cacheRead,
           outTok: last.outTok,
+          thinkTok: last.thinkTok,
+          respTok: last.respTok,
           contextLimit: contextLimitTokens,
           limitStr: limitKStr,
           remainCtx,
@@ -541,7 +544,21 @@ export function createMetricsReader({ getDatabaseSync, getConfig }) {
           statusLevel,
           statusDotHtml,
           stepCacheRate: lastCacheRate + '%',
-          sessionCacheRate: sessionCacheRate + '%'
+          sessionCacheRate: sessionCacheRate + '%',
+          turnSteps,
+          turnOut,
+          turnThink,
+          turnResp,
+          turnDur: Number(turnDur.toFixed(2)),
+          userStepsCount,
+          validCount: valid.length,
+          totalIn,
+          totalCacheWrite,
+          totalCache,
+          totalPrompt,
+          totalOut,
+          totalThink,
+          totalResp
         }
       };
       setMetricsCache(dbPath, { sig, payload });

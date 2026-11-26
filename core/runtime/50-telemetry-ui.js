@@ -429,16 +429,18 @@
     if (immediate) {
       tt.setAttribute('data-ag-no-expand-anim', '1');
       tt.removeAttribute('data-expanded');
+      tt.removeAttribute('data-prefs');
       void tt.offsetHeight;
       tt.removeAttribute('data-ag-no-expand-anim');
       return;
     }
-    if (tt.getAttribute('data-expanded') === '1') {
+    if (tt.getAttribute('data-expanded') === '1' || tt.getAttribute('data-prefs') === '1') {
       window.__ag_tt_reset_expand_timer = setTimeout(() => {
         window.__ag_tt_reset_expand_timer = null;
         if (tt && tt.getAttribute('data-visible') !== '1') {
           tt.setAttribute('data-ag-no-expand-anim', '1');
           tt.removeAttribute('data-expanded');
+          tt.removeAttribute('data-prefs');
           void tt.offsetHeight;
           tt.removeAttribute('data-ag-no-expand-anim');
         }
@@ -476,6 +478,26 @@
           window.__ag_tt_hide_timer = null;
         }
         cancelTooltipResetExpandTimer();
+        if (typeof window.__ag_handle_hud_cfg_click === 'function' && window.__ag_handle_hud_cfg_click(e)) {
+          return;
+        }
+        const prefsBtn = e.target && e.target.closest ? e.target.closest('[data-ag-tt-prefs="1"]') : null;
+        if (prefsBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const hasPrefs = tt.getAttribute('data-prefs') === '1';
+          if (hasPrefs) {
+            tt.removeAttribute('data-prefs');
+          } else {
+            tt.setAttribute('data-prefs', '1');
+            window.__ag_tt_pinned = true;
+          }
+          const ownerKey = window.__ag_tt_owner_pane || 'main';
+          const ownerPane = getPaneByKey(ownerKey);
+          const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
+          if (pill) positionMetricsTooltip(pill, tt, ownerPane ? ownerPane.inputBox : null);
+          return;
+        }
         const btn = e.target && e.target.closest ? e.target.closest('.ag-tt-btn-toggle') : null;
         if (!btn) return;
         e.preventDefault();
@@ -502,6 +524,9 @@
     const pane = getPaneByKey(paneKey);
     const cid = pane ? pane.cid : paneKey === 'main' ? extractCascadeId() : '';
     const m = cid ? metricsByCid[cid] : null;
+    if (m && m.hasData && m.stats && typeof hydrateTelemetryHtmlInPlace === 'function') {
+      hydrateTelemetryHtmlInPlace(m, window.__ag_hud_runtime_cfg);
+    }
     if (!m || !m.tooltipHtml) return null;
     window.__ag_tt_owner_pane = paneKey;
     tt.setAttribute('data-ag-owner-pane', paneKey);
@@ -1372,12 +1397,60 @@
     } catch (e) {}
   }
 
+  window.__ag_rerender_cached_telemetry = function () {
+    const cids = Object.keys(metricsByCid);
+    for (let i = 0; i < cids.length; i++) {
+      const item = metricsByCid[cids[i]];
+      if (item && item.hasData && item.stats && typeof hydrateTelemetryHtmlInPlace === 'function') {
+        hydrateTelemetryHtmlInPlace(item, window.__ag_hud_runtime_cfg);
+      }
+    }
+    if (!MODULES.metrics) {
+      hideTurnMetricsTooltip(true);
+      const tt = document.getElementById('ag-live-metrics-tooltip');
+      if (tt) closeMetricsTooltipGracefully(tt, true);
+      document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
+      return;
+    }
+    const panes = discoverConversationPanes();
+    for (let i = 0; i < panes.length; i++) {
+      const pane = panes[i];
+      const payload = pane.cid ? metricsByCid[pane.cid] : null;
+      if (!payload || !payload.hasData) continue;
+      const pill = ensureMetricsPillForPane(pane, true, false);
+      if (pill && payload.inlineHtml) {
+        const textEl = pill.querySelector('.ag-live-metrics-text');
+        if (textEl && textEl.getAttribute('data-ag-raw-html') !== payload.inlineHtml) {
+          applyInlineMetricsHtml(textEl, payload.inlineHtml, pane.cid, false);
+        }
+      }
+      if (payload.tooltipHtml && (window.__ag_tt_owner_pane || 'main') === pane.key) {
+        const tt = document.getElementById('ag-live-metrics-tooltip');
+        if (tt && tt.getAttribute('data-ag-raw-tt') !== payload.tooltipHtml) {
+          applyTooltipHtml(tt, payload.tooltipHtml, pane.cid);
+          if (pill && tt.getAttribute('data-visible') === '1') {
+            positionMetricsTooltip(pill, tt, pane.inputBox, { preserveLeft: true });
+          }
+        }
+      }
+    }
+    renderTurnMetrics();
+    applyPendingWaitVisuals();
+  };
+
   window.__ag_render_metrics = function (payload) {
     window.__ag_last_daemon_hb = Date.now();
+    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+      window.__ag_last_hb_mono = performance.now();
+    }
     if (!payload || typeof payload !== 'object') return;
     const payloadCid = String(payload.cid || payload.cascadeId || '').trim();
     const watched = getWatchedCascadeIds();
     if (!payloadCid || !watched.includes(payloadCid)) return;
+
+    if (payload.hasData && payload.stats && typeof hydrateTelemetryHtmlInPlace === 'function') {
+      hydrateTelemetryHtmlInPlace(payload, window.__ag_hud_runtime_cfg);
+    }
 
     storeMetricsPayload(payloadCid, payload);
     const mainCid = extractCascadeId();

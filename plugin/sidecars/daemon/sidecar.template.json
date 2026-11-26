@@ -1,0 +1,6 @@
+{
+  "display_name": "Antigravity HUD Daemon",
+  "description": "CDP localization, live read-only SQLite telemetry, and hot-reload asset injector",
+  "command": "__SIDECAR_EXE_PATH__",
+  "restart_policy": "always"
+}

@@ -34,7 +34,7 @@
   }
 
   function finishDomMount() {
-    if (MODULES.theme !== false && typeof syncThemePreset === 'function') {
+    if (typeof syncThemePreset === 'function') {
       syncThemePreset();
       if (window.__ag_theme_mode_observer && document.body) {
         try {
@@ -44,9 +44,9 @@
           });
         } catch (e) {}
       }
-    } else {
+    }
+    if (MODULES.theme === false) {
       document.documentElement.removeAttribute('data-ag-preset');
-      document.documentElement.removeAttribute('data-ag-theme-mode');
     }
     if (MODULES.i18n && document.body && typeof scanBodyFn === 'function') {
       scanBodyFn(document.body);

@@ -1,0 +1,7 @@
+{
+  "name": "agy-hud",
+  "displayName": "Antigravity HUD",
+  "version": "2.0.0",
+  "description": "面向 Antigravity 桌面端的中文界面本地化与原生融合实时 Token / 状态仪表盘（Rust Sidecar 驱动，支持外部样式与词条热重载）。",
+  "logo": "assets/logo.svg"
+}

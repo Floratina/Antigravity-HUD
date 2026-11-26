@@ -1,0 +1,21 @@
+[package]
+name = "agy-hud-sidecar"
+version = "2.0.0"
+edition = "2024"
+description = "Native Rust Plugin Sidecar for Antigravity-HUD (Localization, Live SQLite Telemetry & CDP Hot-Reload)"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+regex-lite = "0.1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+tungstenite = "0.26"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+codegen-units = 1

@@ -1,0 +1,280 @@
+/* ============================================================================
+ * core/styles/40-hud-settings.css — Native Plugin Detail Card & Tooltip Quick
+ * Preferences Drawer (follows stageshow native craft rules)
+ * ============================================================================ */
+
+/* 1. Shared Native Segmented Control & Switch */
+.ag-hud-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 7px;
+  background-color: color-mix(in srgb, var(--foreground, #0D0F12) 6%, transparent);
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-hud-seg {
+  background-color: rgba(255, 255, 255, 0.075);
+}
+
+.ag-hud-seg-btn {
+  appearance: none;
+  border: none !important;
+  margin: 0;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background-color: transparent;
+  font-family: var(--ag-native-font, "Google Sans Flex", "Google Sans", system-ui, sans-serif) !important;
+  font-synthesis-weight: none !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+  color: var(--muted-foreground, #6B7280) !important;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ag-hud-seg-btn:hover {
+  color: var(--foreground, #0D0F12) !important;
+}
+
+.ag-hud-seg-btn.is-active {
+  background-color: var(--background, #FFFFFF) !important;
+  color: var(--foreground, #0D0F12) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-hud-seg-btn.is-active {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--foreground, #EAF2F2) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+.ag-hud-switch {
+  appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  margin: 0;
+  border: none !important;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--foreground, #0D0F12) 16%, transparent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-hud-switch {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.ag-hud-switch[aria-checked="true"] {
+  background-color: var(--primary, #2B7FFF) !important;
+}
+
+.ag-hud-switch-thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  transform: translateX(0);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.ag-hud-switch[aria-checked="true"] .ag-hud-switch-thumb {
+  transform: translateX(14px);
+}
+
+/* 2. Tooltip Footer Actions & Continuous Quick-Preferences Drawer */
+#ag-live-metrics-tooltip .ag-tt-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+#ag-live-metrics-tooltip .ag-tt-btn-prefs {
+  appearance: none;
+  border: none !important;
+  margin: 0;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background-color: transparent !important;
+  color: var(--ag-tt-ink-3, #6B7280) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+#ag-live-metrics-tooltip .ag-tt-btn-prefs:hover,
+#ag-live-metrics-tooltip[data-prefs="1"] .ag-tt-btn-prefs {
+  background-color: var(--ag-tt-surface, rgba(128, 128, 128, 0.08)) !important;
+  color: var(--ag-tt-ink, #0D0F12) !important;
+}
+
+#ag-live-metrics-tooltip:not([data-prefs="1"]) .ag-tt-prefs {
+  display: grid !important;
+  grid-template-rows: 0fr !important;
+  opacity: 0 !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: 1px solid transparent !important;
+  pointer-events: none !important;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease,
+    margin-top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-top-color 0.18s ease !important;
+}
+
+#ag-live-metrics-tooltip[data-prefs="1"] .ag-tt-prefs {
+  display: grid !important;
+  grid-template-rows: 1fr !important;
+  opacity: 1 !important;
+  margin-top: 10px !important;
+  padding-top: 9px !important;
+  border-top: 1px solid var(--ag-tt-hairline, rgba(128, 128, 128, 0.12)) !important;
+  pointer-events: auto !important;
+  transition:
+    grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease 0.04s,
+    margin-top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-top 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-top-color 0.2s ease !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-prefs-inner {
+  overflow: hidden !important;
+  min-height: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+#ag-live-metrics-tooltip .ag-tt-prefs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 24px;
+}
+
+#ag-live-metrics-tooltip .ag-tt-prefs-lbl-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+#ag-live-metrics-tooltip .ag-tt-prefs-lbl {
+  font-size: 12px !important;
+  color: var(--ag-tt-ink-2, #4B5563) !important;
+  line-height: 1.35 !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-prefs-hint {
+  font-size: 10.5px !important;
+  color: var(--ag-tt-ink-3, #6B7280) !important;
+  line-height: 1.3 !important;
+}
+
+/* 3. Embedded Status & Settings Panel on `agy-hud` Plugin Detail Page */
+#ag-hud-plugin-card {
+  margin: 16px 0;
+  padding: 14px 16px 6px;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--foreground, #0D0F12) 2.6%, var(--background, #FFFFFF));
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.14));
+  font-family: var(--ag-native-font, "Google Sans Flex", "Google Sans", system-ui, sans-serif);
+  font-synthesis-weight: none;
+  color: var(--foreground, #0D0F12);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-hud-plugin-card {
+  background-color: color-mix(in srgb, var(--foreground, #EAF2F2) 4%, var(--background, #0B121C));
+  border-color: var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+
+#ag-hud-plugin-card .ag-hud-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.12));
+}
+
+#ag-hud-plugin-card .ag-hud-card-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground, #0D0F12);
+  line-height: 1.4;
+}
+
+#ag-hud-plugin-card .ag-hud-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--secondary-foreground, #4B5563);
+  line-height: 1.4;
+}
+
+#ag-hud-plugin-card .ag-hud-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10B981;
+  flex-shrink: 0;
+}
+
+#ag-hud-plugin-card .ag-hud-card-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+#ag-hud-plugin-card .ag-hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+#ag-hud-plugin-card .ag-hud-row + .ag-hud-row {
+  border-top: 1px solid color-mix(in srgb, var(--border, rgba(128, 128, 128, 0.12)) 70%, transparent);
+}
+
+#ag-hud-plugin-card .ag-hud-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+#ag-hud-plugin-card .ag-hud-row-name {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--foreground, #0D0F12);
+  line-height: 1.35;
+}
+
+#ag-hud-plugin-card .ag-hud-row-desc {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground, #6B7280);
+  line-height: 1.4;
+}

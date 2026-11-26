@@ -1,0 +1,627 @@
+/**
+ * Part 45: Client-Side Telemetry HTML Renderer
+ *
+ * Converts structured JSON metrics payloads from Rust Sidecar (or Node daemon)
+ * into native-styled Inline Pill HTML, L1/L2 Popover HTML, and Quick Preferences Drawer.
+ */
+  function fmtTokHud(n) {
+    const val = Number(n) || 0;
+    if (val <= 0) return '0';
+    if (val >= 1000000) return (val / 1000000).toFixed(2) + 'M';
+    if (val >= 10000) return Math.round(val / 1000) + 'k';
+    if (val >= 1000) return (val / 1000).toFixed(1) + 'k';
+    return String(Math.round(val));
+  }
+
+  function fmtNumHud(n) {
+    return (Number(n) || 0).toLocaleString('en-US');
+  }
+
+  function formatContextLimitLabelHud(tokens) {
+    const t = Number(tokens) || 0;
+    if (t <= 0) return '0k';
+    if (t >= 1000000) {
+      if (t === 1000000 || t === 1048576) return '1M';
+      return (t / 1000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
+    }
+    return Math.round(t / 1000) + 'k';
+  }
+
+  function computeSegPctsHud(values, targetTotalPct, minVisiblePct) {
+    const totalTarget = typeof targetTotalPct === 'number' ? targetTotalPct : 100;
+    const minVis = typeof minVisiblePct === 'number' ? minVisiblePct : 1.6;
+    let sum = 0;
+    for (let i = 0; i < values.length; i++) {
+      if (values[i] > 0) sum += values[i];
+    }
+    const clampedTotal = Math.max(0, Math.min(100, totalTarget));
+    if (sum <= 0 || clampedTotal <= 0) {
+      return values.map(() => 0);
+    }
+    const raw = values.map((v) => (v > 0 ? (v / sum) * clampedTotal : 0));
+    const nonZeroIdxs = [];
+    for (let i = 0; i < values.length; i++) {
+      if (values[i] > 0) nonZeroIdxs.push(i);
+    }
+    if (nonZeroIdxs.length > 1 && clampedTotal > minVis * nonZeroIdxs.length) {
+      let deficit = 0;
+      let flexibleSum = 0;
+      for (let k = 0; k < nonZeroIdxs.length; k++) {
+        const idx = nonZeroIdxs[k];
+        if (raw[idx] < minVis) {
+          deficit += minVis - raw[idx];
+          raw[idx] = minVis;
+        } else {
+          flexibleSum += raw[idx] - minVis;
+        }
+      }
+      if (deficit > 0 && flexibleSum > 0) {
+        const ratio = Math.min(1, deficit / flexibleSum);
+        for (let k = 0; k < nonZeroIdxs.length; k++) {
+          const idx = nonZeroIdxs[k];
+          if (raw[idx] > minVis) {
+            raw[idx] -= (raw[idx] - minVis) * ratio;
+          }
+        }
+      }
+    }
+    return raw.map((pct) => Number(pct.toFixed(1)));
+  }
+
+  function stripPercentSuffix(val) {
+    const s = String(val == null ? '0.0' : val).trim();
+    return s.endsWith('%') ? s.slice(0, -1) : s || '0.0';
+  }
+
+  function buildDefaultStatusDotHtml(stats) {
+    if (stats && typeof stats.statusDotHtml === 'string' && stats.statusDotHtml) {
+      return stats.statusDotHtml;
+    }
+    const lvl = stats && stats.statusLevel ? stats.statusLevel : 'idle';
+    const cls =
+      lvl === 'error'
+        ? 'ag-ctx-pending-dot ag-dot-error'
+        : lvl === 'retrying'
+        ? 'ag-ctx-pending-dot ag-dot-slow'
+        : lvl === 'running'
+        ? 'ag-ctx-pending-dot ag-dot-running'
+        : 'ag-ctx-pending-dot ag-dot-idle';
+    const errMsg = stats && stats.lastErrorMsg ? String(stats.lastErrorMsg).slice(0, 120) : '';
+    const retryCnt = stats && stats.pendingRetryCount ? Number(stats.pendingRetryCount) : 0;
+    const retryReason = stats && stats.pendingRetryReason ? String(stats.pendingRetryReason).slice(0, 100) : '';
+    const title =
+      lvl === 'error'
+        ? '状态：异常 · ' + errMsg
+        : lvl === 'retrying'
+        ? '状态：重试中（第 ' + retryCnt + ' 次' + (retryReason ? ' · ' + retryReason : '') + '）'
+        : stats && stats.compactingNow
+        ? '状态：压缩上下文'
+        : stats && stats.generatingPending
+        ? '状态：生成中'
+        : '状态：就绪';
+    return '<span class="' + cls + '" aria-label="' + escapeStatusHtml(title) + '"></span>';
+  }
+
+  function buildTooltipQuickPrefsHtml(runtimeCfg) {
+    const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
+    const layout = cfg.telemetryLayout === 'detailed' ? 'detailed' : 'compact';
+    const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const mods = cfg.modules || MODULES;
+    const i18nOn = mods.i18n !== false;
+    const metricsOn = mods.metrics !== false;
+
+    return (
+      '<div class="ag-tt-prefs">' +
+      '<div class="ag-tt-prefs-inner">' +
+      '<div class="ag-tt-prefs-row">' +
+      '<span class="ag-tt-prefs-lbl">底部统计内容</span>' +
+      '<span class="ag-hud-seg" role="group" aria-label="底部统计内容">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (layout === 'compact' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryLayout" data-ag-cfg-val="compact">紧凑</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (layout === 'detailed' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryLayout" data-ag-cfg-val="detailed">详细</button>' +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-tt-prefs-row">' +
+      '<span class="ag-tt-prefs-lbl">缓存命中口径</span>' +
+      '<span class="ag-hud-seg" role="group" aria-label="缓存命中口径">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (cacheMode === 'session' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">会话</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (cacheMode === 'step' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">单步</button>' +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-tt-prefs-row">' +
+      '<span class="ag-tt-prefs-lbl">中文界面汉化</span>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (i18nOn ? 'true' : 'false') +
+      '" data-ag-cfg-mod="i18n"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-tt-prefs-row">' +
+      '<span class="ag-tt-prefs-lbl-wrap"><span class="ag-tt-prefs-lbl">实时统计栏</span><span class="ag-tt-prefs-hint">关闭后可在插件页重新开启</span></span>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (metricsOn ? 'true' : 'false') +
+      '" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderInlineTelemetryFromStats(stats, runtimeCfg) {
+    if (!stats) return '';
+    const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
+    const telemetryLayout = cfg.telemetryLayout === 'detailed' ? 'detailed' : 'compact';
+    const telemetryCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const statusDotHtml = buildDefaultStatusDotHtml(stats);
+    const displayTps = Number(stats.tps) || 0;
+    const ttft = Number(stats.ttft) || 0;
+    const lastCtx = Number(stats.ctx) || 0;
+    const limitKStr = stats.limitStr || formatContextLimitLabelHud(stats.contextLimit);
+    const ctxPct = Number(stats.ctxPct) || 0;
+    const ctxClass =
+      stats.ctxClass || (ctxPct >= 90 ? 'ag-ctx-crit' : ctxPct >= 75 ? 'ag-ctx-warn' : 'ag-ctx-ok');
+    const compactedPending = Boolean(stats.compactedPending);
+    const outTok = Number(stats.outTok) || 0;
+    const lastCacheRate = stripPercentSuffix(stats.stepCacheRate);
+    const sessionCacheRate = stripPercentSuffix(stats.sessionCacheRate);
+
+    if (telemetryLayout === 'detailed') {
+      const inlineCtxHtml = compactedPending
+        ? '<span class="ag-ctx-compacted">Ctx 已压缩</span>'
+        : '<span>Ctx <span class="ag-inline-num" data-ag-slot="ctx-used">' +
+          fmtTokHud(lastCtx) +
+          '</span>/' +
+          escapeStatusHtml(limitKStr) +
+          ' <span class="' +
+          ctxClass +
+          '">(<span class="ag-inline-num" data-ag-slot="ctx-pct">' +
+          ctxPct +
+          '%</span>)</span></span>';
+      return (
+        statusDotHtml +
+        [
+          '<span><span class="ag-inline-num" data-ag-slot="tps">' + Math.round(displayTps) + '</span> t/s</span>',
+          '<span class="ag-sep">·</span>',
+          '<span>TTFT <span class="ag-inline-num" data-ag-slot="ttft">' + ttft.toFixed(1) + 's</span></span>',
+          '<span class="ag-sep">·</span>',
+          inlineCtxHtml,
+          '<span class="ag-sep">·</span>',
+          '<span>Out <span class="ag-inline-num" data-ag-slot="out">' + fmtTokHud(outTok) + '</span></span>'
+        ].join('')
+      );
+    }
+
+    const cacheVal = telemetryCacheMode === 'step' ? lastCacheRate : sessionCacheRate;
+    const compactCtxHtml = compactedPending
+      ? '<span class="ag-ctx-compacted">Ctx 已压缩</span>'
+      : '<span>Ctx <span class="' +
+        ctxClass +
+        ' ag-inline-num" data-ag-slot="ctx-pct">' +
+        ctxPct +
+        '%</span></span>';
+
+    return (
+      statusDotHtml +
+      [
+        '<span><span class="ag-inline-num" data-ag-slot="tps">' + Math.round(displayTps) + '</span> t/s</span>',
+        '<span class="ag-sep">·</span>',
+        compactCtxHtml,
+        '<span class="ag-sep">·</span>',
+        '<span>Cache <span class="ag-inline-num" data-ag-slot="cache">' + cacheVal + '%</span></span>'
+      ].join('')
+    );
+  }
+
+  function renderMetricsTooltipFromStats(stats, runtimeCfg) {
+    if (!stats) return '';
+    const genIdx = Number(stats.genIdx) || 1;
+    const streamTps = Number(stats.streamTps) || 0;
+    const e2eTps = Number(stats.e2eTps) || 0;
+    const streamTpsValid =
+      typeof stats.streamTpsValid === 'boolean' ? stats.streamTpsValid : streamTps > 0 && streamTps <= 3000;
+    const lastCtx = Number(stats.ctx) || 0;
+    const inTok = Number(stats.inTok) || 0;
+    const cacheWrite = Number(stats.cacheWrite) || 0;
+    const cacheRead = Number(stats.cacheRead) || 0;
+    const outTok = Number(stats.outTok) || 0;
+    const thinkTok = Number(stats.thinkTok) || 0;
+    const respTok = Number(stats.respTok) || 0;
+    const ttft = Number(stats.ttft) || 0;
+    const streamDur = Number(stats.streamDur) || 0;
+    const totDur = Number(stats.totDur) || 0;
+    const lastCacheRate = stripPercentSuffix(stats.stepCacheRate);
+    const sessionCacheRate = stripPercentSuffix(stats.sessionCacheRate);
+    const ctxPct = Number(stats.ctxPct) || 0;
+    const contextLimitTokens = Number(stats.contextLimit) || 256000;
+    const limitKStr = stats.limitStr || formatContextLimitLabelHud(contextLimitTokens);
+    const remainCtx = Number(stats.remainCtx) || 0;
+    const compactedPending = Boolean(stats.compactedPending);
+    const compactSummaryKb = Number(stats.compactSummaryKb) || 0;
+    const compactingNow = Boolean(stats.compactingNow);
+    const generatingPending = Boolean(stats.generatingPending);
+    const pendingRetrying = Boolean(stats.pendingRetrying);
+    const lastErrorMsg = stats.lastErrorMsg ? String(stats.lastErrorMsg) : '';
+
+    const turnSteps = Number(stats.turnSteps) || 0;
+    const turnOut = Number(stats.turnOut) || 0;
+    const turnThink = Number(stats.turnThink) || 0;
+    const turnResp = Number(stats.turnResp) || 0;
+    const turnDur = Number(stats.turnDur) || 0;
+
+    const userStepsCount = Number(stats.userStepsCount) || 0;
+    const validCount = Number(stats.validCount) || genIdx;
+    const totalIn = Number(stats.totalIn) || 0;
+    const totalCacheWrite = Number(stats.totalCacheWrite) || 0;
+    const totalCache = Number(stats.totalCache) || 0;
+    const totalPrompt = Number(stats.totalPrompt) || totalIn + totalCacheWrite + totalCache;
+    const totalOut = Number(stats.totalOut) || 0;
+    const totalThink = Number(stats.totalThink) || 0;
+    const totalResp = Number(stats.totalResp) || 0;
+
+    const ctxLevelClass = compactedPending
+      ? 'ag-tt-compacted'
+      : ctxPct >= 90
+      ? 'ag-tt-crit'
+      : ctxPct >= 75
+      ? 'ag-tt-warn'
+      : 'ag-tt-ok';
+    const mainTpsVal = streamTpsValid ? streamTps : e2eTps;
+    const speedSub = streamTpsValid ? '均速 ' + e2eTps.toFixed(1) : '平均速度';
+    const hasSessionCache = parseFloat(sessionCacheRate) > 0;
+    const liveChipClass =
+      lastErrorMsg && !compactingNow && !generatingPending && !pendingRetrying
+        ? ' is-error'
+        : pendingRetrying
+        ? ' is-slow'
+        : '';
+    const liveChipText =
+      lastErrorMsg && !compactingNow && !generatingPending && !pendingRetrying
+        ? '错误'
+        : pendingRetrying
+        ? '重试中'
+        : compactingNow
+        ? '压缩中'
+        : generatingPending
+        ? '生成中'
+        : '';
+    const liveChipHtml = '<span class="ag-tt-live-chip' + liveChipClass + '">' + liveChipText + '</span>';
+    const ctxBentoValHtml = compactedPending
+      ? '<span class="ag-tt-pill ag-tt-compacted-val">已压缩</span>'
+      : '<span class="ag-tt-pill">' + ctxPct + '%</span>';
+    const ctxBentoSubText = compactedPending
+      ? generatingPending
+        ? '生成完成后更新'
+        : '下次调用后更新'
+      : '剩余 ' + fmtTokHud(remainCtx) + ' / ' + escapeStatusHtml(limitKStr);
+
+    const ctxUsedTargetPct = contextLimitTokens > 0 ? Math.min(100, (lastCtx / contextLimitTokens) * 100) : 0;
+    const hasStepWrite = cacheWrite > 0;
+    const ctxPcts = hasStepWrite
+      ? computeSegPctsHud([inTok, cacheWrite, cacheRead], ctxUsedTargetPct, 1.5)
+      : computeSegPctsHud([inTok, cacheRead], ctxUsedTargetPct, 1.6);
+    const ctxSegsHtml = compactedPending
+      ? '<div class="ag-tt-seg ag-tt-c-emerald" style="width:8%"></div>'
+      : hasStepWrite
+      ? '<div class="ag-tt-seg ag-tt-c-ctx-new" style="width:' +
+        ctxPcts[0] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-slate" style="width:' +
+        ctxPcts[1] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-ctx-cache" style="width:' +
+        ctxPcts[2] +
+        '%"></div>'
+      : '<div class="ag-tt-seg ag-tt-c-ctx-new" style="width:' +
+        ctxPcts[0] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-ctx-cache" style="width:' +
+        ctxPcts[1] +
+        '%"></div>';
+    const ctxWriteLeg = hasStepWrite
+      ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>写缓存 ' + fmtNumHud(cacheWrite) + '</span>'
+      : '';
+    const ctxBarTopMetaHtml = compactedPending
+      ? '<strong>已压缩</strong>' + (compactSummaryKb > 0 ? ' · 摘要 ' + compactSummaryKb + ' KB' : '')
+      : '<strong>' + fmtNumHud(lastCtx) + '</strong> / ' + escapeStatusHtml(limitKStr);
+    const ctxBarLegendHtml = compactedPending
+      ? '<span class="ag-tt-legend-left"><span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>压缩前 ' +
+        fmtNumHud(lastCtx) +
+        ' (' +
+        ctxPct +
+        '%) · 下次调用后更新</span></span>'
+      : '<span class="ag-tt-legend-left">' +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-new"></span>新增 ' +
+        fmtNumHud(inTok) +
+        '</span>' +
+        ctxWriteLeg +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-cache"></span>缓存 ' +
+        fmtNumHud(cacheRead) +
+        ' (' +
+        lastCacheRate +
+        '%)</span>' +
+        '</span>' +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>剩余 ' +
+        fmtTokHud(remainCtx) +
+        '</span>';
+
+    const durPcts = computeSegPctsHud([ttft, streamDur], 100, 3);
+    const stepOutPcts = computeSegPctsHud([thinkTok, respTok], 100, 3);
+    const turnPcts = turnSteps > 1 ? computeSegPctsHud([turnThink, turnResp], 100, 3) : null;
+    const hasTotalWrite = totalCacheWrite > 0;
+    const totalInPcts = hasTotalWrite
+      ? computeSegPctsHud([totalIn, totalCacheWrite, totalCache], 100, 2)
+      : computeSegPctsHud([totalIn, totalCache], 100, 2);
+    const totalOutPcts = computeSegPctsHud([totalThink, totalResp], 100, 2);
+
+    const turnBarHtml =
+      turnSteps > 1
+        ? '<div class="ag-tt-bar-blk ag-tt-none">' +
+          '<div class="ag-tt-bar-top">' +
+          '<span class="ag-tt-bar-name">本轮合计（' +
+          turnSteps +
+          ' 步 · ' +
+          turnDur.toFixed(1) +
+          's）</span>' +
+          '<span class="ag-tt-bar-meta">输出 <strong>' +
+          fmtNumHud(turnOut) +
+          '</strong></span>' +
+          '</div>' +
+          '<div class="ag-tt-track">' +
+          '<div class="ag-tt-seg ag-tt-c-indigo" style="width:' +
+          turnPcts[0] +
+          '%"></div>' +
+          '<div class="ag-tt-seg ag-tt-c-brand" style="width:' +
+          turnPcts[1] +
+          '%"></div>' +
+          '</div>' +
+          '<div class="ag-tt-legend">' +
+          '<span class="ag-tt-legend-left">' +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
+          fmtNumHud(turnThink) +
+          '</span>' +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文 ' +
+          fmtNumHud(turnResp) +
+          '</span>' +
+          '</span>' +
+          '</div>' +
+          '</div>'
+        : '';
+
+    const totalInSegsHtml = hasTotalWrite
+      ? '<div class="ag-tt-seg ag-tt-c-mist" style="width:' +
+        totalInPcts[0] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-slate" style="width:' +
+        totalInPcts[1] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-emerald" style="width:' +
+        totalInPcts[2] +
+        '%"></div>'
+      : '<div class="ag-tt-seg ag-tt-c-mist" style="width:' +
+        totalInPcts[0] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-emerald" style="width:' +
+        totalInPcts[1] +
+        '%"></div>';
+    const totalWriteLeg = hasTotalWrite
+      ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>写缓存 ' +
+        fmtTokHud(totalCacheWrite) +
+        '</span>'
+      : '';
+
+    const prefsDrawerHtml = buildTooltipQuickPrefsHtml(runtimeCfg);
+    const prefsBtnHtml =
+      '<button type="button" class="ag-tt-btn-prefs" data-ag-tt-prefs="1" aria-label="显示偏好">' +
+      '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+      '<line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/>' +
+      '<circle cx="5.5" cy="4.5" r="1.6" fill="var(--ag-tt-bg, currentColor)"/>' +
+      '<line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/>' +
+      '<circle cx="10.5" cy="11.5" r="1.6" fill="var(--ag-tt-bg, currentColor)"/>' +
+      '</svg>' +
+      '</button>';
+
+    return (
+      '<div class="ag-tt-wrap ' +
+      ctxLevelClass +
+      '">' +
+      '<div class="ag-tt-hdr">' +
+      '<span class="ag-tt-hdr-left">最近调用</span>' +
+      '<span class="ag-tt-hdr-right">' +
+      liveChipHtml +
+      '<span class="ag-tt-gen-chip">Gen #' +
+      genIdx +
+      '</span></span>' +
+      '</div>' +
+      '<div class="ag-tt-wait-note" id="ag-tt-wait-note"></div>' +
+      '<div class="ag-tt-bento">' +
+      '<div class="ag-tt-bento-cell">' +
+      '<div class="ag-tt-bento-lbl">生成速度</div>' +
+      '<div class="ag-tt-bento-val-row">' +
+      '<span class="ag-tt-bento-val">' +
+      mainTpsVal.toFixed(1) +
+      '</span>' +
+      '<span class="ag-tt-bento-unit">t/s</span>' +
+      '</div>' +
+      '<div class="ag-tt-bento-sub">' +
+      speedSub +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-tt-bento-cell">' +
+      '<div class="ag-tt-bento-lbl">上下文窗口</div>' +
+      '<div class="ag-tt-bento-val-row">' +
+      ctxBentoValHtml +
+      '</div>' +
+      '<div class="ag-tt-bento-sub">' +
+      ctxBentoSubText +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-tt-bento-cell">' +
+      '<div class="ag-tt-bento-lbl">缓存命中</div>' +
+      '<div class="ag-tt-bento-val-row">' +
+      '<span class="ag-tt-bento-val' +
+      (hasSessionCache ? ' ag-tt-val-good' : '') +
+      '">' +
+      sessionCacheRate +
+      '%</span>' +
+      '</div>' +
+      '<div class="ag-tt-bento-sub">本次 ' +
+      lastCacheRate +
+      '%</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-tt-bar-blk ag-tt-none">' +
+      '<div class="ag-tt-bar-top">' +
+      '<span class="ag-tt-bar-name">当前上下文</span>' +
+      '<span class="ag-tt-bar-meta">' +
+      ctxBarTopMetaHtml +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-tt-track">' +
+      ctxSegsHtml +
+      '</div>' +
+      '<div class="ag-tt-legend">' +
+      ctxBarLegendHtml +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-tt-l2">' +
+      '<div class="ag-tt-l2-inner">' +
+      '<div class="ag-tt-grid-2">' +
+      '<div class="ag-tt-grid-2-col">' +
+      '<div class="ag-tt-bar-top">' +
+      '<span class="ag-tt-bar-name">响应耗时</span>' +
+      '<span class="ag-tt-bar-meta"><strong>' +
+      totDur.toFixed(2) +
+      's</strong></span>' +
+      '</div>' +
+      '<div class="ag-tt-track">' +
+      '<div class="ag-tt-seg ag-tt-c-slate" style="width:' +
+      durPcts[0] +
+      '%"></div>' +
+      '<div class="ag-tt-seg ag-tt-c-brand" style="width:' +
+      durPcts[1] +
+      '%"></div>' +
+      '</div>' +
+      '<div class="ag-tt-legend">' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>TTFT ' +
+      ttft.toFixed(2) +
+      's</span>' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>流式 ' +
+      streamDur.toFixed(2) +
+      's</span>' +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-tt-grid-2-col">' +
+      '<div class="ag-tt-bar-top">' +
+      '<span class="ag-tt-bar-name">本次输出</span>' +
+      '<span class="ag-tt-bar-meta"><strong>' +
+      fmtNumHud(outTok) +
+      '</strong></span>' +
+      '</div>' +
+      '<div class="ag-tt-track">' +
+      '<div class="ag-tt-seg ag-tt-c-indigo" style="width:' +
+      stepOutPcts[0] +
+      '%"></div>' +
+      '<div class="ag-tt-seg ag-tt-c-brand" style="width:' +
+      stepOutPcts[1] +
+      '%"></div>' +
+      '</div>' +
+      '<div class="ag-tt-legend">' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
+      fmtNumHud(thinkTok) +
+      '</span>' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文 ' +
+      fmtNumHud(respTok) +
+      '</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      turnBarHtml +
+      '<div class="ag-tt-sec-hdr">' +
+      '<span>会话累计</span>' +
+      '<span class="ag-tt-badge-inline">' +
+      userStepsCount +
+      ' 轮 · ' +
+      validCount +
+      ' 次调用</span>' +
+      '</div>' +
+      '<div class="ag-tt-bar-blk">' +
+      '<div class="ag-tt-bar-top">' +
+      '<span class="ag-tt-bar-name">累计输入</span>' +
+      '<span class="ag-tt-bar-meta"><strong>' +
+      fmtTokHud(totalPrompt) +
+      '</strong> · 命中 ' +
+      sessionCacheRate +
+      '%</span>' +
+      '</div>' +
+      '<div class="ag-tt-track">' +
+      totalInSegsHtml +
+      '</div>' +
+      '<div class="ag-tt-legend">' +
+      '<span class="ag-tt-legend-left">' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>新增 ' +
+      fmtTokHud(totalIn) +
+      '</span>' +
+      totalWriteLeg +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>缓存 ' +
+      fmtTokHud(totalCache) +
+      '</span>' +
+      '</span>' +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-tt-bar-blk ag-tt-none">' +
+      '<div class="ag-tt-bar-top">' +
+      '<span class="ag-tt-bar-name">累计输出</span>' +
+      '<span class="ag-tt-bar-meta"><strong>' +
+      fmtTokHud(totalOut) +
+      '</strong></span>' +
+      '</div>' +
+      '<div class="ag-tt-track">' +
+      '<div class="ag-tt-seg ag-tt-c-indigo" style="width:' +
+      totalOutPcts[0] +
+      '%"></div>' +
+      '<div class="ag-tt-seg ag-tt-c-brand" style="width:' +
+      totalOutPcts[1] +
+      '%"></div>' +
+      '</div>' +
+      '<div class="ag-tt-legend">' +
+      '<span class="ag-tt-legend-left">' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
+      fmtTokHud(totalThink) +
+      '</span>' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文/工具 ' +
+      fmtTokHud(totalResp) +
+      '</span>' +
+      '</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      prefsDrawerHtml +
+      '<div class="ag-tt-footer-clip">' +
+      '<div class="ag-tt-footer">' +
+      '<span class="ag-tt-footer-summary">' +
+      userStepsCount +
+      ' 轮 · ' +
+      validCount +
+      ' 次 · ' +
+      totDur.toFixed(2) +
+      's</span>' +
+      '<span class="ag-tt-footer-actions">' +
+      prefsBtnHtml +
+      '<button type="button" class="ag-tt-btn-toggle" data-ag-tt-toggle="1">' +
+      '<span class="ag-tt-toggle-lbl ag-tt-lbl-expand">展开</span>' +
+      '<span class="ag-tt-toggle-lbl ag-tt-lbl-collapse">收起</span>' +
+      '<svg class="ag-tt-chevron" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>' +
+      '</button>' +
+      '</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function hydrateTelemetryHtmlInPlace(payload, runtimeCfg) {
+    if (!payload || !payload.hasData || !payload.stats) return payload;
+    payload.inlineHtml = renderInlineTelemetryFromStats(payload.stats, runtimeCfg);
+    payload.tooltipHtml = renderMetricsTooltipFromStats(payload.stats, runtimeCfg);
+    return payload;
+  }

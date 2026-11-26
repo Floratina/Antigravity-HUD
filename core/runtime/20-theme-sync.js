@@ -12,13 +12,64 @@
     window.__ag_theme_mode_observer = null;
   }
 
-  function syncThemePreset() {
-    if (MODULES.theme === false) {
-      document.documentElement.removeAttribute('data-ag-preset');
-      document.documentElement.removeAttribute('data-ag-theme-mode');
-      return;
-    }
+  function detectCurrentDarkMode() {
+    const bodyEl = document.body;
+    const bodyExplicitDark = !!(
+      bodyEl &&
+      (bodyEl.classList.contains('dark') ||
+        bodyEl.classList.contains('theme-dark') ||
+        bodyEl.classList.contains('dark-theme'))
+    );
+    const bodyExplicitLight = !!(
+      bodyEl &&
+      (bodyEl.classList.contains('theme-light') ||
+        bodyEl.classList.contains('light-theme') ||
+        bodyEl.classList.contains('light'))
+    );
+    let storedThemeMode = null;
     try {
+      storedThemeMode = Storage.prototype.getItem.call(localStorage, 'theme-mode');
+    } catch (e) {}
+    if (IS_SWARM_PLUGIN_FRAME) {
+      const hostMode = window.__ag_host_theme_mode;
+      if (hostMode === 'dark' || hostMode === 'light') {
+        return hostMode === 'dark';
+      }
+      const docTheme = document.documentElement ? document.documentElement.getAttribute('data-theme') : '';
+      return (
+        docTheme === 'dark' ||
+        bodyExplicitDark ||
+        Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)
+      );
+    }
+    return bodyExplicitDark
+      ? true
+      : bodyExplicitLight || storedThemeMode === 'light'
+      ? false
+      : storedThemeMode === 'dark'
+      ? true
+      : !!(document.documentElement && document.documentElement.style.colorScheme === 'dark');
+  }
+
+  function syncThemePreset() {
+    try {
+      const isDark = detectCurrentDarkMode();
+      const targetMode = isDark ? 'dark' : 'light';
+      const prevMode = document.documentElement.getAttribute('data-ag-theme-mode');
+
+      if (MODULES.theme === false) {
+        document.documentElement.removeAttribute('data-ag-preset');
+        if (prevMode !== targetMode) {
+          document.documentElement.setAttribute('data-ag-theme-mode', targetMode);
+          if (!IS_SWARM_PLUGIN_FRAME && typeof window.__agSyncHostThemeMode === 'function') {
+            try {
+              window.__agSyncHostThemeMode(targetMode);
+            } catch (e) {}
+          }
+        }
+        return;
+      }
+
       const storedLight = Storage.prototype.getItem.call(localStorage, 'theme-preset-light');
       if (ALL_CUSTOM_PRESET_NAMES.has(storedLight)) {
         try { Storage.prototype.setItem.call(localStorage, 'theme-preset-light', 'Default Light'); } catch (e) {}
@@ -28,53 +79,11 @@
         try { Storage.prototype.setItem.call(localStorage, 'theme-preset-dark', 'Default Dark'); } catch (e) {}
       }
 
-      const bodyEl = document.body;
-      const bodyExplicitDark = !!(
-        bodyEl &&
-        (bodyEl.classList.contains('dark') ||
-          bodyEl.classList.contains('theme-dark') ||
-          bodyEl.classList.contains('dark-theme'))
-      );
-      const bodyExplicitLight = !!(
-        bodyEl &&
-        (bodyEl.classList.contains('theme-light') ||
-          bodyEl.classList.contains('light-theme') ||
-          bodyEl.classList.contains('light'))
-      );
-      let storedThemeMode = null;
-      try {
-        storedThemeMode = Storage.prototype.getItem.call(localStorage, 'theme-mode');
-      } catch (e) {}
-      let isDark;
-      if (IS_SWARM_PLUGIN_FRAME) {
-        const hostMode = window.__ag_host_theme_mode;
-        if (hostMode === 'dark' || hostMode === 'light') {
-          isDark = hostMode === 'dark';
-        } else {
-          const docTheme = document.documentElement ? document.documentElement.getAttribute('data-theme') : '';
-          isDark =
-            docTheme === 'dark' ||
-            bodyExplicitDark ||
-            Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        }
-      } else {
-        isDark = bodyExplicitDark
-          ? true
-          : bodyExplicitLight || storedThemeMode === 'light'
-          ? false
-          : storedThemeMode === 'dark'
-          ? true
-          : !!(document.documentElement && document.documentElement.style.colorScheme === 'dark');
-      }
-
-      const targetMode = isDark ? 'dark' : 'light';
       const targetPreset = isDark ? PRESETS.CODEX_DARK : PRESETS.CODEX_PURE_WHITE;
-
       const prevPreset = document.documentElement.getAttribute('data-ag-preset');
       if (prevPreset !== targetPreset) {
         document.documentElement.setAttribute('data-ag-preset', targetPreset);
       }
-      const prevMode = document.documentElement.getAttribute('data-ag-theme-mode');
       if (prevMode !== targetMode || prevPreset !== targetPreset) {
         document.documentElement.setAttribute('data-ag-theme-mode', targetMode);
         if (IS_SWARM_PLUGIN_FRAME && document.documentElement) {
@@ -142,19 +151,29 @@
         };
       } catch (e) {}
     }
+  }
 
-    if (typeof MutationObserver !== 'undefined') {
-      try {
-        const modeObs = new MutationObserver(() => {
-          if (typeof window.__ag_sync_preset_fn === 'function') {
-            window.__ag_sync_preset_fn();
-          }
-        });
-        if (document.body) modeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-        if (document.documentElement) modeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
-        window.__ag_theme_mode_observer = modeObs;
-      } catch (e) {}
-    }
+  if (typeof MutationObserver !== 'undefined') {
+    try {
+      const modeObs = new MutationObserver(() => {
+        if (typeof window.__ag_sync_preset_fn === 'function') {
+          window.__ag_sync_preset_fn();
+        }
+      });
+      if (document.body) modeObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      if (document.documentElement) {
+        modeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+      }
+      window.__ag_theme_mode_observer = modeObs;
+      window.__ag_cleanup_fns.push(() => {
+        try {
+          modeObs.disconnect();
+        } catch (e) {}
+        if (window.__ag_theme_mode_observer === modeObs) {
+          window.__ag_theme_mode_observer = null;
+        }
+      });
+    } catch (e) {}
   }
 
   syncThemePreset();
