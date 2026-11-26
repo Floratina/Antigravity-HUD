@@ -11,8 +11,9 @@
     window.__ag_i18n_observer = null;
   }
 
-  const DICT = Object.assign(Object.create(null), boot.i18nDict || {});
+  let DICT = Object.assign(Object.create(null), boot.i18nDict || {});
   window.__ag_i18n_dict = DICT;
+  let i18nHasDict = Object.keys(DICT).length > 0;
 
   let scanBodyFn = null;
   const I18N_OBS_OPTS = {
@@ -23,7 +24,7 @@
     attributeFilter: ['title', 'aria-label', 'placeholder']
   };
 
-  if (MODULES.i18n) {
+  {
     function splitTopLevelSelectors(selStr) {
       const parts = [];
       let cur = '';
@@ -571,15 +572,16 @@
       const currentVal = node.nodeValue;
       if (!currentVal) return;
 
+      const activeVer = window.__ag_patch_version || PATCH_VERSION;
       const rec = origTextMap.get(node);
-      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
+      if (rec && rec.lastVal === currentVal && rec.ver === activeVer) {
         return;
       }
       const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
 
       const nextVal = computeTextTranslation(origRaw, node.parentElement);
       if (nextVal !== null) {
-        origTextMap.set(node, { origRaw, lastVal: nextVal, ver: PATCH_VERSION });
+        origTextMap.set(node, { origRaw, lastVal: nextVal, ver: activeVer });
         if (node.nodeValue !== nextVal) {
           node.nodeValue = nextVal;
         }
@@ -599,9 +601,10 @@
         delete el[verProp];
         return;
       }
+      const activeVer = window.__ag_patch_version || PATCH_VERSION;
       const savedOrig = el.getAttribute(origDataAttr);
       const savedLast = el.getAttribute(lastDataAttr);
-      if (savedOrig !== null && savedLast === cur && el[verProp] === PATCH_VERSION) {
+      if (savedOrig !== null && savedLast === cur && el[verProp] === activeVer) {
         return;
       }
       const origVal = savedOrig !== null && savedLast === cur ? savedOrig : cur;
@@ -617,7 +620,7 @@
       if (typeof nextVal === 'string') {
         if (savedOrig !== origVal) el.setAttribute(origDataAttr, origVal);
         if (savedLast !== nextVal) el.setAttribute(lastDataAttr, nextVal);
-        el[verProp] = PATCH_VERSION;
+        el[verProp] = activeVer;
         if (cur !== nextVal) {
           el.setAttribute(attrName, nextVal);
         }
@@ -627,7 +630,7 @@
         }
         if (savedOrig !== null) el.removeAttribute(origDataAttr);
         if (savedLast !== null) el.removeAttribute(lastDataAttr);
-        el[verProp] = PATCH_VERSION;
+        el[verProp] = activeVer;
       }
     }
 
@@ -773,21 +776,23 @@
     }
 
     scanBodyFn = scanAndTranslate;
-    if (document.body) {
-      scanAndTranslate(document.body);
-    }
 
     const dirtyRoots = new Set();
     let pending = false;
     let fallbackTimer = null;
+    let flushRafId = 0;
 
     function flushTranslations() {
       pending = false;
+      flushRafId = 0;
       if (fallbackTimer) {
         clearTimeout(fallbackTimer);
         fallbackTimer = null;
       }
-      if (dirtyRoots.size === 0) return;
+      if (!MODULES.i18n || !i18nHasDict || dirtyRoots.size === 0) {
+        dirtyRoots.clear();
+        return;
+      }
 
       if (dirtyRoots.size > 200) {
         dirtyRoots.clear();
@@ -822,47 +827,104 @@
     function scheduleFlush() {
       if (pending) return;
       pending = true;
-      requestAnimationFrame(flushTranslations);
+      flushRafId = requestAnimationFrame(flushTranslations);
       fallbackTimer = setTimeout(flushTranslations, 80);
     }
 
-    window.__ag_i18n_observer = new MutationObserver((mutations) => {
-      const batchSafeSet = new Set();
-      for (let i = 0; i < mutations.length; i++) {
-        const m = mutations[i];
-        if (m.type === 'characterData') {
-          const t = m.target;
-          if (t && t.parentElement && !isExcludedElement(t.parentElement, batchSafeSet)) {
-            dirtyRoots.add(t);
-          }
-        } else if (m.type === 'attributes') {
-          const el = m.target;
-          if (el && el.nodeType === 1 && canTranslateElementAttrs(el, batchSafeSet)) {
-            try {
-              translateElementAttrs(el);
-            } catch (e) {}
-          }
-        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
-          if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
-            continue;
-          }
-          for (let j = 0; j < m.addedNodes.length; j++) {
-            const n = m.addedNodes[j];
-            if (n.nodeType === 1 || n.nodeType === 3) {
-              dirtyRoots.add(n);
+    function stopI18nEngine(shouldRestore) {
+      pending = false;
+      dirtyRoots.clear();
+      if (flushRafId) {
+        try { cancelAnimationFrame(flushRafId); } catch (e) {}
+        flushRafId = 0;
+      }
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      if (window.__ag_i18n_observer) {
+        try { window.__ag_i18n_observer.disconnect(); } catch (e) {}
+        window.__ag_i18n_observer = null;
+      }
+      if (shouldRestore && document.body) {
+        restoreAllTranslations(document.body);
+      }
+    }
+
+    function startI18nEngine(optionalDict) {
+      if (optionalDict && typeof optionalDict === 'object') {
+        const keys = Object.keys(optionalDict);
+        if (keys.length > 0) {
+          DICT = Object.assign(Object.create(null), optionalDict);
+          window.__ag_i18n_dict = DICT;
+          i18nHasDict = true;
+        }
+      }
+      stopI18nEngine(false);
+      if (!i18nHasDict) return false;
+      window.__ag_i18n_observer = new MutationObserver((mutations) => {
+        if (!MODULES.i18n) return;
+        const batchSafeSet = new Set();
+        for (let i = 0; i < mutations.length; i++) {
+          const m = mutations[i];
+          if (m.type === 'characterData') {
+            const t = m.target;
+            if (t && t.parentElement && !isExcludedElement(t.parentElement, batchSafeSet)) {
+              dirtyRoots.add(t);
+            }
+          } else if (m.type === 'attributes') {
+            const el = m.target;
+            if (el && el.nodeType === 1 && canTranslateElementAttrs(el, batchSafeSet)) {
+              try {
+                translateElementAttrs(el);
+              } catch (e) {}
+            }
+          } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+            if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+              continue;
+            }
+            for (let j = 0; j < m.addedNodes.length; j++) {
+              const n = m.addedNodes[j];
+              if (n.nodeType === 1 || n.nodeType === 3) {
+                dirtyRoots.add(n);
+              }
             }
           }
         }
+        if (dirtyRoots.size > 0) {
+          scheduleFlush();
+        }
+      });
+
+      if (document.body) {
+        scanAndTranslate(document.body);
+        try {
+          window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);
+        } catch (e) {}
       }
-      if (dirtyRoots.size > 0) {
-        scheduleFlush();
+      return true;
+    }
+
+    window.__ag_i18n_has_dict = function () {
+      return i18nHasDict;
+    };
+
+    window.__ag_set_i18n_enabled = function (enabled, optionalDict) {
+      if (enabled) {
+        return startI18nEngine(optionalDict);
       }
+      stopI18nEngine(true);
+      return true;
+    };
+
+    window.__ag_cleanup_fns.push(() => {
+      stopI18nEngine(false);
     });
 
-    if (document.body) {
-      window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);
+    if (MODULES.i18n) {
+      startI18nEngine();
+    } else if (document.body) {
+      // 若用户在配置中关闭了 i18n 模块，实时将已翻译的文本与属性还原为原始英文
+      restoreAllTranslations(document.body);
     }
-  } else if (document.body) {
-    // 若用户在配置中关闭了 i18n 模块，实时将已翻译的文本与属性还原为原始英文
-    restoreAllTranslations(document.body);
   }

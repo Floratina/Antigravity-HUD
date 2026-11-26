@@ -156,6 +156,10 @@
     border-top-color 0.2s ease !important;
 }
 
+#ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-prefs {
+  transition: none !important;
+}
+
 #ag-live-metrics-tooltip .ag-tt-prefs-inner {
   overflow: hidden !important;
   min-height: 0 !important;

@@ -48,12 +48,13 @@
     if (MODULES.theme === false) {
       document.documentElement.removeAttribute('data-ag-preset');
     }
-    if (MODULES.i18n && document.body && typeof scanBodyFn === 'function') {
-      scanBodyFn(document.body);
-      if (window.__ag_i18n_observer && typeof I18N_OBS_OPTS !== 'undefined') {
-        try {
-          window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);
-        } catch (e) {}
+    if (MODULES.i18n && document.body) {
+      if (typeof window.__ag_set_i18n_enabled === 'function') {
+        if (!window.__ag_i18n_observer) {
+          window.__ag_set_i18n_enabled(true);
+        }
+      } else if (typeof scanBodyFn === 'function') {
+        scanBodyFn(document.body);
       }
     } else if (document.body) {
       restoreAllTranslations(document.body);

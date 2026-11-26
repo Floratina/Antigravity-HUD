@@ -2,8 +2,21 @@
  * Part 50: Telemetry Pill, Hover Bento Tooltip, Per-Turn Badges & Live 4-State Probe Loop
  * Supports both the main conversation pane and the right-hand Side Question (旁路提问) pane.
  */
-  // Remove any stale DOM nodes and observers from a prior bundle version so fresh listeners attach cleanly
+  // Snapshot open popover UI state before cleaning up stale DOM nodes on hot-reload
+  let _preservedTtState = null;
   try {
+    const prevTt = document.getElementById('ag-live-metrics-tooltip');
+    if (MODULES.metrics && prevTt && prevTt.getAttribute('data-visible') === '1') {
+      _preservedTtState = {
+        pinned: prevTt.getAttribute('data-ag-pinned') === '1',
+        expanded: prevTt.getAttribute('data-expanded') === '1',
+        prefs: prevTt.getAttribute('data-prefs') === '1',
+        ownerPane: prevTt.getAttribute('data-ag-owner-pane') || window.__ag_tt_owner_pane || 'main',
+        left: prevTt.style.left || '',
+        bottom: prevTt.style.bottom || '',
+        lastBoxSig: prevTt.__agLastBoxSig || ''
+      };
+    }
     for (const staleId of ['ag-live-metrics-pill', 'ag-side-metrics-pill', 'ag-live-metrics-tooltip', 'ag-turn-metrics-tooltip']) {
       const staleEl = document.getElementById(staleId);
       if (staleEl) staleEl.remove();
@@ -24,7 +37,10 @@
   } catch (e) {}
 
   const AG_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const metricsByCid = (window.__ag_metrics_by_cid = {});
+  const metricsByCid = (window.__ag_metrics_by_cid =
+    window.__ag_metrics_by_cid && typeof window.__ag_metrics_by_cid === 'object'
+      ? window.__ag_metrics_by_cid
+      : {});
   const paneStates = (window.__ag_pane_states = {});
 
   function getOrCreatePaneState(key) {
@@ -388,6 +404,9 @@
 
     tt.setAttribute('data-ag-raw-tt', html);
     tt.innerHTML = html;
+    if (typeof window.__ag_sync_hud_controls === 'function') {
+      window.__ag_sync_hud_controls(tt);
+    }
 
     const heroEls = getTooltipHeroElements(tt);
     const nextVals = heroEls.map((el) => (el ? String(el.textContent || '').trim() : ''));
@@ -448,6 +467,22 @@
           toAnimate[k].seg.style.width = toAnimate[k].targetW;
         }
       }
+    }
+  }
+
+  function setTooltipPinned(pinned) {
+    window.__ag_tt_pinned = Boolean(pinned);
+    const tt = document.getElementById('ag-live-metrics-tooltip');
+    if (tt) {
+      if (window.__ag_tt_pinned) tt.setAttribute('data-ag-pinned', '1');
+      else tt.removeAttribute('data-ag-pinned');
+    }
+  }
+
+  function cancelMetricsDisableRemoveTimer() {
+    if (window.__ag_metrics_disable_timer) {
+      clearTimeout(window.__ag_metrics_disable_timer);
+      window.__ag_metrics_disable_timer = null;
     }
   }
 
@@ -515,6 +550,7 @@
         }
         cancelTooltipResetExpandTimer();
         if (typeof window.__ag_handle_hud_cfg_click === 'function' && window.__ag_handle_hud_cfg_click(e)) {
+          if (MODULES.metrics) setTooltipPinned(true);
           return;
         }
         const prefsBtn = e.target && e.target.closest ? e.target.closest('[data-ag-tt-prefs="1"]') : null;
@@ -526,7 +562,7 @@
             tt.removeAttribute('data-prefs');
           } else {
             tt.setAttribute('data-prefs', '1');
-            window.__ag_tt_pinned = true;
+            setTooltipPinned(true);
           }
           const ownerKey = window.__ag_tt_owner_pane || 'main';
           const ownerPane = getPaneByKey(ownerKey);
@@ -543,7 +579,7 @@
           tt.removeAttribute('data-expanded');
         } else {
           tt.setAttribute('data-expanded', '1');
-          window.__ag_tt_pinned = true;
+          setTooltipPinned(true);
         }
         const ownerKey = window.__ag_tt_owner_pane || 'main';
         const ownerPane = getPaneByKey(ownerKey);
@@ -568,6 +604,8 @@
     tt.setAttribute('data-ag-owner-pane', paneKey);
     if (tt.getAttribute('data-ag-raw-tt') !== m.tooltipHtml) {
       applyTooltipHtml(tt, m.tooltipHtml, cid);
+    } else if (typeof window.__ag_sync_hud_controls === 'function') {
+      window.__ag_sync_hud_controls(tt);
     }
     const ps = paneStates[paneKey];
     if (ps && ps.lastSnap) {
@@ -699,17 +737,17 @@
             tt.removeAttribute('data-expanded');
           }
           tt.setAttribute('data-visible', '1');
-          window.__ag_tt_pinned = true;
+          setTooltipPinned(true);
           window.__ag_tt_hover_opened_at = 0;
         } else if (!isExpanded) {
           // 2nd click: expand L2 detail breakdown
           tt.setAttribute('data-expanded', '1');
           tt.setAttribute('data-visible', '1');
-          window.__ag_tt_pinned = true;
+          setTooltipPinned(true);
         } else {
           // 3rd click: close panel directly from expanded state
           closeMetricsTooltipGracefully(tt, false);
-          window.__ag_tt_pinned = false;
+          setTooltipPinned(false);
           window.__ag_tt_hover_opened_at = 0;
         }
         if (tt.getAttribute('data-visible') === '1') {
@@ -1464,6 +1502,55 @@
     } catch (e) {}
   }
 
+  function startMetricsRuntimeLoops() {
+    if (!window.__ag_visible_since) window.__ag_visible_since = Date.now();
+    if (!window.__ag_metrics_route_watcher) {
+      window.__ag_metrics_route_watcher = setInterval(() => {
+        if (!document.hidden) checkRouteAndMountMetrics();
+      }, 2000);
+    }
+    if (!window.__ag_live_probe_timer) {
+      window.__ag_live_probe_timer = setInterval(() => {
+        if (!document.hidden) applyPendingWaitVisuals();
+      }, 1000);
+    }
+  }
+
+  function stopMetricsRuntimeLoops() {
+    if (window.__ag_metrics_route_watcher) {
+      clearInterval(window.__ag_metrics_route_watcher);
+      window.__ag_metrics_route_watcher = null;
+    }
+    if (window.__ag_live_probe_timer) {
+      clearInterval(window.__ag_live_probe_timer);
+      window.__ag_live_probe_timer = null;
+    }
+    if (window.__ag_wait_tick_timer) {
+      clearTimeout(window.__ag_wait_tick_timer);
+      window.__ag_wait_tick_timer = null;
+    }
+    if (window.__ag_tt_show_timer) {
+      clearTimeout(window.__ag_tt_show_timer);
+      window.__ag_tt_show_timer = null;
+    }
+    if (window.__ag_tt_hide_timer) {
+      clearTimeout(window.__ag_tt_hide_timer);
+      window.__ag_tt_hide_timer = null;
+    }
+    if (window.__ag_turn_metrics_observer) {
+      try { window.__ag_turn_metrics_observer.disconnect(); } catch (e) {}
+      window.__ag_turn_metrics_observer = null;
+    }
+    for (const k of Object.keys(paneStates)) {
+      const ps = paneStates[k];
+      if (ps && ps.ro) {
+        try { ps.ro.disconnect(); } catch (e) {}
+        ps.ro = null;
+        ps.roObserved = null;
+      }
+    }
+  }
+
   window.__ag_rerender_cached_telemetry = function () {
     const cids = Object.keys(metricsByCid);
     for (let i = 0; i < cids.length; i++) {
@@ -1473,22 +1560,50 @@
       }
     }
     if (!MODULES.metrics) {
+      stopMetricsRuntimeLoops();
       hideTurnMetricsTooltip(true);
-      const tt = document.getElementById('ag-live-metrics-tooltip');
-      if (tt) closeMetricsTooltipGracefully(tt, true);
       document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
+      const tt = document.getElementById('ag-live-metrics-tooltip');
+      if (tt) {
+        setTooltipPinned(false);
+        window.__ag_tt_hover_opened_at = 0;
+        cancelMetricsDisableRemoveTimer();
+        if (tt.getAttribute('data-visible') === '1') {
+          window.__ag_metrics_disable_timer = setTimeout(() => {
+            window.__ag_metrics_disable_timer = null;
+            if (MODULES.metrics) return;
+            const curTt = document.getElementById('ag-live-metrics-tooltip');
+            if (!curTt) return;
+            closeMetricsTooltipGracefully(curTt, false);
+            window.__ag_metrics_disable_timer = setTimeout(() => {
+              window.__ag_metrics_disable_timer = null;
+              if (MODULES.metrics) return;
+              const staleTt = document.getElementById('ag-live-metrics-tooltip');
+              if (staleTt) staleTt.remove();
+            }, 240);
+          }, 150);
+        } else {
+          tt.remove();
+        }
+      }
       return;
     }
+    cancelMetricsDisableRemoveTimer();
+    startMetricsRuntimeLoops();
     const panes = discoverConversationPanes();
+    let missingData = false;
     for (let i = 0; i < panes.length; i++) {
       const pane = panes[i];
       const payload = pane.cid ? metricsByCid[pane.cid] : null;
-      if (!payload || !payload.hasData) continue;
+      if (!payload || !payload.hasData) {
+        if (pane.cid) missingData = true;
+        continue;
+      }
       const pill = ensureMetricsPillForPane(pane, true, false);
       if (pill && payload.inlineHtml) {
         const textEl = pill.querySelector('.ag-live-metrics-text');
         if (textEl && textEl.getAttribute('data-ag-raw-html') !== payload.inlineHtml) {
-          applyInlineMetricsHtml(textEl, payload.inlineHtml, pane.cid, false);
+          applyInlineMetricsHtml(textEl, payload.inlineHtml, pane.cid, true);
         }
       }
       if (payload.tooltipHtml && (window.__ag_tt_owner_pane || 'main') === pane.key) {
@@ -1501,8 +1616,14 @@
         }
       }
     }
-    renderTurnMetrics();
-    applyPendingWaitVisuals();
+    if (missingData) {
+      window.__ag_last_watched_sig = '';
+      checkRouteAndMountMetrics();
+    } else {
+      ensureTurnMetricsObserver();
+      renderTurnMetrics();
+      applyPendingWaitVisuals();
+    }
   };
 
   window.__ag_render_metrics = function (payload) {
@@ -1552,7 +1673,34 @@
     ensureTurnMetricsObserver();
     renderTurnMetrics();
     applyPendingWaitVisuals();
+    restorePreservedTooltipIfNeeded();
   };
+
+  function restorePreservedTooltipIfNeeded() {
+    if (!_preservedTtState || !MODULES.metrics) return;
+    const snapState = _preservedTtState;
+    const ownerKey = snapState.ownerPane || 'main';
+    const res = hydrateTooltipForPane(ownerKey);
+    if (!res || !res.tt || !res.tt.innerHTML.trim()) return;
+    _preservedTtState = null;
+    const tt = res.tt;
+    tt.setAttribute('data-ag-no-expand-anim', '1');
+    if (snapState.expanded) tt.setAttribute('data-expanded', '1');
+    if (snapState.prefs) tt.setAttribute('data-prefs', '1');
+    if (snapState.left) tt.style.left = snapState.left;
+    if (snapState.bottom) tt.style.bottom = snapState.bottom;
+    if (snapState.lastBoxSig) tt.__agLastBoxSig = snapState.lastBoxSig;
+    const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
+    if (pill) {
+      positionMetricsTooltip(pill, tt, res.pane ? res.pane.inputBox : null, {
+        preserveLeft: Boolean(snapState.left)
+      });
+    }
+    tt.setAttribute('data-visible', '1');
+    setTooltipPinned(snapState.pinned);
+    void tt.offsetHeight;
+    tt.removeAttribute('data-ag-no-expand-anim');
+  }
 
   function checkRouteAndMountMetrics() {
     if (!MODULES.metrics) return;
@@ -1585,7 +1733,7 @@
           window.__ag_last_metrics = pane.cid && metricsByCid[pane.cid] ? metricsByCid[pane.cid] : null;
         }
         if ((window.__ag_tt_owner_pane || 'main') === pane.key) {
-          window.__ag_tt_pinned = false;
+          setTooltipPinned(false);
           window.__ag_tt_hover_opened_at = 0;
           const tt = document.getElementById('ag-live-metrics-tooltip');
           if (tt) {
@@ -1621,6 +1769,7 @@
     ensureTurnMetricsObserver();
     renderTurnMetrics();
     applyPendingWaitVisuals();
+    restorePreservedTooltipIfNeeded();
   }
 
   window.__ag_on_route_change = checkRouteAndMountMetrics;
@@ -1650,7 +1799,7 @@
   };
   const _onNetworkChange = () => applyPendingWaitVisuals();
   const _closeMetricsTooltip = () => {
-    window.__ag_tt_pinned = false;
+    setTooltipPinned(false);
     window.__ag_tt_hover_opened_at = 0;
     hideTurnMetricsTooltip(true);
     const tt = document.getElementById('ag-live-metrics-tooltip');
@@ -1717,25 +1866,12 @@
   window.addEventListener('scroll', _onTurnScroll, true);
 
   if (MODULES.metrics) {
-    if (!window.__ag_visible_since) window.__ag_visible_since = Date.now();
-    window.__ag_metrics_route_watcher = setInterval(() => {
-      if (!document.hidden) checkRouteAndMountMetrics();
-    }, 2000);
-    window.__ag_live_probe_timer = setInterval(() => {
-      if (!document.hidden) applyPendingWaitVisuals();
-    }, 1000);
+    startMetricsRuntimeLoops();
   } else {
     try {
+      stopMetricsRuntimeLoops();
       hideTurnMetricsTooltip(true);
       document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
-      for (const k of Object.keys(paneStates)) {
-        const ps = paneStates[k];
-        if (ps && ps.ro) {
-          ps.ro.disconnect();
-          ps.ro = null;
-          ps.roObserved = null;
-        }
-      }
     } catch (e) {}
   }
 
@@ -1750,39 +1886,9 @@
     document.removeEventListener('mouseout', _onTurnMouseOut, true);
     window.removeEventListener('scroll', _onTurnScroll, true);
     clearTurnTooltipTimers();
+    cancelMetricsDisableRemoveTimer();
     activeTurnBadgeEl = null;
     window.__ag_tt_pinned = false;
     window.__ag_tt_hover_opened_at = 0;
-    for (const k of Object.keys(paneStates)) {
-      const ps = paneStates[k];
-      if (ps && ps.ro) {
-        try { ps.ro.disconnect(); } catch (e) {}
-        ps.ro = null;
-        ps.roObserved = null;
-      }
-    }
-    if (window.__ag_turn_metrics_observer) {
-      try { window.__ag_turn_metrics_observer.disconnect(); } catch (e) {}
-      window.__ag_turn_metrics_observer = null;
-    }
-    if (window.__ag_metrics_route_watcher) {
-      clearInterval(window.__ag_metrics_route_watcher);
-      window.__ag_metrics_route_watcher = null;
-    }
-    if (window.__ag_live_probe_timer) {
-      clearInterval(window.__ag_live_probe_timer);
-      window.__ag_live_probe_timer = null;
-    }
-    if (window.__ag_wait_tick_timer) {
-      clearTimeout(window.__ag_wait_tick_timer);
-      window.__ag_wait_tick_timer = null;
-    }
-    if (window.__ag_tt_show_timer) {
-      clearTimeout(window.__ag_tt_show_timer);
-      window.__ag_tt_show_timer = null;
-    }
-    if (window.__ag_tt_hide_timer) {
-      clearTimeout(window.__ag_tt_hide_timer);
-      window.__ag_tt_hide_timer = null;
-    }
+    stopMetricsRuntimeLoops();
   });

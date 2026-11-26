@@ -526,12 +526,67 @@ impl CdpManager {
         bundle: &mut BundleController,
         metrics_reader: &mut MetricsReader,
     ) {
+        let prev_cfg = bundle.active_config.clone();
         bundle.rebuild_if_needed();
+        let next_cfg = &bundle.active_config;
+
+        // Live-apply compatible config toggles in-place so open popovers and switch transitions
+        // stay intact instead of tearing down and re-injecting the entire runtime bundle.
+        let can_live_apply = prev_cfg.enabled
+            && next_cfg.enabled
+            && prev_cfg.modules.custom_css == next_cfg.modules.custom_css
+            && prev_cfg.modules.custom_js == next_cfg.modules.custom_js;
+
+        let i18n_turned_on = !prev_cfg.modules.i18n && next_cfg.modules.i18n;
+        let metrics_turned_on = !prev_cfg.modules.metrics && next_cfg.modules.metrics;
+        let ssh_changed = prev_cfg.modules.ssh_remote != next_cfg.modules.ssh_remote;
+
+        let live_apply_expr = if can_live_apply {
+            let mut payload = json!({
+                "version": bundle.cached_patch_version,
+                "enabled": next_cfg.enabled,
+                "telemetryCacheMode": next_cfg.telemetry_cache_mode,
+                "modules": next_cfg.modules,
+            });
+            if metrics_turned_on {
+                payload["cssText"] = Value::String(bundle.cached_base_css.clone());
+            }
+            if i18n_turned_on {
+                if let Ok(dict_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_dict_json) {
+                    payload["i18nDict"] = dict_val;
+                }
+            }
+            let payload_json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
+            Some(format!(
+                "(typeof window.__ag_apply_runtime_config === 'function' ? window.__ag_apply_runtime_config({}) : false)",
+                payload_json
+            ))
+        } else {
+            None
+        };
+
         let ids: Vec<String> = self.attached.keys().cloned().collect();
         for id in ids {
             self.update_new_doc_script(&id, bundle);
-            let _ = self.inject_into_target(&id, bundle);
-            self.sync_metrics_for_target(&id, true, bundle, metrics_reader);
+            let mut live_applied = false;
+            if let Some(ref expr) = live_apply_expr {
+                if let Some(entry) = self.attached.get(&id) {
+                    live_applied = entry
+                        .call_sync(
+                            "Runtime.evaluate",
+                            json!({ "expression": expr, "returnByValue": true }),
+                            2000,
+                        )
+                        .and_then(|r| r.pointer("/result/result/value").and_then(|v| v.as_bool()))
+                        .unwrap_or(false);
+                }
+            }
+            if !live_applied {
+                let _ = self.inject_into_target(&id, bundle);
+                self.sync_metrics_for_target(&id, true, bundle, metrics_reader);
+            } else if metrics_turned_on || ssh_changed {
+                self.sync_metrics_for_target(&id, true, bundle, metrics_reader);
+            }
         }
     }
 

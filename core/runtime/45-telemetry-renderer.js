@@ -139,38 +139,24 @@
     '<path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/>' +
     '</svg>';
 
-  function buildTooltipQuickPrefsHtml(runtimeCfg) {
-    const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
-    const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
-    const mods = cfg.modules || MODULES;
-    const i18nOn = mods.i18n !== false;
-    const metricsOn = mods.metrics !== false;
-
+  function buildTooltipQuickPrefsHtml() {
     return (
       '<div class="ag-tt-prefs">' +
       '<div class="ag-tt-prefs-inner">' +
       '<div class="ag-tt-prefs-row">' +
       '<span class="ag-tt-prefs-lbl">缓存命中口径</span>' +
       '<span class="ag-hud-seg" role="group" aria-label="缓存命中口径">' +
-      '<button type="button" class="ag-hud-seg-btn' +
-      (cacheMode === 'session' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">会话</button>' +
-      '<button type="button" class="ag-hud-seg-btn' +
-      (cacheMode === 'step' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">单步</button>' +
+      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">会话</button>' +
+      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">单步</button>' +
       '</span>' +
       '</div>' +
       '<div class="ag-tt-prefs-row">' +
       '<span class="ag-tt-prefs-lbl">中文界面汉化</span>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
-      (i18nOn ? 'true' : 'false') +
-      '" data-ag-cfg-mod="i18n"><span class="ag-hud-switch-thumb"></span></button>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="false" data-ag-cfg-mod="i18n"><span class="ag-hud-switch-thumb"></span></button>' +
       '</div>' +
       '<div class="ag-tt-prefs-row">' +
       '<span class="ag-tt-prefs-lbl-wrap"><span class="ag-tt-prefs-lbl">实时统计栏</span><span class="ag-tt-prefs-hint">关闭后可在插件页重新开启</span></span>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
-      (metricsOn ? 'true' : 'false') +
-      '" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="false" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
       '</div>' +
       '</div>' +
       '</div>'
@@ -478,7 +464,7 @@
         '</span>'
       : '';
 
-    const prefsDrawerHtml = buildTooltipQuickPrefsHtml(runtimeCfg);
+    const prefsDrawerHtml = buildTooltipQuickPrefsHtml();
     const prefsBtnHtml =
       '<button type="button" class="ag-tt-btn-prefs" data-ag-tt-prefs="1" aria-label="显示偏好">' +
       '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +

@@ -268,10 +268,15 @@
       try { clearInterval(window.__ag_live_probe_timer); } catch (e) {}
       window.__ag_live_probe_timer = null;
     }
+    if (window.__ag_metrics_disable_timer) {
+      try { clearTimeout(window.__ag_metrics_disable_timer); } catch (e) {}
+      window.__ag_metrics_disable_timer = null;
+    }
     if (window.__ag_theme_mode_observer) {
       try { window.__ag_theme_mode_observer.disconnect(); } catch (e) {}
       window.__ag_theme_mode_observer = null;
     }
+    window.__ag_metrics_by_cid = {};
     window.__ag_zoom_keydown_fn = null;
     window.__ag_settings_click_fn = null;
     window.__ag_body_ready = false;

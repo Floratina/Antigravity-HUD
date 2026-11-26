@@ -502,6 +502,8 @@ pub struct BundleController {
     cached_sig: String,
     pub cached_inject_script: String,
     pub cached_patch_version: String,
+    pub cached_base_css: String,
+    pub cached_i18n_dict_json: String,
     pub active_config: ActiveConfig,
 }
 
@@ -521,6 +523,8 @@ impl BundleController {
             cached_sig: String::new(),
             cached_inject_script: String::new(),
             cached_patch_version: String::new(),
+            cached_base_css: String::new(),
+            cached_i18n_dict_json: "{}".to_string(),
             active_config: ActiveConfig::default(),
         }
     }
@@ -893,6 +897,8 @@ impl BundleController {
         };
         self.cached_patch_version = patch_version;
         self.cached_inject_script = inject_script;
+        self.cached_base_css = base_css;
+        self.cached_i18n_dict_json = dict_json;
         self.cached_sig = sig;
         true
     }
