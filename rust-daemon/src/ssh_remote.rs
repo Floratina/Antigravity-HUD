@@ -113,19 +113,60 @@ def extract_cp_summary_len(buf):
 GEN_KEEP = {
     1: {
         4: {2: 1, 3: 1, 4: 1, 5: 1, 9: 1, 10: 1},
-        9: {10: {4: 1}},
+        9: {10: {3: {1: {1: 1, 2: 1, 4: 1}}, 4: 1}},
         11: {1: 1, 2: 1},
         12: {1: 1, 2: 1},
         17: {3: 1, 5: 1},
         19: 1,
+        20: {1: 1, 2: 1},
         21: 1
     },
     2: 1,
     3: {28: 1}
 }
-META_KEEP = {1: {1: 1, 2: 1}, 20: {3: 1}}
+META_KEEP = {
+    1: {1: 1, 2: 1},
+    7: {1: 1, 2: 1},
+    8: {1: 1, 2: 1},
+    9: {2: 1, 3: 1, 4: 1, 5: 1, 9: 1, 10: 1},
+    20: {2: 1, 3: 1, 4: 1}
+}
+
+def extract_origin_cid(meta_buf):
+    if not meta_buf: return ""
+    i, n = 0, len(meta_buf)
+    while i < n:
+        tag, i = read_varint(meta_buf, i)
+        fn, wt = tag >> 3, tag & 7
+        if fn <= 0 or fn > 10000: break
+        if wt == 0: _, i = read_varint(meta_buf, i)
+        elif wt == 2:
+            ln, vs = read_varint(meta_buf, i)
+            i = vs + ln
+            if ln < 0 or i > n: break
+            if fn == 20:
+                j, m = vs, i
+                while j < m:
+                    t2, j = read_varint(meta_buf, j)
+                    fn2, wt2 = t2 >> 3, t2 & 7
+                    if wt2 == 0: _, j = read_varint(meta_buf, j)
+                    elif wt2 == 2:
+                        ln2, vs2 = read_varint(meta_buf, j)
+                        j = vs2 + ln2
+                        if ln2 < 0 or j > m: break
+                        if fn2 == 4:
+                            return meta_buf[vs2:j].decode("utf-8", "ignore").strip().lower()
+                    elif wt2 == 1: j += 8
+                    elif wt2 == 5: j += 4
+                    else: break
+        elif wt == 1: i += 8
+        elif wt == 5: i += 4
+        else: break
+    return ""
 
 cid, prev_sig, start_idx = sys.argv[2], sys.argv[3], int(sys.argv[4])
+norm_cid = cid.strip().lower()
+is_own = lambda mb: (not extract_origin_cid(mb)) or (extract_origin_cid(mb) == norm_cid)
 p = os.path.expanduser(f"~/.gemini/antigravity/conversations/{cid}.db")
 if not os.path.isfile(p):
     print(json.dumps({"found": False}))
@@ -146,28 +187,29 @@ try:
     if cnt == 0 or max_idx < 0:
         print(json.dumps({"found": True, "sig": sig, "metaStat": {"cnt": 0, "maxIdx": -1}}))
         sys.exit(0)
-    u_idxs = [r[0] for r in cur.execute("SELECT idx FROM steps WHERE step_type = 14 ORDER BY idx ASC").fetchall()]
+    u_idxs = [r[0] for r in cur.execute("SELECT idx, metadata FROM steps WHERE step_type = 14 ORDER BY idx ASC").fetchall() if is_own(r[1])]
     last_u = u_idxs[-1] if u_idxs else -1
     u_meta = None
     if last_u >= 0:
         r = cur.execute("SELECT metadata, length(step_payload) FROM steps WHERE idx = ?", (last_u,)).fetchone()
         if r: u_meta = {"metadata": b64(filter_proto(r[0], META_KEEP)), "plen": r[1] or 0}
     s_cnt, s_max = cur.execute("SELECT COUNT(*), COALESCE(MAX(idx), -1) FROM steps").fetchone()
-    cp = cur.execute("SELECT idx, status, metadata, step_payload FROM steps WHERE step_type = 23 AND status = 3 ORDER BY idx DESC LIMIT 1").fetchone()
-    cp_row = {"idx": cp[0], "status": cp[1], "metadata": b64(filter_proto(cp[2], META_KEEP)), "summaryLen": extract_cp_summary_len(cp[3])} if cp else None
-    act = [{"idx": r[0], "step_type": r[1], "status": r[2], "metadata": b64(filter_proto(r[3], META_KEEP)), "plen": r[4] or 0} for r in cur.execute("SELECT idx, step_type, status, metadata, length(step_payload) FROM steps WHERE status IN (1, 2, 8, 9, 11) ORDER BY idx DESC LIMIT 10").fetchall()]
+    cp_rows = [{"idx": r[0], "status": r[1], "metadata": b64(filter_proto(r[2], META_KEEP)), "summaryLen": extract_cp_summary_len(r[3])} for r in cur.execute("SELECT idx, status, metadata, step_payload FROM steps WHERE step_type = 23 ORDER BY idx ASC").fetchall() if is_own(r[2])]
+    cp_row = next((c for c in reversed(cp_rows) if c["status"] == 3), None)
+    act = [{"idx": r[0], "step_type": r[1], "status": r[2], "metadata": b64(filter_proto(r[3], META_KEEP)), "plen": r[4] or 0} for r in cur.execute("SELECT idx, step_type, status, metadata, length(step_payload) FROM steps WHERE status IN (1, 2, 8, 9, 11) ORDER BY idx DESC LIMIT 20").fetchall() if is_own(r[3])][:10]
     def pack_step(r):
         if not r: return None
         err = r[3][:240] if isinstance(r[3], (bytes, bytearray)) else (r[3].encode("utf-8")[:240] if isinstance(r[3], str) else None)
         sp = r[4][:1024] if (r[1] == 17 and isinstance(r[4], (bytes, bytearray))) else None
         return {"idx": r[0], "step_type": r[1], "status": r[2], "error_details": b64(err), "step_payload": b64(sp), "metadata": b64(filter_proto(r[5], META_KEEP))}
-    m_row = pack_step(cur.execute("SELECT idx, step_type, status, error_details, CASE WHEN step_type = 17 THEN step_payload ELSE NULL END, metadata FROM steps WHERE step_type IN (15, 17, 23) ORDER BY idx DESC LIMIT 1").fetchone())
-    nu_row = pack_step(cur.execute("SELECT idx, step_type, status, error_details, CASE WHEN step_type = 17 THEN step_payload ELSE NULL END, metadata FROM steps WHERE step_type != 14 ORDER BY idx DESC LIMIT 1").fetchone())
+    m_row = next((pack_step(r) for r in cur.execute("SELECT idx, step_type, status, error_details, CASE WHEN step_type = 17 THEN step_payload ELSE NULL END, metadata FROM steps WHERE step_type IN (15, 17, 23) ORDER BY idx DESC LIMIT 32").fetchall() if is_own(r[5])), None)
+    nu_row = next((pack_step(r) for r in cur.execute("SELECT idx, step_type, status, error_details, CASE WHEN step_type = 17 THEN step_payload ELSE NULL END, metadata FROM steps WHERE step_type != 14 ORDER BY idx DESC LIMIT 32").fetchall() if is_own(r[5])), None)
+    step15_rows = [{"idx": r[0], "step_type": 15, "status": r[1], "metadata": b64(filter_proto(r[2], META_KEEP)), "plen": 0} for r in cur.execute("SELECT idx, status, metadata FROM steps WHERE step_type = 15 ORDER BY idx ASC").fetchall() if is_own(r[2])]
     lg = cur.execute("SELECT size, length(data) FROM gen_metadata WHERE idx = ?", (max_idx,)).fetchone()
     lg_row = {"size": lg[0], "dlen": lg[1] or 0} if lg else None
-    t_cnt = cur.execute("SELECT COUNT(*) FROM steps WHERE step_type = 15 AND idx > ?", (last_u,)).fetchone()[0]
+    t_cnt = sum(1 for r in cur.execute("SELECT metadata FROM steps WHERE step_type = 15 AND idx > ?", (last_u,)).fetchall() if is_own(r[0]))
     g_rows = [{"idx": r[0], "data": b64(filter_proto(r[1], GEN_KEEP))} for r in cur.execute("SELECT idx, data FROM gen_metadata WHERE idx >= ? ORDER BY idx ASC", (start_idx,)).fetchall()]
-    print(json.dumps({"found": True, "sig": sig, "metaStat": {"cnt": cnt, "maxIdx": max_idx}, "userStepIdxs": u_idxs, "lastUserMetaRow": u_meta, "stepStat": {"cnt": s_cnt, "maxIdx": s_max}, "lastCpRow": cp_row, "activeStepRows": act, "lastModelStepRow": m_row, "latestNonUserStep": nu_row, "lastGenMetaRow": lg_row, "turnStat": {"cnt": t_cnt}, "startIdx": start_idx, "genRows": g_rows}))
+    print(json.dumps({"found": True, "sig": sig, "metaStat": {"cnt": cnt, "maxIdx": max_idx}, "userStepIdxs": u_idxs, "lastUserMetaRow": u_meta, "stepStat": {"cnt": s_cnt, "maxIdx": s_max}, "lastCpRow": cp_row, "cpRows": cp_rows, "step15Rows": step15_rows, "activeStepRows": act, "lastModelStepRow": m_row, "latestNonUserStep": nu_row, "lastGenMetaRow": lg_row, "turnStat": {"cnt": t_cnt}, "startIdx": start_idx, "genRows": g_rows}))
 finally:
     con.close()"#;
 
@@ -260,6 +302,8 @@ pub struct RemoteSessionState {
     pub step_cnt: usize,
     pub step_max_idx: i64,
     pub last_cp_row: Option<StepRowData>,
+    pub cp_rows: Vec<StepRowData>,
+    pub step15_rows: Vec<StepRowData>,
     pub active_step_rows: Vec<StepRowData>,
     pub last_model_step_row: Option<StepRowData>,
     pub latest_non_user_step: Option<StepRowData>,
@@ -282,6 +326,10 @@ struct RawRemoteJson {
     last_user_meta_row: Option<RawUserMeta>,
     step_stat: Option<RawStat>,
     last_cp_row: Option<RawCpRow>,
+    #[serde(default)]
+    cp_rows: Vec<RawCpRow>,
+    #[serde(default)]
+    step15_rows: Vec<RawActiveRow>,
     #[serde(default)]
     active_step_rows: Vec<RawActiveRow>,
     last_model_step_row: Option<RawStepRow>,
@@ -391,6 +439,8 @@ fn merge_remote_snapshot(
             step_cnt: 0,
             step_max_idx: -1,
             last_cp_row: None,
+            cp_rows: Vec::new(),
+            step15_rows: Vec::new(),
             active_step_rows: Vec::new(),
             last_model_step_row: None,
             latest_non_user_step: None,
@@ -424,7 +474,7 @@ fn merge_remote_snapshot(
         .last_user_meta_row
         .map(|u| (from_b64(u.metadata.as_deref()), u.plen));
 
-    let last_cp_row = raw.last_cp_row.map(|cp| StepRowData {
+    let map_cp_row = |cp: RawCpRow| StepRowData {
         idx: cp.idx,
         step_type: 23,
         status: cp.status,
@@ -432,7 +482,22 @@ fn merge_remote_snapshot(
         step_payload: synthesize_checkpoint_payload(cp.summary_len),
         metadata: from_b64(cp.metadata.as_deref()),
         plen: 0,
-    });
+    };
+    let last_cp_row = raw.last_cp_row.map(map_cp_row);
+    let cp_rows: Vec<StepRowData> = raw.cp_rows.into_iter().map(map_cp_row).collect();
+    let step15_rows: Vec<StepRowData> = raw
+        .step15_rows
+        .into_iter()
+        .map(|r| StepRowData {
+            idx: r.idx,
+            step_type: r.step_type,
+            status: r.status,
+            error_details: None,
+            step_payload: None,
+            metadata: from_b64(r.metadata.as_deref()),
+            plen: r.plen,
+        })
+        .collect();
 
     let active_step_rows = raw
         .active_step_rows
@@ -463,6 +528,8 @@ fn merge_remote_snapshot(
         step_cnt,
         step_max_idx,
         last_cp_row,
+        cp_rows,
+        step15_rows,
         active_step_rows,
         last_model_step_row: decode_step_row(raw.last_model_step_row),
         latest_non_user_step: decode_step_row(raw.latest_non_user_step),

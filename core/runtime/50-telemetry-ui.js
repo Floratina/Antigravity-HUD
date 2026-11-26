@@ -1129,12 +1129,19 @@
           '</span></span>'
       );
     }
-    if (t.tps > 0) {
+    const hasTurnTps = t.tps != null && Number.isFinite(Number(t.tps)) && Number(t.tps) > 0;
+    const turnE2eVal =
+      t.e2eTps != null && Number.isFinite(Number(t.e2eTps))
+        ? Number(t.e2eTps)
+        : hasTurnTps
+        ? Number(t.tps)
+        : null;
+    if (hasTurnTps) {
       parts.push(
         '<span class="ag-metric-item" aria-label="生成速度">' +
           AG_ICO_TICKETS +
           '<span>' +
-          t.tps +
+          Math.round(Number(t.tps)) +
           ' t/s</span></span>'
       );
     }
@@ -1182,14 +1189,10 @@
         ')</span>';
       rows.push('<div class="ag-tmt-row"><span class="ag-tmt-lbl">本轮输入</span><span class="ag-tmt-val">' + inVal + '</span></div>');
     }
-    if (t.tps > 0 || t.totDur > 0) {
+    if (turnE2eVal !== null || t.totDur > 0) {
       const spdVal =
-        (t.tps > 0
-          ? '<span class="ag-tmt-nowrap">' +
-            escapeStatusHtml(String(t.tps)) +
-            ' t/s <span class="ag-tmt-sub">(均速 ' +
-            escapeStatusHtml(String(t.e2eTps)) +
-            ' t/s)</span></span> · '
+        (turnE2eVal !== null
+          ? '<span class="ag-tmt-nowrap">' + escapeStatusHtml(turnE2eVal.toFixed(1)) + ' t/s</span> · '
           : '') +
         '<span class="ag-tmt-nowrap">流式 ' +
         escapeStatusHtml(String(t.streamDur)) +

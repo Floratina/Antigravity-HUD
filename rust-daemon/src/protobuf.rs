@@ -94,11 +94,21 @@ pub fn parse_proto(buf: &[u8]) -> ProtoMap<'_> {
     out
 }
 
+pub const STEP_STATUS_DONE: i64 = 3;
+pub const STEP_STATUS_CLEARED: i64 = 5;
+pub const STEP_STATUS_CANCELED: i64 = 6;
+pub const STEP_STATUS_ERROR: i64 = 7;
+pub const STEP_STATUS_INTERRUPTED: i64 = 12;
+
 fn get_u64(map: &ProtoMap<'_>, key: u32) -> u64 {
     match map.get(&key) {
         Some(ProtoField::Varint(v)) => *v,
         _ => 0,
     }
+}
+
+fn has_key(map: &ProtoMap<'_>, key: u32) -> bool {
+    map.contains_key(&key)
 }
 
 fn get_bytes<'a>(map: &ProtoMap<'a>, key: u32) -> Option<&'a [u8]> {
@@ -115,20 +125,55 @@ fn get_trimmed_utf8(map: &ProtoMap<'_>, key: u32) -> String {
     }
 }
 
-pub fn extract_max_step_idx(field: Option<&ProtoField<'_>>) -> i64 {
-    match field {
-        Some(ProtoField::Varint(v)) => *v as i64,
-        Some(ProtoField::Bytes(raw)) => {
-            if raw.is_empty() {
-                return -1;
+fn decode_packed_i64s(raw: &[u8], out: &mut Vec<i64>) {
+    let mut i = 0usize;
+    while i < raw.len() {
+        let mut val: u64 = 0;
+        let mut s: u32 = 0;
+        while i < raw.len() {
+            let b = raw[i];
+            i += 1;
+            if s < 64 {
+                val = val.wrapping_add(((b & 0x7f) as u64).wrapping_shl(s));
             }
-            let mut i = 0usize;
-            let mut max_val: i64 = -1;
-            while i < raw.len() {
+            if (b & 0x80) == 0 {
+                break;
+            }
+            s += 7;
+        }
+        out.push(val as i64);
+    }
+}
+
+pub fn extract_step_indices(buf: &[u8]) -> Vec<i64> {
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    let n = buf.len();
+    while i < n {
+        let mut tag: u64 = 0;
+        let mut shift: u32 = 0;
+        while i < n {
+            let b = buf[i];
+            i += 1;
+            if shift < 64 {
+                tag |= ((b & 0x7f) as u64) << shift;
+            }
+            if (b & 0x80) == 0 {
+                break;
+            }
+            shift += 7;
+        }
+        let fn_num = (tag >> 3) as u32;
+        let wt = (tag & 7) as u8;
+        if fn_num == 0 || fn_num > 10000 {
+            break;
+        }
+        match wt {
+            0 => {
                 let mut val: u64 = 0;
                 let mut s: u32 = 0;
-                while i < raw.len() {
-                    let b = raw[i];
+                while i < n {
+                    let b = buf[i];
                     i += 1;
                     if s < 64 {
                         val = val.wrapping_add(((b & 0x7f) as u64).wrapping_shl(s));
@@ -138,15 +183,246 @@ pub fn extract_max_step_idx(field: Option<&ProtoField<'_>>) -> i64 {
                     }
                     s += 7;
                 }
-                let signed_val = val as i64;
-                if signed_val > max_val {
-                    max_val = signed_val;
+                if fn_num == 2 {
+                    out.push(val as i64);
                 }
             }
-            max_val
+            2 => {
+                let mut len: usize = 0;
+                let mut s: u32 = 0;
+                while i < n {
+                    let b = buf[i];
+                    i += 1;
+                    if s < usize::BITS {
+                        len |= ((b & 0x7f) as usize) << s;
+                    }
+                    if (b & 0x80) == 0 {
+                        break;
+                    }
+                    s += 7;
+                }
+                if i.checked_add(len).map_or(true, |end| end > n) {
+                    break;
+                }
+                if fn_num == 2 {
+                    decode_packed_i64s(&buf[i..i + len], &mut out);
+                }
+                i += len;
+            }
+            1 => {
+                if i + 8 > n {
+                    break;
+                }
+                i += 8;
+            }
+            5 => {
+                if i + 4 > n {
+                    break;
+                }
+                i += 4;
+            }
+            _ => break,
         }
-        None => -1,
     }
+    out
+}
+
+pub fn extract_proto_map_string_value(buf: &[u8], map_field_num: u32, target_key: &str) -> String {
+    let mut i = 0usize;
+    let n = buf.len();
+    while i < n {
+        let mut tag: u64 = 0;
+        let mut shift: u32 = 0;
+        while i < n {
+            let b = buf[i];
+            i += 1;
+            if shift < 64 {
+                tag |= ((b & 0x7f) as u64) << shift;
+            }
+            if (b & 0x80) == 0 {
+                break;
+            }
+            shift += 7;
+        }
+        let fn_num = (tag >> 3) as u32;
+        let wt = (tag & 7) as u8;
+        if fn_num == 0 || fn_num > 10000 {
+            break;
+        }
+        match wt {
+            0 => {
+                while i < n {
+                    let b = buf[i];
+                    i += 1;
+                    if (b & 0x80) == 0 {
+                        break;
+                    }
+                }
+            }
+            2 => {
+                let mut len: usize = 0;
+                let mut s: u32 = 0;
+                while i < n {
+                    let b = buf[i];
+                    i += 1;
+                    if s < usize::BITS {
+                        len |= ((b & 0x7f) as usize) << s;
+                    }
+                    if (b & 0x80) == 0 {
+                        break;
+                    }
+                    s += 7;
+                }
+                if i.checked_add(len).map_or(true, |end| end > n) {
+                    break;
+                }
+                let sub = &buf[i..i + len];
+                i += len;
+                if fn_num == map_field_num {
+                    let entry = parse_proto(sub);
+                    let k = get_trimmed_utf8(&entry, 1);
+                    if k == target_key {
+                        return get_trimmed_utf8(&entry, 2);
+                    }
+                }
+            }
+            1 => {
+                if i + 8 > n {
+                    break;
+                }
+                i += 8;
+            }
+            5 => {
+                if i + 4 > n {
+                    break;
+                }
+                i += 4;
+            }
+            _ => break,
+        }
+    }
+    String::new()
+}
+
+pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) -> u64 {
+    let ctx_meta = parse_proto(ctx_meta_bytes);
+    let Some(tb_bytes) = get_bytes(&ctx_meta, 3) else {
+        return 0;
+    };
+    let mut static_raw: u64 = 0;
+    let mut total_raw: u64 = 0;
+
+    let mut i = 0usize;
+    let n = tb_bytes.len();
+    while i < n {
+        let mut tag: u64 = 0;
+        let mut shift: u32 = 0;
+        while i < n {
+            let b = tb_bytes[i];
+            i += 1;
+            if shift < 64 {
+                tag |= ((b & 0x7f) as u64) << shift;
+            }
+            if (b & 0x80) == 0 {
+                break;
+            }
+            shift += 7;
+        }
+        let fn_num = (tag >> 3) as u32;
+        let wt = (tag & 7) as u8;
+        if fn_num == 0 || fn_num > 10000 {
+            break;
+        }
+        match wt {
+            0 => {
+                while i < n {
+                    let b = tb_bytes[i];
+                    i += 1;
+                    if (b & 0x80) == 0 {
+                        break;
+                    }
+                }
+            }
+            2 => {
+                let mut len: usize = 0;
+                let mut s: u32 = 0;
+                while i < n {
+                    let b = tb_bytes[i];
+                    i += 1;
+                    if s < usize::BITS {
+                        len |= ((b & 0x7f) as usize) << s;
+                    }
+                    if (b & 0x80) == 0 {
+                        break;
+                    }
+                    s += 7;
+                }
+                if i.checked_add(len).map_or(true, |end| end > n) {
+                    break;
+                }
+                let sub = &tb_bytes[i..i + len];
+                i += len;
+                if fn_num == 1 {
+                    let g = parse_proto(sub);
+                    let num_tok = (get_u64(&g, 4) as i32).max(0) as u64;
+                    if num_tok == 0 {
+                        continue;
+                    }
+                    total_raw += num_tok;
+                    let g_type = get_u64(&g, 2);
+                    let g_name = get_trimmed_utf8(&g, 1).to_ascii_lowercase();
+                    let is_chat_messages =
+                        g_type == 7 || g_name == "chat messages" || g_name == "messages";
+                    if !is_chat_messages {
+                        static_raw += num_tok;
+                    }
+                }
+            }
+            1 => {
+                if i + 8 > n {
+                    break;
+                }
+                i += 8;
+            }
+            5 => {
+                if i + 4 > n {
+                    break;
+                }
+                i += 4;
+            }
+            _ => break,
+        }
+    }
+
+    if static_raw == 0 {
+        return 0;
+    }
+    if total_raw > 0 && (prompt_tokens as f64) >= (total_raw as f64) * 0.5 {
+        (((static_raw as f64) * (prompt_tokens as f64) / (total_raw as f64)) + 0.5).floor() as u64
+    } else {
+        static_raw
+    }
+}
+
+pub fn parse_proto_timestamp_ns(ts_bytes: &[u8]) -> Option<i128> {
+    let ts = parse_proto(ts_bytes);
+    let sec = get_u64(&ts, 1) as i64;
+    let nanos = get_u64(&ts, 2) as i32;
+    if sec <= 0 || !(0..1_000_000_000).contains(&nanos) {
+        return None;
+    }
+    Some((sec as i128) * 1_000_000_000 + (nanos as i128))
+}
+
+pub fn parse_proto_duration_sec(dur_bytes: &[u8]) -> Option<f64> {
+    let d = parse_proto(dur_bytes);
+    let sec = get_u64(&d, 1) as i64;
+    let nanos = get_u64(&d, 2) as i32;
+    let total_ns = (sec as i128) * 1_000_000_000 + (nanos as i128);
+    if total_ns < 0 {
+        return None;
+    }
+    Some((total_ns as f64) / 1e9)
 }
 
 #[derive(Clone, Debug)]
@@ -159,36 +435,65 @@ pub struct GenMetadataItem {
     pub ctx: u64,
     pub max_ctx: u64,
     pub max_step_idx: i64,
+    pub step_indices: Vec<i64>,
+    pub origin_cascade_id: String,
+    pub static_ctx_tok: u64,
     pub model_name: String,
     pub think_tok: u64,
     pub resp_tok: u64,
     pub ttft: f64,
+    pub has_ttft: bool,
     pub stream: f64,
     pub tot_dur: f64,
+    pub e2e_dur: f64,
+    pub step_status: i64,
+    pub step_tps: Option<f64>,
+    pub speed_eligible: bool,
+    pub ttft_eligible: bool,
+    pub speed_reason: &'static str,
     pub err_code: u64,
     pub err_msg: String,
 }
 
 pub fn parse_gen_metadata_row(idx: i64, data: &[u8]) -> GenMetadataItem {
     let top = parse_proto(data);
-    let chat = get_bytes(&top, 1).map(parse_proto).unwrap_or_default();
+    let chat_bytes = get_bytes(&top, 1);
+    let chat = chat_bytes.map(parse_proto).unwrap_or_default();
     let usage = get_bytes(&chat, 4).map(parse_proto).unwrap_or_default();
     let chat_start = get_bytes(&chat, 9).map(parse_proto).unwrap_or_default();
-    let ctx_meta = get_bytes(&chat_start, 10).map(parse_proto).unwrap_or_default();
-    let ttft_map = get_bytes(&chat, 11).map(parse_proto).unwrap_or_default();
-    let stream_map = get_bytes(&chat, 12).map(parse_proto).unwrap_or_default();
+    let ctx_meta_bytes = get_bytes(&chat_start, 10);
+    let ctx_meta = ctx_meta_bytes.map(parse_proto).unwrap_or_default();
     let planner = get_bytes(&top, 3).map(parse_proto).unwrap_or_default();
 
     let in_tok = get_u64(&usage, 2);
     let out_tok = get_u64(&usage, 3);
     let cache_write = get_u64(&usage, 4);
     let cache_read = get_u64(&usage, 5);
+    let ctx = in_tok + cache_write + cache_read;
     let max_ctx = get_u64(&ctx_meta, 4);
-    let max_step_idx = extract_max_step_idx(top.get(&2));
+    let step_indices = extract_step_indices(data);
+    let max_step_idx = step_indices.iter().copied().max().unwrap_or(-1);
+    let origin_cascade_id = chat_bytes
+        .map(|cb| extract_proto_map_string_value(cb, 20, "cascade_id").to_ascii_lowercase())
+        .unwrap_or_default();
+    let static_ctx_tok = ctx_meta_bytes
+        .map(|cb| extract_static_context_tokens(cb, ctx))
+        .unwrap_or(0);
+
     let think_tok = get_u64(&usage, 9);
-    let resp_tok = get_u64(&usage, 10);
-    let ttft = (get_u64(&ttft_map, 1) as f64) + (get_u64(&ttft_map, 2) as f64) / 1e9;
-    let stream = (get_u64(&stream_map, 1) as f64) + (get_u64(&stream_map, 2) as f64) / 1e9;
+    let resp_tok = if has_key(&usage, 10) {
+        get_u64(&usage, 10)
+    } else {
+        out_tok.saturating_sub(think_tok)
+    };
+
+    let ttft_opt = get_bytes(&chat, 11).and_then(parse_proto_duration_sec);
+    let has_ttft = ttft_opt.is_some();
+    let ttft = ttft_opt.unwrap_or(0.0);
+    let stream = get_bytes(&chat, 12)
+        .and_then(parse_proto_duration_sec)
+        .unwrap_or(0.0);
+    let tot_dur = ttft + stream;
 
     let mut model_name = get_trimmed_utf8(&chat, 21);
     if model_name.is_empty() {
@@ -211,34 +516,116 @@ pub fn parse_gen_metadata_row(idx: i64, data: &[u8]) -> GenMetadataItem {
         out_tok,
         cache_write,
         cache_read,
-        ctx: in_tok + cache_write + cache_read,
+        ctx,
         max_ctx,
         max_step_idx,
+        step_indices,
+        origin_cascade_id,
+        static_ctx_tok,
         model_name,
         think_tok,
         resp_tok,
         ttft,
+        has_ttft,
         stream,
-        tot_dur: ttft + stream,
+        tot_dur,
+        e2e_dur: tot_dur,
+        step_status: 0,
+        step_tps: None,
+        speed_eligible: false,
+        ttft_eligible: false,
+        speed_reason: "",
         err_code,
         err_msg,
     }
 }
 
 #[derive(Clone, Debug)]
+pub struct StepTimingMeta {
+    pub orig_step_idx: i64,
+    pub origin_cascade_id: String,
+    pub created_ns: Option<i128>,
+    pub finished_gen_ns: Option<i128>,
+    pub completed_ns: Option<i128>,
+}
+
+pub fn parse_step_timing_meta(step_idx: i64, metadata: Option<&[u8]>) -> StepTimingMeta {
+    let Some(meta_bytes) = metadata else {
+        return StepTimingMeta {
+            orig_step_idx: step_idx,
+            origin_cascade_id: String::new(),
+            created_ns: None,
+            finished_gen_ns: None,
+            completed_ns: None,
+        };
+    };
+    let meta = parse_proto(meta_bytes);
+    let created_ns = get_bytes(&meta, 1).and_then(parse_proto_timestamp_ns);
+    let finished_gen_ns = get_bytes(&meta, 7).and_then(parse_proto_timestamp_ns);
+    let completed_ns = get_bytes(&meta, 8).and_then(parse_proto_timestamp_ns);
+
+    let mut orig_step_idx = step_idx;
+    let mut origin_cascade_id = String::new();
+    if let Some(si_bytes) = get_bytes(&meta, 20) {
+        let si = parse_proto(si_bytes);
+        if let Some(ProtoField::Varint(v)) = si.get(&2) {
+            orig_step_idx = *v as i64;
+        }
+        origin_cascade_id = get_trimmed_utf8(&si, 4).to_ascii_lowercase();
+    }
+
+    StepTimingMeta {
+        orig_step_idx,
+        origin_cascade_id,
+        created_ns,
+        finished_gen_ns,
+        completed_ns,
+    }
+}
+
+pub fn extract_step_origin_cascade_id(metadata: Option<&[u8]>) -> String {
+    let Some(meta_bytes) = metadata else {
+        return String::new();
+    };
+    let meta = parse_proto(meta_bytes);
+    let Some(si_bytes) = get_bytes(&meta, 20) else {
+        return String::new();
+    };
+    let si = parse_proto(si_bytes);
+    get_trimmed_utf8(&si, 4).to_ascii_lowercase()
+}
+
+#[derive(Clone, Debug)]
 pub struct CheckpointStepInfo {
     pub idx: i64,
+    pub status: i64,
     pub cp_meta_idx: i64,
+    pub origin_cascade_id: String,
     pub summary_bytes: usize,
+    pub in_tok: u64,
+    pub out_tok: u64,
+    pub cache_write: u64,
+    pub cache_read: u64,
+    pub think_tok: u64,
+    pub resp_tok: u64,
+    pub has_usage: bool,
 }
 
 pub fn parse_checkpoint_step_info(
     idx: i64,
-    _status: i64,
+    status: i64,
     metadata: Option<&[u8]>,
     step_payload: Option<&[u8]>,
 ) -> CheckpointStepInfo {
     let mut cp_meta_idx: i64 = -1;
+    let mut origin_cascade_id = String::new();
+    let mut in_tok: u64 = 0;
+    let mut out_tok: u64 = 0;
+    let mut cache_write: u64 = 0;
+    let mut cache_read: u64 = 0;
+    let mut think_tok: u64 = 0;
+    let mut resp_tok: u64 = 0;
+
     if let Some(meta_bytes) = metadata {
         let meta = parse_proto(meta_bytes);
         if let Some(step_info_bytes) = get_bytes(&meta, 20) {
@@ -246,6 +633,20 @@ pub fn parse_checkpoint_step_info(
             if let Some(ProtoField::Varint(v)) = step_info.get(&3) {
                 cp_meta_idx = *v as i64;
             }
+            origin_cascade_id = get_trimmed_utf8(&step_info, 4).to_ascii_lowercase();
+        }
+        if let Some(usage_bytes) = get_bytes(&meta, 9) {
+            let usage = parse_proto(usage_bytes);
+            in_tok = get_u64(&usage, 2);
+            out_tok = get_u64(&usage, 3);
+            cache_write = get_u64(&usage, 4);
+            cache_read = get_u64(&usage, 5);
+            think_tok = get_u64(&usage, 9);
+            resp_tok = if has_key(&usage, 10) {
+                get_u64(&usage, 10)
+            } else {
+                out_tok.saturating_sub(think_tok)
+            };
         }
     }
 
@@ -260,10 +661,20 @@ pub fn parse_checkpoint_step_info(
         }
     }
 
+    let has_usage = in_tok + cache_write + cache_read + out_tok > 0;
     CheckpointStepInfo {
         idx,
+        status,
         cp_meta_idx,
+        origin_cascade_id,
         summary_bytes,
+        in_tok,
+        out_tok,
+        cache_write,
+        cache_read,
+        think_tok,
+        resp_tok,
+        has_usage,
     }
 }
 
@@ -565,11 +976,96 @@ mod tests {
         assert_eq!(row.ctx, 9500);
         assert_eq!(row.max_ctx, 1_048_576);
         assert_eq!(row.max_step_idx, 9);
+        assert_eq!(row.step_indices, vec![3, 9]);
         assert_eq!(row.think_tok, 150);
         assert_eq!(row.resp_tok, 300);
+        assert!(row.has_ttft);
         assert!((row.ttft - 1.25).abs() < 1e-6);
         assert!((row.stream - 4.5).abs() < 1e-6);
         assert_eq!(row.model_name, "Gemini 4 Carbon (Medium)");
+    }
+
+    #[test]
+    fn test_extract_extra_meta_cascade_id_and_static_context() {
+        let mut g_sys = Vec::new();
+        g_sys.extend(enc_field_bytes(1, b"System Prompt"));
+        g_sys.extend(enc_field_varint(2, 1));
+        g_sys.extend(enc_field_varint(4, 10_000));
+
+        let mut g_tools = Vec::new();
+        g_tools.extend(enc_field_bytes(1, b"Tools"));
+        g_tools.extend(enc_field_varint(2, 2));
+        g_tools.extend(enc_field_varint(4, 10_000));
+
+        let mut g_msgs = Vec::new();
+        g_msgs.extend(enc_field_bytes(1, b"Chat Messages"));
+        g_msgs.extend(enc_field_varint(2, 7));
+        g_msgs.extend(enc_field_varint(4, 80_000));
+
+        let mut tb = Vec::new();
+        tb.extend(enc_field_bytes(1, &g_sys));
+        tb.extend(enc_field_bytes(1, &g_tools));
+        tb.extend(enc_field_bytes(1, &g_msgs));
+
+        let mut ctx_meta = Vec::new();
+        ctx_meta.extend(enc_field_bytes(3, &tb));
+        ctx_meta.extend(enc_field_varint(4, 512_000));
+        let chat_start = enc_field_bytes(10, &ctx_meta);
+
+        let mut usage = Vec::new();
+        usage.extend(enc_field_varint(2, 20_000));
+        usage.extend(enc_field_varint(5, 100_000)); // prompt = 120_000 vs raw 100_000 -> 1.2x scale
+
+        let mut kv1 = Vec::new();
+        kv1.extend(enc_field_bytes(1, b"cascade_id"));
+        kv1.extend(enc_field_bytes(2, b"AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"));
+        let mut kv2 = Vec::new();
+        kv2.extend(enc_field_bytes(1, b"model_enum"));
+        kv2.extend(enc_field_bytes(2, b"MODEL_PLACEHOLDER_M999"));
+
+        let mut chat = Vec::new();
+        chat.extend(enc_field_bytes(4, &usage));
+        chat.extend(enc_field_bytes(9, &chat_start));
+        chat.extend(enc_field_bytes(20, &kv1));
+        chat.extend(enc_field_bytes(20, &kv2));
+
+        let top = enc_field_bytes(1, &chat);
+        let row = parse_gen_metadata_row(1, &top);
+        assert_eq!(row.origin_cascade_id, "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        // static_raw = 20_000 / 100_000 * 120_000 = 24_000
+        assert_eq!(row.static_ctx_tok, 24_000);
+        assert!(!row.has_ttft);
+    }
+
+    #[test]
+    fn test_parse_checkpoint_usage_and_origin_cid() {
+        let mut si = Vec::new();
+        si.extend(enc_field_varint(3, 62));
+        si.extend(enc_field_bytes(4, b"11111111-2222-3333-4444-555555555555"));
+
+        let mut usage = Vec::new();
+        usage.extend(enc_field_varint(2, 27_876));
+        usage.extend(enc_field_varint(3, 5_373));
+        usage.extend(enc_field_varint(5, 492_459));
+        usage.extend(enc_field_varint(9, 63));
+        usage.extend(enc_field_varint(10, 5_310));
+
+        let mut meta = Vec::new();
+        meta.extend(enc_field_bytes(9, &usage));
+        meta.extend(enc_field_bytes(20, &si));
+
+        let summary_payload = enc_field_bytes(30, &enc_field_bytes(5, b"compaction summary bytes"));
+        let cp = parse_checkpoint_step_info(184, STEP_STATUS_DONE, Some(&meta), Some(&summary_payload));
+        assert_eq!(cp.idx, 184);
+        assert_eq!(cp.cp_meta_idx, 62);
+        assert_eq!(cp.origin_cascade_id, "11111111-2222-3333-4444-555555555555");
+        assert!(cp.has_usage);
+        assert_eq!(cp.in_tok, 27_876);
+        assert_eq!(cp.cache_read, 492_459);
+        assert_eq!(cp.out_tok, 5_373);
+        assert_eq!(cp.think_tok, 63);
+        assert_eq!(cp.resp_tok, 5_310);
+        assert_eq!(cp.summary_bytes, 24);
     }
 
     #[test]

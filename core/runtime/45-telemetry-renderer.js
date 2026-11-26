@@ -182,19 +182,28 @@
     const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
     const telemetryCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const statusDotHtml = buildDefaultStatusDotHtml(stats);
-    const displayTps = Number(stats.tps) || 0;
+    const hasTps = stats.tps != null && Number.isFinite(Number(stats.tps));
+    const tpsText = hasTps ? String(Math.round(Number(stats.tps))) : '--';
     const ctxPct = Number(stats.ctxPct) || 0;
     const ctxClass =
       stats.ctxClass || (ctxPct >= 90 ? 'ag-ctx-crit' : ctxPct >= 75 ? 'ag-ctx-warn' : 'ag-ctx-ok');
     const compactedPending = Boolean(stats.compactedPending);
+    const compactedCtx = Number(stats.compactedCtx) || 0;
+    const compactedCtxPct = Number(stats.compactedCtxPct) || 0;
     const lastCacheRate = stripPercentSuffix(stats.stepCacheRate);
     const sessionCacheRate = stripPercentSuffix(stats.sessionCacheRate);
 
     const cacheVal = telemetryCacheMode === 'step' ? lastCacheRate : sessionCacheRate;
     const ctxHtml = compactedPending
-      ? '<span class="ag-metric-item" aria-label="上下文状态">' +
-        AG_ICO_CTX +
-        '<span class="ag-ctx-compacted">已压缩</span></span>'
+      ? compactedCtx > 0
+        ? '<span class="ag-metric-item" aria-label="上下文状态（已压缩）">' +
+          AG_ICO_CTX +
+          '<span class="ag-ctx-compacted">已压缩 <span class="ag-inline-num" data-ag-slot="ctx-pct">' +
+          compactedCtxPct +
+          '%</span></span></span>'
+        : '<span class="ag-metric-item" aria-label="上下文状态">' +
+          AG_ICO_CTX +
+          '<span class="ag-ctx-compacted">已压缩</span></span>'
       : '<span class="ag-metric-item" aria-label="上下文占比">' +
         AG_ICO_CTX +
         '<span class="' +
@@ -208,7 +217,7 @@
       '<span class="ag-metric-item" aria-label="生成速度">' +
       AG_ICO_TICKETS +
       '<span><span class="ag-inline-num" data-ag-slot="tps">' +
-      Math.round(displayTps) +
+      tpsText +
       '</span> t/s</span></span>' +
       ctxHtml +
       '<span class="ag-metric-item" aria-label="缓存命中率">' +
@@ -222,10 +231,11 @@
   function renderMetricsTooltipFromStats(stats, runtimeCfg) {
     if (!stats) return '';
     const genIdx = Number(stats.genIdx) || 1;
-    const streamTps = Number(stats.streamTps) || 0;
-    const e2eTps = Number(stats.e2eTps) || 0;
-    const streamTpsValid =
-      typeof stats.streamTpsValid === 'boolean' ? stats.streamTpsValid : streamTps > 0 && streamTps <= 3000;
+    const hasStepTps = stats.stepTps != null && Number.isFinite(Number(stats.stepTps));
+    const stepTps = hasStepTps ? Number(stats.stepTps) : null;
+    const hasSessionAvgTps = stats.sessionAvgTps != null && Number.isFinite(Number(stats.sessionAvgTps));
+    const sessionAvgTps = hasSessionAvgTps ? Number(stats.sessionAvgTps) : null;
+    const speedReason = stats.speedReason ? String(stats.speedReason) : '';
     const lastCtx = Number(stats.ctx) || 0;
     const inTok = Number(stats.inTok) || 0;
     const cacheWrite = Number(stats.cacheWrite) || 0;
@@ -233,7 +243,8 @@
     const outTok = Number(stats.outTok) || 0;
     const thinkTok = Number(stats.thinkTok) || 0;
     const respTok = Number(stats.respTok) || 0;
-    const ttft = Number(stats.ttft) || 0;
+    const hasTtft = stats.ttft != null && Number.isFinite(Number(stats.ttft));
+    const ttft = hasTtft ? Number(stats.ttft) : 0;
     const streamDur = Number(stats.streamDur) || 0;
     const totDur = Number(stats.totDur) || 0;
     const lastCacheRate = stripPercentSuffix(stats.stepCacheRate);
@@ -244,6 +255,12 @@
     const remainCtx = Number(stats.remainCtx) || 0;
     const compactedPending = Boolean(stats.compactedPending);
     const compactSummaryKb = Number(stats.compactSummaryKb) || 0;
+    const compactedCtx = Number(stats.compactedCtx) || 0;
+    const compactedStaticCtx = Number(stats.compactedStaticCtx) || 0;
+    const compactedSummaryTok = Number(stats.compactedSummaryTok) || 0;
+    const compactedCtxPct = Number(stats.compactedCtxPct) || 0;
+    const hasCompactedEst = compactedPending && compactedCtx > 0;
+    const compactionCount = Number(stats.compactionCount) || 0;
     const compactingNow = Boolean(stats.compactingNow);
     const generatingPending = Boolean(stats.generatingPending);
     const pendingRetrying = Boolean(stats.pendingRetrying);
@@ -272,8 +289,16 @@
       : ctxPct >= 75
       ? 'ag-tt-warn'
       : 'ag-tt-ok';
-    const mainTpsVal = streamTpsValid ? streamTps : e2eTps;
-    const speedSub = streamTpsValid ? '均速 ' + e2eTps.toFixed(1) : '平均速度';
+    const mainTpsDisplay = hasStepTps ? stepTps.toFixed(1) : '--';
+    const speedSub = hasSessionAvgTps
+      ? '均速 ' + sessionAvgTps.toFixed(1)
+      : hasStepTps
+      ? '单步速度'
+      : speedReason === 'short_timing'
+      ? '耗时过短'
+      : speedReason === 'canceled'
+      ? '已取消'
+      : '暂无样本';
     const hasSessionCache = parseFloat(sessionCacheRate) > 0;
     const liveChipClass =
       lastErrorMsg && !compactingNow && !generatingPending && !pendingRetrying
@@ -292,21 +317,38 @@
         ? '生成中'
         : '';
     const liveChipHtml = '<span class="ag-tt-live-chip' + liveChipClass + '">' + liveChipText + '</span>';
-    const ctxBentoValHtml = compactedPending
+    const ctxBentoValHtml = hasCompactedEst
+      ? '<span class="ag-tt-pill ag-tt-compacted-val">' + compactedCtxPct + '%</span>'
+      : compactedPending
       ? '<span class="ag-tt-pill ag-tt-compacted-val">已压缩</span>'
       : '<span class="ag-tt-pill">' + ctxPct + '%</span>';
-    const ctxBentoSubText = compactedPending
+    const ctxBentoSubText = hasCompactedEst
+      ? '已压缩 · 约 ' + fmtTokHud(compactedCtx) + ' / ' + escapeStatusHtml(limitKStr)
+      : compactedPending
       ? generatingPending
         ? '生成完成后更新'
         : '下次调用后更新'
       : '已用 ' + fmtTokHud(lastCtx) + ' / ' + escapeStatusHtml(limitKStr);
 
     const ctxUsedTargetPct = contextLimitTokens > 0 ? Math.min(100, (lastCtx / contextLimitTokens) * 100) : 0;
+    const compactedTargetPct =
+      hasCompactedEst && contextLimitTokens > 0
+        ? Math.min(100, (compactedCtx / contextLimitTokens) * 100)
+        : 0;
+    const compactedPcts = hasCompactedEst
+      ? computeSegPctsHud([compactedStaticCtx, compactedSummaryTok], compactedTargetPct, 1.6)
+      : [0, 0];
     const hasStepWrite = cacheWrite > 0;
     const ctxPcts = hasStepWrite
       ? computeSegPctsHud([inTok, cacheWrite, cacheRead], ctxUsedTargetPct, 1.5)
       : computeSegPctsHud([inTok, cacheRead], ctxUsedTargetPct, 1.6);
-    const ctxSegsHtml = compactedPending
+    const ctxSegsHtml = hasCompactedEst
+      ? '<div class="ag-tt-seg ag-tt-c-slate" style="width:' +
+        compactedPcts[0] +
+        '%"></div><div class="ag-tt-seg ag-tt-c-emerald" style="width:' +
+        compactedPcts[1] +
+        '%"></div>'
+      : compactedPending
       ? '<div class="ag-tt-seg ag-tt-c-emerald" style="width:8%"></div>'
       : hasStepWrite
       ? '<div class="ag-tt-seg ag-tt-c-ctx-new" style="width:' +
@@ -324,10 +366,28 @@
     const ctxWriteLeg = hasStepWrite
       ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>写缓存 ' + fmtNumHud(cacheWrite) + '</span>'
       : '';
-    const ctxBarTopMetaHtml = compactedPending
+    const ctxBarTopMetaHtml = hasCompactedEst
+      ? '<strong>约 ' + fmtNumHud(compactedCtx) + '</strong> / ' + escapeStatusHtml(limitKStr)
+      : compactedPending
       ? '<strong>已压缩</strong>' + (compactSummaryKb > 0 ? ' · 摘要 ' + compactSummaryKb + ' KB' : '')
       : '<strong>' + fmtNumHud(lastCtx) + '</strong> / ' + escapeStatusHtml(limitKStr);
-    const ctxBarLegendHtml = compactedPending
+    const ctxBarLegendHtml = hasCompactedEst
+      ? '<span class="ag-tt-legend-left">' +
+        (compactedStaticCtx > 0
+          ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>静态 ' +
+            fmtNumHud(compactedStaticCtx) +
+            '</span>'
+          : '') +
+        (compactedSummaryTok > 0
+          ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>摘要 ' +
+            fmtNumHud(compactedSummaryTok) +
+            '</span>'
+          : '') +
+        '</span>' +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>剩余 ' +
+        fmtTokHud(remainCtx) +
+        '</span>'
+      : compactedPending
       ? '<span class="ag-tt-legend-left"><span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>压缩前 ' +
         fmtNumHud(lastCtx) +
         ' (' +
@@ -348,7 +408,9 @@
         fmtTokHud(remainCtx) +
         '</span>';
 
-    const durPcts = computeSegPctsHud([ttft, streamDur], 100, 3);
+    const durLeadSec = hasTtft ? ttft : Math.max(0, totDur - streamDur);
+    const durPcts = computeSegPctsHud([durLeadSec, streamDur], 100, 3);
+    const ttftLegendText = hasTtft ? 'TTFT ' + ttft.toFixed(2) + 's' : 'TTFT --';
     const stepOutPcts = computeSegPctsHud([thinkTok, respTok], 100, 3);
     const turnPcts = turnSteps > 1 ? computeSegPctsHud([turnThink, turnResp], 100, 3) : null;
     const hasTotalWrite = totalCacheWrite > 0;
@@ -356,6 +418,12 @@
       ? computeSegPctsHud([totalIn, totalCacheWrite, totalCache], 100, 2)
       : computeSegPctsHud([totalIn, totalCache], 100, 2);
     const totalOutPcts = computeSegPctsHud([totalThink, totalResp], 100, 2);
+    const sessionCallsBadge =
+      userStepsCount +
+      ' 轮 · ' +
+      validCount +
+      ' 次调用' +
+      (compactionCount > 0 ? '（含 ' + compactionCount + ' 次压缩）' : '');
 
     const turnBarHtml =
       turnSteps > 1
@@ -439,7 +507,7 @@
       '<div class="ag-tt-bento-lbl">生成速度</div>' +
       '<div class="ag-tt-bento-val-row">' +
       '<span class="ag-tt-bento-val">' +
-      mainTpsVal.toFixed(1) +
+      mainTpsDisplay +
       '</span>' +
       '<span class="ag-tt-bento-unit">t/s</span>' +
       '</div>' +
@@ -503,9 +571,9 @@
       '%"></div>' +
       '</div>' +
       '<div class="ag-tt-legend">' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>TTFT ' +
-      ttft.toFixed(2) +
-      's</span>' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>' +
+      ttftLegendText +
+      '</span>' +
       '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>流式 ' +
       streamDur.toFixed(2) +
       's</span>' +
@@ -540,10 +608,8 @@
       '<div class="ag-tt-sec-hdr">' +
       '<span>会话累计</span>' +
       '<span class="ag-tt-badge-inline">' +
-      userStepsCount +
-      ' 轮 · ' +
-      validCount +
-      ' 次调用</span>' +
+      sessionCallsBadge +
+      '</span>' +
       '</div>' +
       '<div class="ag-tt-bar-blk">' +
       '<div class="ag-tt-bar-top">' +
