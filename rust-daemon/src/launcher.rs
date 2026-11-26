@@ -35,6 +35,7 @@ use std::os::windows::process::CommandExt;
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub const REMOTE_DEBUG_FLAG: &str = "--remote-debugging-port=0";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -58,6 +59,7 @@ pub struct HostExecutableInfo {
     pub found: bool,
     pub is_insiders: bool,
     pub executable_path: String,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub app_bundle_path: String,
 }
 
@@ -80,6 +82,7 @@ pub fn platform_name() -> &'static str {
     }
 }
 
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
 pub fn has_remote_debug_flag(args: &str) -> bool {
     for tok in args.split_whitespace() {
         let lower = tok.to_ascii_lowercase();
@@ -90,6 +93,7 @@ pub fn has_remote_debug_flag(args: &str) -> bool {
     false
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn ensure_remote_debug_flag_in_args(args: &str) -> (String, bool) {
     let trimmed = args.trim();
     if has_remote_debug_flag(trimmed) {
@@ -104,6 +108,7 @@ pub fn ensure_remote_debug_flag_in_args(args: &str) -> (String, bool) {
 
 /// Fast pure-memory inspection of a Windows `.lnk` file buffer (both Latin-1 and UTF-16LE).
 /// Matches `Antigravity.exe` / `Antigravity - Insiders.exe` and strictly excludes `Antigravity IDE.exe`.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn inspect_windows_lnk_bytes(bytes: &[u8]) -> (bool, bool) {
     if bytes.len() < 32 || bytes.len() > 65_536 {
         return (false, false);

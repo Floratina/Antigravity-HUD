@@ -277,7 +277,7 @@
       : 'ag-tt-ok';
     const mainTpsDisplay = hasStepTps ? stepTps.toFixed(1) : '--';
     const speedSub = hasSessionAvgTps
-      ? '均速 ' + sessionAvgTps.toFixed(1)
+      ? '会话总计 ' + sessionAvgTps.toFixed(1) + ' t/s'
       : hasStepTps
       ? '单步速度'
       : speedReason === 'short_timing'

@@ -482,14 +482,16 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     --line: var(--border, rgba(15, 23, 42, 0.09));
     --surface: color-mix(in srgb, var(--fg) 4.2%, transparent);
     --surface-hover: color-mix(in srgb, var(--fg) 7.5%, transparent);
+    --toast-info-bg: color-mix(in srgb, var(--fg) 7.5%, var(--bg));
     --primary-bg: var(--primary, #2b7fff);
     --primary-fg: var(--primary-foreground, #ffffff);
     --ok-fg: #0f8a5f;
     --ok-soft: rgba(16, 185, 129, 0.11);
+    --ok-toast-bg: color-mix(in srgb, #10b981 14%, var(--bg));
     --warn-fg: #a16207;
     --warn-soft: rgba(245, 158, 11, 0.13);
     --err-fg: var(--error, #c83333);
-    --err-soft: rgba(220, 38, 38, 0.1);
+    --err-toast-bg: color-mix(in srgb, #dc2626 13%, var(--bg));
     --font: var(--font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
     --mono: var(--editor-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
   }
@@ -503,12 +505,14 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     --line: var(--border, rgba(255, 255, 255, 0.09));
     --surface: color-mix(in srgb, var(--fg) 5.5%, transparent);
     --surface-hover: color-mix(in srgb, var(--fg) 9.5%, transparent);
+    --toast-info-bg: color-mix(in srgb, var(--fg) 8.5%, var(--bg));
     --ok-fg: #34d399;
     --ok-soft: rgba(52, 211, 153, 0.14);
+    --ok-toast-bg: color-mix(in srgb, #34d399 15%, var(--bg));
     --warn-fg: #fbbf24;
     --warn-soft: rgba(251, 191, 36, 0.14);
     --err-fg: #f87171;
-    --err-soft: rgba(248, 113, 113, 0.14);
+    --err-toast-bg: color-mix(in srgb, #f87171 16%, var(--bg));
   }
 
   * {
@@ -536,7 +540,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   .wrap {
     max-width: 440px;
     margin: 0 auto;
-    padding: 20px 18px 26px;
+    padding: 20px 18px 68px;
   }
 
   .head {
@@ -617,7 +621,6 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   .actions {
     display: flex;
     flex-direction: column;
-    gap: 8px;
     margin-top: 14px;
   }
 
@@ -635,7 +638,13 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+    will-change: transform;
+    transform-origin: center center;
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease;
   }
 
   .btn-main[data-variant="primary"] {
@@ -657,7 +666,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   }
 
   .btn-main:active:not(:disabled) {
-    transform: translateY(0.5px);
+    transform: scale(0.97);
   }
 
   .btn-main:disabled {
@@ -677,33 +686,6 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
 
   @keyframes hud-spin {
     to { transform: rotate(360deg); }
-  }
-
-  .feedback {
-    display: none;
-    padding: 8px 11px;
-    border-radius: 7px;
-    font-size: 12px;
-    line-height: 1.45;
-  }
-
-  .feedback[data-show="1"] {
-    display: block;
-  }
-
-  .feedback[data-tone="info"] {
-    background: var(--surface);
-    color: var(--fg-2);
-  }
-
-  .feedback[data-tone="ok"] {
-    background: var(--ok-soft);
-    color: var(--ok-fg);
-  }
-
-  .feedback[data-tone="err"] {
-    background: var(--err-soft);
-    color: var(--err-fg);
   }
 
   .divider {
@@ -859,6 +841,49 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     font-size: 11.5px;
     color: var(--fg-3);
   }
+
+  .toast-wrap {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .toast {
+    max-width: 100%;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    box-shadow: none;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+  }
+
+  .toast[data-show="1"] {
+    opacity: 1;
+  }
+
+  .toast[data-tone="info"] {
+    background: var(--toast-info-bg);
+    color: var(--fg-2);
+  }
+
+  .toast[data-tone="ok"] {
+    background: var(--ok-toast-bg);
+    color: var(--ok-fg);
+  }
+
+  .toast[data-tone="err"] {
+    background: var(--err-toast-bg);
+    color: var(--err-fg);
+  }
 </style>
 </head>
 <body>
@@ -874,10 +899,10 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
             <circle cx="8" cy="8" r="5.5"></circle>
             <path d="M8 5.2v3.1l2 1.2"></path>
           </svg>
-          <span id="hud-badge-text">检测状态中</span>
+          <span id="hud-badge-text">正在检查</span>
         </span>
       </div>
-      <p class="desc" id="hud-desc">正在检查 Antigravity 调试端口与快捷方式启动参数…</p>
+      <p class="desc" id="hud-desc">正在检查插件状态…</p>
     </section>
 
     <div class="actions">
@@ -886,34 +911,33 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
           <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"></path>
           <path d="M13.5 2.75v2.9h-2.9"></path>
         </svg>
-        <span id="btn-relaunch-text">重启并启用 HUD</span>
+        <span id="btn-relaunch-text">重启并启用</span>
       </button>
-      <div class="feedback" id="hud-feedback" data-show="0" data-tone="info"></div>
     </div>
 
     <div class="divider"></div>
 
     <section class="rows" aria-label="运行状态">
       <div class="row">
-        <span class="row-k">Sidecar 引擎</span>
-        <span class="row-v" id="row-engine">Rust 原生 · 运行中</span>
+        <span class="row-k">后台服务</span>
+        <span class="row-v" id="row-engine">正在运行</span>
       </div>
       <div class="row">
-        <span class="row-k">启动参数配置</span>
+        <span class="row-k">启动参数</span>
         <span class="row-v" id="row-launcher">
-          <span id="row-launcher-text">检测中…</span>
+          <span id="row-launcher-text">正在检查…</span>
           <button type="button" class="link-btn" id="btn-recheck">重新检测</button>
         </span>
       </div>
       <div class="row">
-        <span class="row-k">主窗口连接</span>
+        <span class="row-k">主窗口</span>
         <span class="row-v" id="row-cdp">未连接</span>
       </div>
     </section>
 
     <section class="disclosure" id="disc-paths" data-open="0">
       <button type="button" class="disc-trigger" id="btn-disc">
-        <span>查看已检测的启动入口</span>
+        <span>查看启动项</span>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4.2 6.2 8 10l3.8-3.8"></path>
         </svg>
@@ -921,12 +945,16 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       <div class="disc-body">
         <div class="disc-inner">
           <div class="path-list" id="path-list">
-            <div class="path-empty">暂无启动入口记录</div>
+            <div class="path-empty">暂无启动项</div>
           </div>
         </div>
       </div>
     </section>
   </main>
+
+  <div class="toast-wrap" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="hud-toast" data-show="0" data-tone="info"></div>
+  </div>
 
 <script>
 (function () {
@@ -938,7 +966,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   var btnRelaunch = document.getElementById('btn-relaunch');
   var btnRelaunchIcon = document.getElementById('btn-relaunch-icon');
   var btnRelaunchText = document.getElementById('btn-relaunch-text');
-  var elFeedback = document.getElementById('hud-feedback');
+  var elToast = document.getElementById('hud-toast');
   var elLauncherText = document.getElementById('row-launcher-text');
   var elLauncherRow = document.getElementById('row-launcher');
   var elCdp = document.getElementById('row-cdp');
@@ -953,16 +981,24 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   var relaunching = false;
   var rechecking = false;
   var latestStatus = null;
+  var toastTimer = 0;
 
-  function setFeedback(text, tone) {
+  function showToast(text, tone, durationMs) {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = 0;
+    }
     if (!text) {
-      elFeedback.setAttribute('data-show', '0');
-      elFeedback.textContent = '';
+      elToast.setAttribute('data-show', '0');
       return;
     }
-    elFeedback.setAttribute('data-tone', tone || 'info');
-    elFeedback.setAttribute('data-show', '1');
-    elFeedback.textContent = text;
+    elToast.setAttribute('data-tone', tone || 'info');
+    elToast.textContent = text;
+    elToast.setAttribute('data-show', '1');
+    toastTimer = setTimeout(function () {
+      toastTimer = 0;
+      elToast.setAttribute('data-show', '0');
+    }, typeof durationMs === 'number' ? durationMs : 5000);
   }
 
   function renderPaths(launcher) {
@@ -973,15 +1009,15 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       var empty = document.createElement('div');
       empty.className = 'path-empty';
       empty.textContent = launcher.platform === 'darwin'
-        ? 'macOS 应用受代码签名保护，不修改 .app 目录，通过一键重启附带参数。'
-        : '未发现可写入的桌面或开始菜单快捷方式，仍可直接点击上方按钮重启启用。';
+        ? '系统应用受签名保护，将在重启时自动附带启动参数。'
+        : '未检测到快捷方式，点击上方按钮重启即可启用。';
       elPathList.appendChild(empty);
       return;
     }
     if (cfg.length > 0) {
       var lbl = document.createElement('div');
       lbl.className = 'path-group-label';
-      lbl.textContent = '已自动配置（' + cfg.length + '）';
+      lbl.textContent = '已配置（' + cfg.length + '）';
       elPathList.appendChild(lbl);
       for (var i = 0; i < cfg.length; i++) {
         var d = document.createElement('div');
@@ -993,7 +1029,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     if (ro.length > 0) {
       var lblRo = document.createElement('div');
       lblRo.className = 'path-group-label';
-      lblRo.textContent = '公共只读入口 · 需管理员授权（' + ro.length + '）';
+      lblRo.textContent = '需要管理员权限（' + ro.length + '）';
       elPathList.appendChild(lblRo);
       for (var j = 0; j < ro.length; j++) {
         var r = document.createElement('div');
@@ -1017,45 +1053,45 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     if (connected) {
       elBadge.setAttribute('data-tone', 'ok');
       elBadgeIcon.innerHTML = ICON_CHECK;
-      elBadgeText.textContent = 'HUD 已启用';
+      elBadgeText.textContent = '已启用';
       if (hasRo) {
-        elDesc.textContent = '主窗口已连接并启用 HUD。检测到公共快捷方式未写入调试参数，可按需点击下方按钮完成授权修补。';
+        elDesc.textContent = '插件已就绪。部分公共快捷方式需要管理员权限，可点击下方按钮完成授权并重启。';
       } else {
-        elDesc.textContent = '中文界面与实时 Token 统计栏已就绪。后续通过常规快捷方式打开 Antigravity 都会自动加载。';
+        elDesc.textContent = '插件已就绪。插件会在通过快捷方式启用 Antigravity 时自动加载。';
       }
-      elCdp.textContent = '已挂载（' + (st.attachedTargets || 1) + ' 个窗口）';
+      elCdp.textContent = '已连接（' + (st.attachedTargets || 1) + ' 个窗口）';
       elCdp.setAttribute('data-tone', 'ok');
     } else {
       elBadge.setAttribute('data-tone', 'warn');
       elBadgeIcon.innerHTML = ICON_WAIT;
-      elBadgeText.textContent = '等待重启启用';
+      elBadgeText.textContent = '未启用';
       if (launcher.platform === 'darwin') {
-        elDesc.textContent = '受 macOS 应用签名限制，请点击下方按钮以调试模式重启一次 Antigravity 即可启用 HUD。';
+        elDesc.textContent = '受系统应用签名限制，请点击下方按钮重启 Antigravity 以启用插件。';
       } else if (hasRo) {
-        elDesc.textContent = '个人启动入口已配置完成，公共快捷方式需要管理员授权。点击下方按钮完成授权修补并重启即可生效。';
+        elDesc.textContent = '部分公共快捷方式需要管理员权限。点击下方按钮完成授权并重启 Antigravity。';
       } else if (launcher.configured) {
-        elDesc.textContent = '已自动为启动快捷方式补齐调试参数。点击下方按钮重启一次 Antigravity，中文界面与实时统计栏即可生效。';
+        elDesc.textContent = '启动参数已配置完成。重启 Antigravity 后即可生效。';
       } else {
-        elDesc.textContent = 'Antigravity 2.33.0+ 默认不开启本地调试端口。点击下方按钮将自动补齐启动参数并重启以启用 HUD。';
+        elDesc.textContent = '点击下方按钮重启 Antigravity，即可启用插件。';
       }
       elCdp.textContent = '未连接';
       elCdp.setAttribute('data-tone', 'warn');
     }
 
     if (!launcher.checked) {
-      elLauncherText.textContent = '检测中…';
+      elLauncherText.textContent = '正在检查…';
       elLauncherRow.setAttribute('data-tone', 'muted');
     } else if (launcher.platform === 'darwin') {
-      elLauncherText.textContent = '按需带参重启';
+      elLauncherText.textContent = '重启时附带';
       elLauncherRow.setAttribute('data-tone', 'muted');
     } else if (hasRo) {
-      elLauncherText.textContent = '含公共只读项';
+      elLauncherText.textContent = '需要管理员权限';
       elLauncherRow.setAttribute('data-tone', 'warn');
     } else if (launcher.configured) {
-      elLauncherText.textContent = '已就绪（' + cfgCount + ' 处）';
+      elLauncherText.textContent = '已配置（' + cfgCount + ' 项）';
       elLauncherRow.setAttribute('data-tone', 'ok');
     } else {
-      elLauncherText.textContent = '未找到快捷方式';
+      elLauncherText.textContent = '未检测到快捷方式';
       elLauncherRow.setAttribute('data-tone', 'muted');
     }
 
@@ -1064,10 +1100,10 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       btnRelaunchIcon.classList.remove('spin');
       if (connected) {
         btnRelaunch.setAttribute('data-variant', hasRo ? 'primary' : 'secondary');
-        btnRelaunchText.textContent = hasRo ? '授权修补并重启' : '重启并刷新 HUD';
+        btnRelaunchText.textContent = hasRo ? '授权并重启' : '重启 Antigravity';
       } else {
         btnRelaunch.setAttribute('data-variant', 'primary');
-        btnRelaunchText.textContent = hasRo ? '授权修补并重启' : '重启并启用 HUD';
+        btnRelaunchText.textContent = hasRo ? '授权并重启' : '重启并启用';
       }
     }
 
@@ -1088,20 +1124,20 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     relaunching = true;
     btnRelaunch.disabled = true;
     btnRelaunchIcon.classList.add('spin');
-    btnRelaunchText.textContent = '正在重启 Antigravity…';
-    setFeedback('正在保存启动参数并退出后台进程，稍后会自动重新打开 Antigravity。', 'info');
+    btnRelaunchText.textContent = '正在重启…';
+    showToast('正在准备重启 Antigravity…', 'info', 5000);
     try {
       var res = await window.__agSidecarFetch('/api/relaunch', { method: 'POST', body: '{}' });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || '自动重启未成功');
+        throw new Error(data.error || '重启失败');
       }
-      setFeedback('已发起重启指令，窗口即将自动关闭并重新打开。', 'ok');
+      showToast('正在关闭并重新打开 Antigravity…', 'ok', 5000);
     } catch (err) {
       relaunching = false;
       btnRelaunch.disabled = false;
       btnRelaunchIcon.classList.remove('spin');
-      setFeedback('自动重启失败：' + (err && err.message ? err.message : '请从系统托盘完全退出 Antigravity 后重新打开。'), 'err');
+      showToast('重启失败，请完全退出 Antigravity 后手动打开。', 'err', 5000);
       if (latestStatus) render(latestStatus);
     }
   });
@@ -1110,21 +1146,25 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     if (rechecking) return;
     rechecking = true;
     btnRecheck.disabled = true;
-    btnRecheck.textContent = '检测中…';
+    btnRecheck.textContent = '正在检测…';
     try {
       var res = await window.__agSidecarFetch('/api/provision', { method: 'POST', body: '{}' });
       var data = await res.json().catch(function () { return {}; });
       if (data && data.launcher) {
         var updatedCount = Array.isArray(data.launcher.updatedPaths) ? data.launcher.updatedPaths.length : 0;
         if (updatedCount > 0) {
-          setFeedback('已自动补齐 ' + updatedCount + ' 处启动入口的调试参数。', 'ok');
+          showToast('已更新 ' + updatedCount + ' 项启动参数。', 'ok', 5000);
+        } else if (data.launcher.hasReadOnlyShortcuts) {
+          showToast('部分公共快捷方式需要管理员权限。', 'info', 5000);
         } else if (data.launcher.configured) {
-          setFeedback('所有可写启动入口均已包含调试参数。', 'info');
+          showToast('所有启动项均已配置完成。', 'info', 5000);
+        } else {
+          showToast('未检测到快捷方式。', 'info', 5000);
         }
       }
       await refreshStatus();
     } catch (e) {
-      setFeedback('检测启动入口时出错，请稍后重试。', 'err');
+      showToast('检测失败，请稍后重试。', 'err', 5000);
     } finally {
       rechecking = false;
       btnRecheck.disabled = false;
