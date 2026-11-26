@@ -1,286 +1,116 @@
-<div align="center">
+# Antigravity-HUD
 
-<h1>antigravity-codex-theme</h1>
+面向 Google Antigravity 桌面端的中文界面本地化与实时会话状态 / Token 统计插件，由本地 Rust Plugin Sidecar 驱动。
 
-<p><strong>Google Antigravity 的 Codex 风格昼夜主题、中文界面与实时会话统计插件</strong></p>
+> 当前分支（`rust-canary`）已完成从早期 Node.js 常驻脚本到原生 Rust Sidecar 插件架构的迁移。后续计划进一步封装为独立 `.exe` 一键安装程序；目前可通过仓库脚本从源码构建部署。
 
-<p>
-  <a href="#快速安装">快速安装</a> ·
-  <a href="#按需安装">按需安装</a> ·
-  <a href="#功能详解">功能详解</a> ·
-  <a href="#自定义与卸载">自定义与卸载</a> ·
-  <a href="#致谢与协议">致谢与协议</a> ·
-  <a href="#english-overview">English</a>
-</p>
+---
 
-<p>
-  不修改安装包，通过本地 CDP 实时注入 Codex 昼夜主题、中文界面、四态会话指示与每轮 Token 统计。<br>
-  核心代码拆分为 28 个独立模块，支持 <code>--only</code> 按需安装与 Fork 自由定制。
-</p>
+## 功能简介
 
-<p>
-  <a href="https://github.com/nkjDSLcvanv/antigravity-codex-theme/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nkjDSLcvanv/antigravity-codex-theme/ci.yml?branch=main&label=CI&labelColor=363636&logo=githubactions&logoColor=white" alt="CI"></a>
-  <img src="https://img.shields.io/static/v1?label=Antigravity&message=2.30.x%20~%202.34.0%2B&color=2B7FFF&labelColor=363636" alt="Antigravity 2.30.x ~ 2.34.0+">
-  <img src="https://img.shields.io/static/v1?label=Node.js&message=%3E%3D%2022.13.0&color=339933&labelColor=363636&logo=nodedotjs&logoColor=white" alt="Node.js >= 22.13.0">
-  <img src="https://img.shields.io/static/v1?label=platform&message=macOS%20%C2%B7%20Windows%20%C2%B7%20Linux&color=4B5563&labelColor=363636" alt="macOS · Windows · Linux">
-  <img src="https://img.shields.io/static/v1?label=version&message=v1.2.0&color=2B7FFF&labelColor=363636" alt="version v1.2.0">
-  <a href="LICENSE"><img src="https://img.shields.io/static/v1?label=license&message=MIT&color=10B981&labelColor=363636" alt="MIT License"></a>
-</p>
+本项目保留 Antigravity 原生界面配色与主题，不修改应用安装包本体，主要提供两项增强功能：
 
-<p>
-  <a href="#命令行安装"><img src="https://img.shields.io/static/v1?label=CLI%20INSTALL&message=v1.2.0&color=2B7FFF&style=for-the-badge&labelColor=181818&logo=gnubash&logoColor=white" alt="CLI Install"></a>
-  <a href="#ai-一键安装"><img src="https://img.shields.io/static/v1?label=AI%20ONE-CLICK&message=SKILL.md&color=0D9488&style=for-the-badge&labelColor=181818&logo=googlegemini&logoColor=white" alt="AI One-Click Install"></a>
-  <a href="#按需安装"><img src="https://img.shields.io/static/v1?label=SELECTIVE%20INSTALL&message=--only&color=6366F1&style=for-the-badge&labelColor=181818&logo=codesandbox&logoColor=white" alt="Selective Install"></a>
-</p>
+### 1. 中文界面本地化（`i18n`）
+- 内置 `1,900+` 条界面词条，覆盖设置面板、菜单、侧边栏、权限配置、子代理与旁路提问（Side Question）面板。
+- 基于 `WeakMap` 在原文本节点与属性（`title`、`placeholder`、`aria-label`）上原地替换，不克隆 DOM 节点，不影响 React 原有事件绑定。
+- 支持通过 `user/i18n.override.json` 追加或覆盖自定义翻译词条；停用汉化或禁用插件时自动原地还原为英文界面。
 
-</div>
+### 2. 实时会话状态与用量统计（`metrics`）
+- **输入框底部摘要栏**：在模型选择器与发送按钮之间展示最近一次调用的生成速度（`t/s`）、上下文窗口占比（`Ctx`）与缓存命中率（`Cache`）。支持「紧凑」与「详细」（补充首字延迟 `TTFT`、精确上下文容量与单步输出 `Out`）两种显示模式，侧栏较窄时自动换行至输入框底部。
+- **动态运行状态指示**：空闲时不展示多余圆点或占位文字；在模型流式生成、上下文压缩、耗时等待/自动重试或请求异常时显示对应的状态图标与提示信息。
+- **两级用量浮窗**：悬停在摘要栏上预览一级概览（生成速度、上下文剩余容量与分段进度条、缓存命中率）；点击可固定并展开二级明细（首字与流式耗时拆分、思考与正文 Token 占比、本轮多步汇总及整场会话累计输入输出）。
+- **每轮回复尾部统计**：在每条助手回复底部工具栏附带当轮模型、输入输出 Token、缓存命中率与生成速度，悬停可查看当轮详情拆解（同时支持主对话与右侧旁路提问面板）。
+- **可选 SSH 远程会话统计**：在开启 `modules.sshRemote` 并显式配置 `sshHosts` 时，可通过只读远程查询提取脱敏数值元数据，不在本地拷贝或落盘 `.db` 文件。
 
-https://github.com/user-attachments/assets/e42ae3d6-c261-442c-bc6d-3c14ff830664
+### 3. 插件页设置与辅助功能
+- **双入口开关同步**：既可在 Antigravity 原生插件详情页（`技能与自定义 → 扩展插件 → Antigravity HUD`）查看 Sidecar 连接状态并管理全部子功能开关，也可在底部统计浮窗右下角展开快捷偏好栏即时切换，所有改动自动写回 `user/config.json`。
+- **快捷键与设置修复**：支持 `Ctrl/Cmd + -/=/0` 界面缩放快捷键，并包含设置弹窗路由死锁自动恢复。
 
-![Codex 浅色与深色模式对比](assets/light-dark-themes.png)
+---
 
-- 提供浅色 (`codex-pure-white`) 与深色 (`codex-dark`) 两套配色，无外部字体依赖，随 IDE 明暗外观自动切换。
-- 底部工具栏实时指示会话状态与用量摘要，支持展开两级明细面板；每轮回复末尾附带 Token 统计，悬停约 `80ms` 显示详情拆解卡，并同步支持右侧旁路提问（Side Question）面板。
-- 内置 `1,900+` 条中文界面词条；4 个核心模块相互独立，可通过 `--only` 按需安装。
+## 工作原理
 
-![一级概览、二级详情、上下文预警及每轮对话尾部统计](assets/telemetry-bento-panels.png)
+1. **原生生命周期托管**：插件安装于 `~/.gemini/config/plugins/agy-hud/`。Antigravity 启动时由 `language_server` 自动拉起 `sidecars/daemon/agy-hud-sidecar.exe`（Windows 下无控制台黑框、无系统托盘图标，不注册系统开机计划任务），关闭软件或在插件页点击停用后进程即刻退出。
+2. **只读增量数据库解析**：Rust Sidecar 内置静态编译的 SQLite 3，按文件修改时间与大小签名节流，仅在会话数据变化时以只读模式增量读取 `~/.gemini/antigravity/conversations/*.db` 与 `language_server.log` 尾部重试记录，将结构化 JSON 指标通过本地 CDP WebSocket 推送至前端渲染。
+3. **外部文件热重载**：前端运行时脚本（`core/runtime/`）、样式（`core/styles/`）、词典（`core/i18n.json`）及用户配置（`user/`）均以普通文本文件保存在插件目录中，修改保存后约 `1 秒` 自动重新注入生效，日常调整样式或词条无需重新编译 Rust。
+4. **心跳检测与断连还原**：Sidecar 每秒向页面发送轻量心跳；当用户在原生插件页停用插件时，前端在约 `3.2 秒` 未收到心跳后自动清理所有注入样式与监听器，并将界面文本还原为英文原貌。
 
-## 快速安装
+---
 
-> 前置要求：**Node.js >= 22.13.0**（与 [package.json](package.json) 一致）与 Google Antigravity（`2.30.x` 至 `2.34.0+`），已在 **macOS / Windows / Linux 桌面端**完成实机安装与卸载验证。安装仅部署至 `~/.gemini/antigravity/codex-theme`、配置本地调试端口并注册后台自启，**不修改安装包本体**；若安装前应用已在无调试端口状态下运行，重启一次或在外部终端执行 `node install.mjs relaunch` 即可生效。
+## 环境要求与构建部署
 
-<details>
-<summary>查看各平台实测细节与 Antigravity 2.33.0+ 调试端口说明</summary>
+### 前置要求
+- **运行环境**：Windows 桌面端 Google Antigravity（启动快捷方式需带有 `--remote-debugging-port=0` 参数以开放本地调试端口；运行期不需要安装 Node.js）。
+- **源码构建环境**：Rust 工具链（`stable-x86_64-pc-windows-msvc`）及用于运行仓库构建脚本的 Node.js。
 
-- **实机验证范围**：已在 macOS、Windows 与 Linux 桌面端完成安装、实时注入与卸载还原测试（覆盖 Antigravity `2.31.0` / `2.32.1` / `2.33.0` / `2.34.0`、macOS `LaunchAgent`、Windows `schtasks` / VBS / 注册表与 `.lnk` 参数配置、Linux `systemd --user` 与 `.desktop` 启动项）；GitHub Actions CI 在 `ubuntu-latest` 上持续执行 `npm run check` 与 `npm test`。
-- **Antigravity `2.33.0+` 适配**：新版本默认关闭本地 `DevToolsActivePort`，需携带 `--remote-debugging-port=0` 启动。macOS 默认采用单图标模式，后台守护进程仅在冷启动前 `12s`（自动更新重启时 `25s`）内补参接力重启，不中断已在运行中的会话；Windows 与 Linux 则为快捷方式或 `.desktop` 启动项追加该参数，并保留 `~/.antigravity/argv.json` 兼容写入。
-
-</details>
-
-### 命令行安装
+### 从源码编译并安装
 
 ```bash
-git clone https://github.com/nkjDSLcvanv/antigravity-codex-theme.git
-cd antigravity-codex-theme
-node install.mjs install
-node --disable-warning=ExperimentalWarning install.mjs doctor
+# 1. 若此前安装过旧版 Node 常驻服务，先执行一次清理（会保留快捷方式的 --remote-debugging-port=0 参数）
+npm run legacy:retire
+
+# 2. 编译 Rust Sidecar Release 二进制并部署至 ~/.gemini/config/plugins/agy-hud
+npm run plugin:install -- --sync-user
+
+# 3. 查看 Sidecar 运行状态、内存占用与窗口挂载结果
+npm run plugin:status
 ```
 
-### AI 一键安装
+### 日常开发维护命令
 
-将以下提示词发送给 AI 助手（Antigravity / Claude Code / Codex / Cursor 等），自动完成拉取、部署与状态校验：
-
-> 请读取 `https://github.com/nkjDSLcvanv/antigravity-codex-theme.git`，使用 `git clone --depth=1 --filter=blob:none --sparse` 拉取核心文件（参考仓库内的 `SKILL.md`，跳过 `assets/` 和 `tests/`；如需只装部分功能可追加 `--only` 参数），运行 `node install.mjs install`、`node --disable-warning=ExperimentalWarning install.mjs doctor` 和 `verify` 完成安装并确认实时注入正常。
-
-### 按需安装
-
-支持通过 `--only` 从 `theme`、`i18n`、`metrics`、`fixes` 四个独立模块中按需组合：
-
-```bash
-# 示例：仅启用中文界面与实时统计，保留 Antigravity 原生配色
-node install.mjs install --only i18n,metrics
-```
-
-<details>
-<summary>查看模块说明与精简拉取命令（跳过截图或单模块下载）</summary>
-
-| 模块 | 说明 |
+| 命令 | 说明 |
 | :--- | :--- |
-| `theme` | Codex 浅色 (`codex-pure-white`) 与深色 (`codex-dark`) 昼夜主题 |
-| `i18n` | 中文界面本地化（`1,900+` 条词条，`WeakMap` 原地更新） |
-| `metrics` | 实时会话状态指示、一/二级用量统计面板与每轮对话尾部统计（含旁路提问面板及可选 SSH Remote 远端只读统计） |
-| `fixes` | 设置弹窗路由死锁修复与 `Cmd/Ctrl + -/=/0` 界面缩放快捷键 |
+| `npm run plugin:sync` | 仅将开发目录 `core/` 与 `user/` 的修改同步至插件目录（不重新编译 Rust，约 1 秒热重载生效） |
+| `npm run plugin:install` | 重新编译 Rust Sidecar 并更新插件目录（保留插件目录已有的 `user/*` 配置；覆盖同步时附加 `-- --sync-user`） |
+| `npm run plugin:status` | 检查 `agy-hud-sidecar.exe` 进程状态、内存占用、心跳延迟与 CDP 连接情况 |
+| `npm run rust:test` | 运行 `rust-daemon/` 单元测试 |
+| `npm run check` | 检查前端 `core/runtime/*.js` 拼接语法 |
+| `npm run legacy:retire` | 停止并移除旧版 Node 守护进程、Windows 计划任务与旧运行目录 |
 
-**1. 跳过 `assets/` 与 `tests/`，仅拉取运行核心文件（全平台通用）：**
+---
 
-```bash
-git clone --depth=1 --filter=blob:none --sparse https://github.com/nkjDSLcvanv/antigravity-codex-theme.git
-cd antigravity-codex-theme
-git sparse-checkout set core user
-node install.mjs install --only i18n,metrics
-```
+## 自定义配置（`user/` 目录）
 
-**2. 仅下载目标模块对应文件（`--no-cone` 单模块拉取，适用于 macOS / Linux / Git Bash）：**
+部署后，个人配置文件位于 `~/.gemini/config/plugins/agy-hud/user/`，直接编辑保存后约 `1 秒` 自动热重载生效：
 
-```bash
-# 示例：仅下载并安装中文界面模块 (i18n)
-git clone --depth=1 --filter=blob:none --sparse https://github.com/nkjDSLcvanv/antigravity-codex-theme.git
-cd antigravity-codex-theme
-git sparse-checkout set --no-cone \
-  /install.mjs /package.json /SKILL.md /LICENSE \
-  /user/config.json /user/custom.css /user/custom.js /user/i18n.override.json \
-  /core/daemon.mjs /core/shared.mjs /core/manifest.json /core/installer \
-  /core/daemon/paths.mjs /core/daemon/cdp-bridge.mjs /core/daemon/cdp-relaunch.mjs \
-  /core/runtime/00-head.js /core/runtime/90-tail.js \
-  /core/i18n.json /core/runtime/60-i18n-engine.js
-node install.mjs install --only i18n --minimal
-```
+- **`config.json`**：功能模块与显示偏好配置
+  - `telemetryLayout`：`"compact"`（默认紧凑显示）或 `"detailed"`（详细显示）
+  - `telemetryCacheMode`：`"session"`（会话累计缓存命中率）或 `"step"`（最近单步缓存命中率）
+  - `contextLimit`：`"auto"`（优先读取模型原生上限）或手动指定最大上下文 Token 数
+  - `modules`：独立控制 `i18n`、`metrics`、`sshRemote`、`deadlockHealer`、`zoomShortcuts`、`customCss`、`customJs` 布尔开关
+  - `sshHosts`：配合 `modules.sshRemote: true` 使用的远端主机列表（如 `["dev-server"]`，默认为空）
+- **`i18n.override.json`**：自定义或覆盖界面中文翻译词条。
+- **`custom.css`**：自定义界面与浮窗样式覆写。
+- **`custom.js`**：可选前端扩展脚本钩子（支持通过 `ctx.onCleanup(fn)` 注册热重载清理回调）。
 
-若已执行 `git sparse-checkout set core user`，可通过 `node install.mjs sparse-paths --only theme,metrics` 查询任意模块组合对应的文件列表。
+---
 
-</details>
+## 停用与卸载
 
-<details>
-<summary>常用运维、回滚与测试命令</summary>
+- **临时停用 / 重新启用**：在 Antigravity 内打开「技能与自定义 → 扩展插件 → Antigravity HUD」，切换顶部开关即可实时停用（约 3 秒自动恢复原版英文界面）或重新启用，无需重启软件。
+- **卸载插件**：先在插件页停用 Antigravity HUD，随后删除 `~/.gemini/config/plugins/agy-hud` 目录（如需保留个人词条或样式，可提前备份其中的 `user/` 文件夹）。
 
-| 命令 | 用途 |
-| :--- | :--- |
-| `node install.mjs install [--channel auto\|stable\|insiders] [--only <features>] [--minimal] [--with-launcher] [--sync-user]` | 部署或升级插件并注册后台自启服务 |
-| `node install.mjs relaunch [--channel auto\|stable\|insiders] [--force]` | 携带 `--remote-debugging-port=0` 重启 Antigravity 并完成注入校验（含 15s 活跃会话保护） |
-| `node --disable-warning=ExperimentalWarning install.mjs doctor` | 检查 Node 版本、Antigravity 版本与 CDP 状态、`core/manifest.json` 哈希及页面挂载结果 |
-| `node --disable-warning=ExperimentalWarning install.mjs verify [--safe-mode]` | 执行单次注入并校验挂载状态；`--safe-mode` 可跳过 `user/` 自定义脚本排障 |
-| `node install.mjs sparse-paths --only <features>` | 输出指定模块组合的文件路径列表 |
-| `node install.mjs rollback` | 回滚至上一份备份的 `core/` 版本 |
-| `node install.mjs uninstall` | 停止服务、清理自启项与启动参数，并恢复默认英文界面与原生样式 |
-| `npm run check` | 对所有 `.mjs` 脚本与拼接后的 `core/runtime/*.js` 执行语法检查 |
-| `npm test` | 运行 `tests/*.test.mjs` 单元测试（协议解析、状态机、模块打包、`2.33.0` 重启门禁与仓库校验） |
+---
 
-</details>
-
-## 功能详解
-
-### 实时会话状态与用量统计
-
-在输入框底部工具栏中部（模型选择器与权限/发送按钮之间）嵌入紧凑的会话状态指示与摘要栏，悬停时显示 `会话状态：...` 提示：
+## 目录结构
 
 ```text
-● 248 tok/s · Ctx 42% · Cache 90.9%
-```
-
-| 会话状态 | 圆点样式 | 触发条件 |
-| :--- | :--- | :--- |
-| 就绪 | **蓝色常亮** | 会话连接正常且处于空闲状态；主动取消生成后立即恢复 |
-| 执行中 | **蓝色闪烁** | 模型流式生成、`/compact` 压缩或工具调用正在进行 |
-| 等待或重试 | **黄色脉冲** | 首字或单步等待超过 `60s`（如切换模型后 `/compact` 重算 KV 缓存）、模型不可用自动重试，或建连耗时 `3s ~ 11s` |
-| 连接或执行异常 | **红色脉冲** | 网络离线、建连超时 `>= 12s`、API 或步骤报错（不含主动取消），或后台统计进程心跳超时 `>= 90s` |
-
-![会话状态：就绪、执行中、等待或重试、连接或执行异常](assets/led-status-states.png)
-
-<p align="center"><em>会话状态：就绪、执行中、等待或重试、连接或执行异常</em></p>
-
-#### 用量面板与上下文预警
-
-- 悬停在状态栏上可预览一级面板，单击可固定展开，展示最近一次调用的生成速度（`tok/s` 与端到端均值）、上下文占比与剩余容量、累计缓存命中率、当前上下文分段条（新增 / 写缓存 / 读缓存 / 剩余）以及等待或异常原因。
-- 再次点击状态栏（或点击面板内的「展开明细」）可展开二级面板，补充首字延迟（TTFT）、流式耗时、思考与正文输出拆分、本轮多步汇总及会话累计输入输出；点击空白处、按 `Esc` 或第三次点击状态栏即可收起。
-- 上下文占比达到 `>= 75%` 时转为黄色预警，`>= 90%` 时转为红色提示；执行 `/compact` 期间实时显示压缩进度（跨模型切换压缩时提示 KV 缓存重算），完成后以绿色标记展示摘要大小（面板效果见文首总览图）。
-
-#### 状态栏自适应布局
-
-底部状态栏支持三种显示形态，可通过 [user/config.json](user/config.json) 中的 `telemetryLayout` 切换：
-
-- `compact`（默认）：在工具栏居中显示核心指标（`tok/s`、`Ctx`、`Cache`）。
-- `detailed`：补充展示首字延迟（`TTFT`）、精确上下文与本步输出（`Out`）。
-- 窄侧栏自适应：工具栏宽度不足时自动移至输入框底部独立虚线行，不遮挡模型选择器与发送按钮。
-
-![白日模式下状态栏三种自适应布局](assets/telemetry-layouts.png)
-
-<p align="center"><em>状态栏三种自适应布局：默认紧凑、详细模式与窄侧栏自动换行</em></p>
-
-#### 每轮对话尾部统计
-
-每条助手回复底部的操作栏左侧附带当轮统计摘要，包含模型名称、输入输出 Token、缓存命中率与生成速度。鼠标悬停约 `80ms` 弹出详情卡，展示当轮步数、精确上下文占比、思考与正文/工具输出拆分、新增与读缓存输入，以及流式与总耗时：
-
-![每轮对话尾部统计悬浮详情卡](assets/turn-hover-card.png)
-
-<p align="center"><em>每轮助手回复尾部统计与悬浮详情卡</em></p>
-
-### 中文界面汉化
-
-内置 `1,900+` 条界面词条，覆盖 Antigravity `2.30.x` 至 `2.34.0+` 的设置面板（含 Orchestrator 设置与沙箱权限）、菜单、权限选项、侧边栏、旁路提问、插件管理与工具审批状态。通过 `WeakMap` 在原文本节点直接替换，不克隆节点，不影响 React 事件绑定。可通过 [user/i18n.override.json](user/i18n.override.json) 自定义或覆盖词条，也可在配置中关闭 `i18n` 恢复英文界面。
-
-### Codex 昼夜主题与实用修复
-
-- 浅色 (`codex-pure-white`)：`#FFFFFF` 画布、`#F9F9F9` 侧边栏、`#EFEFEF` 选中项、`#2B7FFF` 主按钮，搭配 `#F3F4F6` 外托盘与 `#FFFFFF` 内卡片的双层圆角输入框。
-- 深色 (`codex-dark`)：采用 Codex 桌面端中性炭灰配色，包含 `#181818` 主背景、`#232323` 侧边栏、`#353535` 选中项、`#282828` 外托盘、`#363636` 输入卡片与 `#2C67C5` 主按钮。
-- 实用修复：修复设置弹窗路由死锁，补充 macOS (`Cmd + -/=/0`) 与 Windows/Linux (`Ctrl + -/=/0`) 界面缩放快捷键，并支持 Antigravity `2.33.0+` 单图标冷启动自动接力。
-
-## 自定义与卸载
-
-日常调整配色、词条或功能开关只需修改 `user/` 目录下的配置文件；若需深度修改主题样式或统计面板，可直接 Fork 仓库并调整 `core/` 下的对应模块。
-
-### 配置与热重载（`user/` 目录）
-
-个人配置位于 `~/.gemini/antigravity/codex-theme/user/`，升级插件时不会被覆盖。保存后约 2.5 秒自动同步至已打开的 Antigravity 窗口，无需重启：
-
-- [user/config.json](user/config.json)
-  - `preset`：`"codex-pure-white"` 或 `"codex-dark"`
-  - `themeVars`：按需覆盖 `--background`、`--sidebar`、`--primary`、`--ag-composer-*`、`--ag-dark-*` 等 CSS 变量
-  - `telemetryLayout`：`"compact"`（默认紧凑样式）或 `"detailed"`（显示 `TTFT`、精确上下文与 `Out`）
-  - `telemetryCacheMode`：`"session"`（会话累计命中率）或 `"step"`（单步命中率）
-  - `modules`：独立控制 `theme`、`i18n`、`metrics`、`sshRemote`、`deadlockHealer`、`zoomShortcuts`、`cdpAutoRelaunch`、`customCss`、`customJs` 开关
-  - `sshHosts`（配合 `modules.sshRemote: true`，默认关闭）：在 SSH Remote 会话场景下显式指定远端主机别名或地址（如 `["node032"]`，不扫描 `~/.ssh/config`）。开启后通过 `ssh` 在远端以只读 `python3` 读取 SQLite 并仅回传脱敏后的数值与状态元数据，不在本地拷贝或落盘 `.db` 文件（远端需具备 `python3` 与无密码 SSH 登录）
-- [user/i18n.override.json](user/i18n.override.json)：追加或覆盖界面翻译词条。
-- [user/custom.css](user/custom.css) 与 [user/custom.js](user/custom.js)：注入自定义样式与前端脚本钩子，支持热重载自动清理。
-
-### 源码定制（`core/` 目录）
-
-核心代码拆分为 28 个独立模块，配套 31 项 `node:test` 单元测试，可按职责定位修改：
-
-| 定制方向 | 对应文件 |
-| :--- | :--- |
-| 替换浅色或深色主题样式 | [core/styles/10-light-codex.css](core/styles/10-light-codex.css)、[core/styles/20-dark-codex.css](core/styles/20-dark-codex.css)（公共布局位于 `00-base.css`） |
-| 调整状态判定阈值或统计面板渲染 | [core/runtime/40-status-machine.js](core/runtime/40-status-machine.js)、[core/daemon/telemetry-renderer.mjs](core/daemon/telemetry-renderer.mjs)、[core/styles/30-telemetry.css](core/styles/30-telemetry.css) |
-| 增删 `--only` 模块分组 | [core/installer/features.mjs](core/installer/features.mjs) |
-| 修改词典或文本替换规则 | [core/i18n.json](core/i18n.json)、[core/runtime/60-i18n-engine.js](core/runtime/60-i18n-engine.js) |
-
-修改 `core/` 后，执行以下命令即可更新文件哈希清单、完成语法与单元测试并部署至本机：
-
-```bash
-node install.mjs build-manifest && npm run check && npm test && node install.mjs install
-```
-
-<details>
-<summary>查看仓库目录结构</summary>
-
-```text
-antigravity-codex-theme/
-├── assets/                     # README 展示截图
+Antigravity-HUD-dev/
+├── rust-daemon/        # Rust Sidecar 守护进程源码（配置打包、CDP 通信、SQLite 与 Protobuf 解析）
+├── plugin/             # Antigravity 插件清单（plugin.json）、图标与 Sidecar 配置模板
 ├── core/
-│   ├── daemon/                 # 后台同步服务（配置热加载 / Protobuf 解析 / 重试日志 / 面板渲染 / SQLite / SSH Remote 远端只读提取 / CDP / 2.33.0 冷启动接力）
-│   ├── runtime/                # 按序拼接注入的前端脚本（生命周期 / 修复补丁 / 明暗同步 / 状态机 / 统计界面 / 汉化引擎）
-│   ├── styles/                 # 样式模块（基础结构 / Codex 浅色 / Codex 深色 / 状态与统计面板）
-│   ├── installer/              # 模块分组 / Manifest 校验与打包 / 环境探测 / 跨平台自启与 CDP 启动管理
-│   ├── daemon.mjs              # 后台服务入口
-│   ├── shared.mjs              # 公共工具函数
-│   ├── i18n.json               # 1,900+ 界面词典
-│   └── manifest.json           # core/ 文件 SHA-256 清单
-├── tests/                      # 31 项 node:test 单元测试
-├── user/                       # 个人配置与热重载目录
-├── install.mjs                 # 安装、重启与运维 CLI
-├── SKILL.md                    # AI Agent 操作说明
-└── LICENSE                     # MIT License
+│   ├── i18n.json       # 中文界面词典
+│   ├── runtime/        # 注入浏览器端的前端脚本（状态探测、HTML 渲染、汉化引擎、设置面板）
+│   └── styles/         # 统计仪表盘与设置面板基础样式
+├── user/               # 默认用户配置与样式覆写模板
+├── scripts/            # 开发期构建、同步、状态诊断与旧版清理脚本
+└── LICENSE             # MIT 开源协议
 ```
 
-</details>
+---
 
-### 卸载与保留说明
+## 致谢与开源协议
 
-执行 `node install.mjs uninstall` 时的处理范围：
+本项目基于 [nkjDSLcvanv/antigravity-codex-theme](https://github.com/nkjDSLcvanv/antigravity-codex-theme)（MIT License）衍生开发（上游早期调研亦参考了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)），在此基础上移除了主题换肤与系统级常驻服务，将后台重构为原生 Rust Plugin Sidecar 并调整为贴合宿主原生外观的界面组件。
 
-- **移除与还原**：停止后台同步进程，删除系统自启项（macOS `LaunchAgent` plist、Linux `systemd --user` unit、Windows 计划任务与启动脚本）及托管的 CDP 启动参数，并将已打开的 Antigravity 窗口恢复为默认英文界面与原生样式。
-- **保留项**：保留个人配置目录 `~/.gemini/antigravity/codex-theme/user/`（`config.json`、`i18n.override.json`、`custom.css`、`custom.js`）、历史版本备份 `backups/` 与 `core.prev/`，以及安装时写入 `~/.antigravity/argv.json`（或 `~/.antigravity-insiders/argv.json`）中的 `"remote-debugging-port"` 字段。如需彻底清除，手动删除上述目录与配置字段即可。
-
-## 致谢与协议
-
-本项目早期在调研 Antigravity 的 CDP 运行时注入、`WeakMap` 原地文本替换、SQLite 增量读取及 `2.33.0` `--remote-debugging-port=0` 启动接力方案时，参考了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)（MIT），特此致谢。
-
-在此基础上，本项目对代码结构与核心功能进行了重写与扩展，主要区别包括：
-
-- 将单文件实现重构为 `core/{daemon,runtime,styles,installer}` 下的 28 个独立模块，补充 31 项 `node:test` 单元测试与 GitHub Actions CI。
-- 重新设计无外部字体依赖的 Codex 浅色 / 深色双主题与双层圆角输入框。
-- 新增四态会话状态机（结合 React Fiber 状态探测、Language Server 重试日志与后台心跳监测）、可逐级展开的一/二级用量面板、每轮回复 `80ms` 悬浮详情卡，以及可选的 SSH Remote 远端只读统计。
-- 支持 `--only` / `--without` / `--minimal` / `sparse-paths` 按需安装，分离 `user/` 热重载配置层与 `core/` 模块层以便二次定制。
-
-本项目基于 [MIT License](LICENSE) 开源，欢迎自由 Fork 与定制。
-
-## English Overview
-
-`antigravity-codex-theme` provides Codex light and dark themes, Chinese UI localization, and live session telemetry for Google Antigravity (`2.30.x` to `2.34.0+`). The codebase is organized into 28 modules under `core/{daemon,runtime,styles,installer}` with 31 `node:test` unit tests, supporting hot-reloaded customization in `user/` as well as deeper modifications in `core/`.
-
-- Light (`codex-pure-white`) and dark (`codex-dark`) themes with zero external font dependencies and automatic light/dark switching.
-- A live bottom status bar tracking four session states (ready, running, waiting or retrying, error) via React Fiber probes, Language Server logs, and SQLite telemetry, paired with two-level usage panels and per-turn token stats with an `80ms` hover breakdown card across main conversations, Side Question panes, and opt-in SSH Remote sessions (`modules.sshRemote` + `sshHosts`, read-only remote Python extraction with zero local `.db` copy).
-- Chinese UI localization (`1,900+` entries) applied in place through a `WeakMap` observer, customizable via `user/i18n.override.json`.
-- Selective module installation via `--only` (`theme`, `i18n`, `metrics`, `fixes`), Git sparse checkout, and `--minimal` pruning.
-- Antigravity `2.33.0+` / `2.34.0+` support with a single-icon `--remote-debugging-port=0` cold-start relay (`cdpAutoRelaunch`) and `node install.mjs relaunch` with active-WAL protection. End-to-end installation and uninstall are verified across macOS, Windows, and Linux desktops (Antigravity `2.31.0`, `2.32.1`, `2.33.0`, and `2.34.0`; requires Node.js `>= 22.13.0`), alongside Ubuntu CI syntax checks and unit tests.
-
-Early research drew inspiration from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (MIT) for CDP runtime injection, `WeakMap` localization, SQLite telemetry, and `2.33.0` opt-in launch handling. This repository rebuilds the architecture into modular components and adds the Codex light/dark themes, four-state session monitor, two-level usage panels, per-turn hover cards, and selective installs under the [MIT License](LICENSE).
+本项目遵循 [MIT License](LICENSE) 开源。
