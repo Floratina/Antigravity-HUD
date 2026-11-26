@@ -299,7 +299,7 @@
       ? generatingPending
         ? '生成完成后更新'
         : '下次调用后更新'
-      : '剩余 ' + fmtTokHud(remainCtx) + ' / ' + escapeStatusHtml(limitKStr);
+      : '已用 ' + fmtTokHud(lastCtx) + ' / ' + escapeStatusHtml(limitKStr);
 
     const ctxUsedTargetPct = contextLimitTokens > 0 ? Math.min(100, (lastCtx / contextLimitTokens) * 100) : 0;
     const hasStepWrite = cacheWrite > 0;
