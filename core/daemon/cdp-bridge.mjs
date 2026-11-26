@@ -55,7 +55,7 @@ export function acquireDaemonPidLock(cliChannel = null, runOnce = false) {
   try {
     if (fs.existsSync(pidFile)) {
       const oldPid = parseInt(fs.readFileSync(pidFile, 'utf8').trim(), 10);
-      if (isConfirmedDaemonPid(oldPid, ['antigravity-codex-daemon.mjs', 'codex-theme'])) {
+      if (isConfirmedDaemonPid(oldPid, ['antigravity-codex-daemon.mjs', 'codex-theme', 'agy-hud'])) {
         try {
           process.kill(oldPid, 'SIGTERM');
         } catch {}

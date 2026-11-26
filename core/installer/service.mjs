@@ -8,7 +8,7 @@ import { execSync, spawn, spawnSync } from 'node:child_process';
 import { isConfirmedDaemonPid, resolveStableNodeExecPath } from '../shared.mjs';
 
 export const SERVICE_IDS = Object.freeze({
-  installDirName: 'codex-theme',
+  installDirName: 'agy-hud',
   wrapperFileName: 'antigravity-codex-daemon.mjs',
   pidPrefix: 'ag-codex-daemon-',
   macLabel: 'com.antigravity.codex-theme',

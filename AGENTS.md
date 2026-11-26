@@ -13,10 +13,16 @@
 - **原生融合的实时仪表盘（`metrics`）**：在输入框底部工具栏提供紧凑的状态与 Token 摘要（速度 `t/s`、上下文占比、缓存命中），悬停/点击可展开两级详情浮窗，并在每轮助手回复底部附带单轮统计与悬浮详情卡。
 - **工作方式**：不修改 Antigravity 安装包本体，由本地 Node.js 守护进程（`>= 22.13.0`，依赖内置 `node:sqlite`）通过本地 CDP 调试端口（`--remote-debugging-port=0`）只读增量解析本地对话数据库并实时注入界面脚本。
 
+### 工作目录分工
+
+- **开发目录（`D:\AppData\Antigravity-HUD-dev`）**：存放项目源码、样式、配置与维护脚本，所有代码开发与调试均在此目录进行。
+- **运行部署目录（`~/.gemini/antigravity/agy-hud`）**：执行 `node install.mjs install`（同步开发目录 `user/` 改动时附加 `--sync-user`）后的默认常驻运行目录，与开发目录隔离，避免开发目录重命名或整理时中断开机自启。
+- **Obsidian 目录**：仅用于整理与解释项目内容、工作原理及相关知识，**只写入文档**，不存放项目源码或运行时文件。
+
 ### 目录结构
 
 ```text
-Antigravity-HUD/
+Antigravity-HUD-dev/
 ├── core/
 │   ├── daemon.mjs                 # 后台守护进程入口（1s 轮询周期）
 │   ├── shared.mjs                 # 跨模块公共工具函数
@@ -92,7 +98,13 @@ Antigravity-HUD/
    node install.mjs build-manifest
    npm run check
    ```
-   若仅修改 `user/custom.css`、`user/config.json` 或 `user/i18n.override.json`，后台守护进程会在约 `1s` 内自动热重载，无需重建清单。
-3. **Antigravity 内运行 Agent 的防自杀规则**：
+3. **部署与 `user/` 同步规范（热更新）**：
+   - `install.mjs` 默认仅在运行目录的目标文件不存在时才会拷贝 `user/*`（避免覆盖普通用户的个人配置）。因此，**凡在开发目录 `D:\AppData\Antigravity-HUD-dev\user\` 中修改了 `custom.css`、`config.json`、`i18n.override.json` 或 `custom.js`，部署到运行目录（`~/.gemini/antigravity/agy-hud`）时务必执行**：
+     ```bash
+     node install.mjs install --sync-user
+     ```
+   - 若直接修改运行目录 `~/.gemini/antigravity/agy-hud/user/` 下的文件，后台守护进程会在约 `1s` 内自动热重载，无需重建清单；但正式改动应优先维护在开发目录中再同步部署，避免两处配置漂移。
+   - 只要 Antigravity 当前窗口已开启 CDP 调试端口，执行 `install` 会立即触发一次注入并热更新界面，无需重启 Antigravity。
+4. **Antigravity 内运行 Agent 的防自杀规则**：
    当 Agent 运行在 Antigravity 内部时，**严禁执行 `node install.mjs relaunch --force`**，以免终止当前宿主窗口；若需要更新或重启常驻守护进程，应确保进程独立于 Antigravity 生命周期之外运行。
-4. **开源合规**：对外发布或重构时，始终保留仓库根目录的 MIT `LICENSE` 以及对上游项目 `nkjDSLcvanv/antigravity-codex-theme` 的致谢说明。
+5. **开源合规**：对外发布或重构时，始终保留仓库根目录的 MIT `LICENSE` 以及对上游项目 `nkjDSLcvanv/antigravity-codex-theme` 的致谢说明。

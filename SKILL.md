@@ -16,13 +16,13 @@ Follow this guide when a user asks you to install, selectively install specific 
 
 | Item | Path / Identifier |
 | :--- | :--- |
-| Deployed runtime directory | `~/.gemini/antigravity/codex-theme` |
+| Deployed runtime directory | `~/.gemini/antigravity/agy-hud` |
 | Service wrapper script | `~/.gemini/antigravity/scripts/antigravity-codex-daemon.mjs` |
 | macOS LaunchAgent | `com.antigravity.codex-theme` (`~/Library/LaunchAgents/com.antigravity.codex-theme.plist`) |
 | macOS daemon logs | `/tmp/antigravity-codex-daemon.log`, `/tmp/antigravity-codex-daemon.err` |
 | Linux systemd user unit | `antigravity-codex-theme.service` (`~/.config/systemd/user/antigravity-codex-theme.service`) |
 | Windows autostart | Scheduled Task `AntigravityCodexThemeDaemon` / `AntigravityCodexThemeDaemon.vbs` |
-| User hot-reload config | `~/.gemini/antigravity/codex-theme/user/config.json` |
+| User hot-reload config | `~/.gemini/antigravity/agy-hud/user/config.json` |
 
 ## 2. Selectable Core Modules
 
@@ -56,7 +56,7 @@ node install.mjs install --only i18n,metrics
 Optional flags:
 - `--only theme,i18n,metrics,fixes`: enable only the specified feature groups
 - `--without <features>`: exclude specific feature groups
-- `--minimal`: prune excluded feature files inside `~/.gemini/antigravity/codex-theme/core` and rebuild its manifest
+- `--minimal`: prune excluded feature files inside `~/.gemini/antigravity/agy-hud/core` and rebuild its manifest
 - `--with-launcher`: (macOS only) optionally create `~/Applications/Antigravity (Codex Theme).app`; by default macOS uses single-icon mode (`single-icon-m2-relay`) with no duplicate app icon
 - `--sync-user`: overwrite `user/*` files from repository defaults
 - `--channel stable|insiders`: restrict to one Antigravity channel
@@ -65,8 +65,8 @@ Optional flags:
 Antigravity `2.33.0+` no longer opens `DevToolsActivePort` by default unless launched with `--remote-debugging-port=0`.
 - **Single-icon M2 cold-start relay (`cdpAutoRelaunch: true`)**: On macOS (and post-update restarts on Windows/Linux), the background daemon automatically relaunches a freshly opened Antigravity process with `--remote-debugging-port=0` during its first `12s` (`25s` for `--updated`), while **strictly exempting** any already-running session past that window.
 - **When `install` or `doctor` reports `"cdpStatus": "missing_opt_in_flag"`**:
-  - **Case A (Agent running inside Antigravity itself)**: **NEVER run `relaunch --force`** during an active turn (it would terminate your own Antigravity host window; running without `--force` is also safely blocked with exit code `2` by the 15s `.db-wal` active-conversation guard). Tell the user the update is deployed and ask them to quit and reopen Antigravity once after the reply completes (M2 will attach `--remote-debugging-port=0` automatically), or run `node ~/.gemini/antigravity/codex-theme/install.mjs relaunch` from an external terminal.
-  - **Case B (Agent running in an external terminal such as iTerm2 / Claude Code / Codex / Windows Terminal with no active Antigravity turn)**: Run `node ~/.gemini/antigravity/codex-theme/install.mjs relaunch` directly to restart Antigravity with `--remote-debugging-port=0` and verify live injection.
+  - **Case A (Agent running inside Antigravity itself)**: **NEVER run `relaunch --force`** during an active turn (it would terminate your own Antigravity host window; running without `--force` is also safely blocked with exit code `2` by the 15s `.db-wal` active-conversation guard). Tell the user the update is deployed and ask them to quit and reopen Antigravity once after the reply completes (M2 will attach `--remote-debugging-port=0` automatically), or run `node ~/.gemini/antigravity/agy-hud/install.mjs relaunch` from an external terminal.
+  - **Case B (Agent running in an external terminal such as iTerm2 / Claude Code / Codex / Windows Terminal with no active Antigravity turn)**: Run `node ~/.gemini/antigravity/agy-hud/install.mjs relaunch` directly to restart Antigravity with `--remote-debugging-port=0` and verify live injection.
 
 ### Diagnose Environment & Live Injection
 ```bash
@@ -82,10 +82,10 @@ Verify in JSON output:
 ```bash
 node --disable-warning=ExperimentalWarning install.mjs verify --safe-mode
 ```
-If `--safe-mode` works cleanly, inspect `~/.gemini/antigravity/codex-theme/user/` rather than `core/`.
+If `--safe-mode` works cleanly, inspect `~/.gemini/antigravity/agy-hud/user/` rather than `core/`.
 
 ### Configuration Tweaks (Hot-Reloaded in ~2.5s)
-Edit `~/.gemini/antigravity/codex-theme/user/config.json`:
+Edit `~/.gemini/antigravity/agy-hud/user/config.json`:
 - **Toggle individual modules**: `"modules": { "theme": true, "i18n": true, "metrics": true, "sshRemote": false, "deadlockHealer": true, "zoomShortcuts": true, "cdpAutoRelaunch": true }`
 - **Enable opt-in SSH Remote telemetry** (reads remote SQLite via read-only `python3` over `ssh`, strips all conversation text remotely, zero local `.db` copy): set `"modules": { "sshRemote": true }` and `"sshHosts": ["your-ssh-host"]`
 - **Switch status bar density**: `"telemetryLayout": "detailed"` (`"compact"` is default)
@@ -97,7 +97,7 @@ Edit `~/.gemini/antigravity/codex-theme/user/config.json`:
 node install.mjs rollback
 node install.mjs uninstall
 ```
-`uninstall` stops the daemon, removes autostart registrations and managed CDP launchers, and restores original English UI and native styling while preserving `~/.gemini/antigravity/codex-theme/user/`, `backups/`, `core.prev/`, and `"remote-debugging-port"` in `argv.json`.
+`uninstall` stops the daemon, removes autostart registrations and managed CDP launchers, and restores original English UI and native styling while preserving `~/.gemini/antigravity/agy-hud/user/`, `backups/`, `core.prev/`, and `"remote-debugging-port"` in `argv.json`.
 
 ## 4. Verification Checklist (For Maintainers / Contributors)
 After editing any file under `core/`, always regenerate `core/manifest.json` before running checks or tests:
