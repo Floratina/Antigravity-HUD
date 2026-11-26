@@ -455,6 +455,20 @@ impl CdpManager {
         self.target_theme_modes.clear();
     }
 
+    pub fn status_snapshot(&self) -> (usize, Option<String>) {
+        let mut main_count = 0usize;
+        let mut channel: Option<String> = None;
+        for entry in self.attached.values() {
+            if !entry.is_swarm_iframe {
+                main_count += 1;
+                if channel.is_none() {
+                    channel = Some(entry.endpoint.channel.clone());
+                }
+            }
+        }
+        (main_count, channel)
+    }
+
     pub fn on_target_disconnected(&mut self, target_id: &str) {
         if let Some(entry) = self.attached.remove(target_id) {
             entry.close();

@@ -160,10 +160,13 @@ async function runInstall({ forceSyncUser = false, skipBuild = false } = {}) {
 
   fs.mkdirSync(PLUGIN_TARGET_DIR, { recursive: true });
 
-  // 1. Copy plugin metadata & logo
+  // 1. Copy plugin metadata, license & logo
   const pluginSrc = path.join(ROOT_DIR, 'plugin');
   fs.copyFileSync(path.join(pluginSrc, 'plugin.json'), path.join(PLUGIN_TARGET_DIR, 'plugin.json'));
   fs.copyFileSync(path.join(pluginSrc, 'README.md'), path.join(PLUGIN_TARGET_DIR, 'README.md'));
+  if (fs.existsSync(path.join(ROOT_DIR, 'LICENSE'))) {
+    fs.copyFileSync(path.join(ROOT_DIR, 'LICENSE'), path.join(PLUGIN_TARGET_DIR, 'LICENSE'));
+  }
   copyDirClean(path.join(pluginSrc, 'assets'), path.join(PLUGIN_TARGET_DIR, 'assets'));
 
   // 2. Copy hot-reloadable frontend core assets (`i18n.json`, `runtime/*.js`, non-Codex `styles/*.css`)
@@ -221,7 +224,7 @@ async function runInstall({ forceSyncUser = false, skipBuild = false } = {}) {
     } catch {}
   }
 
-  // 4. Install Sidecar binary & generate `sidecar.json` with explicit absolute command path
+  // 4. Install Sidecar binary & generate `sidecar.json` with portable relative command path
   const sidecarDir = path.join(PLUGIN_TARGET_DIR, 'sidecars', SIDECAR_NAME);
   const destBin = path.join(sidecarDir, EXE_NAME);
   const binResult = installBinaryWindowsSafe(srcBin, destBin);
@@ -231,7 +234,7 @@ async function runInstall({ forceSyncUser = false, skipBuild = false } = {}) {
     'utf8'
   );
   const tplObj = JSON.parse(tplRaw);
-  tplObj.command = destBin;
+  tplObj.command = `./${EXE_NAME}`;
   fs.writeFileSync(path.join(sidecarDir, 'sidecar.json'), JSON.stringify(tplObj, null, 2) + '\n', 'utf8');
 
   // 5. Ensure CDP launch flags remain intact on shortcuts & argv.json
@@ -411,6 +414,109 @@ async function runStatus() {
   );
 }
 
+function runPack({ skipBuild = false } = {}) {
+  const srcBin = path.join(ROOT_DIR, 'rust-daemon', 'target', 'release', EXE_NAME);
+  if (!skipBuild || !fs.existsSync(srcBin)) {
+    buildRustRelease();
+  }
+
+  const pluginSrc = path.join(ROOT_DIR, 'plugin');
+  const pkgMeta = JSON.parse(stripUtf8Bom(fs.readFileSync(path.join(pluginSrc, 'plugin.json'), 'utf8')));
+  const ver = String(pkgMeta.version || '2.0.0').trim();
+  const distDir = path.join(ROOT_DIR, 'dist');
+  const stageRoot = path.join(distDir, PLUGIN_DIR_NAME);
+  const zipName = `agy-hud-v${ver}-${process.platform}-${process.arch}.zip`;
+  const zipPath = path.join(distDir, zipName);
+
+  fs.rmSync(stageRoot, { recursive: true, force: true });
+  fs.mkdirSync(stageRoot, { recursive: true });
+
+  // 1. Plugin metadata, license & assets
+  fs.copyFileSync(path.join(pluginSrc, 'plugin.json'), path.join(stageRoot, 'plugin.json'));
+  fs.copyFileSync(path.join(pluginSrc, 'README.md'), path.join(stageRoot, 'README.md'));
+  if (fs.existsSync(path.join(ROOT_DIR, 'LICENSE'))) {
+    fs.copyFileSync(path.join(ROOT_DIR, 'LICENSE'), path.join(stageRoot, 'LICENSE'));
+  }
+  copyDirClean(path.join(pluginSrc, 'assets'), path.join(stageRoot, 'assets'));
+
+  // 2. Core runtime & styles
+  const stageCore = path.join(stageRoot, 'core');
+  fs.mkdirSync(stageCore, { recursive: true });
+  fs.copyFileSync(path.join(ROOT_DIR, 'core', 'i18n.json'), path.join(stageCore, 'i18n.json'));
+  copyDirClean(
+    path.join(ROOT_DIR, 'core', 'runtime'),
+    path.join(stageCore, 'runtime'),
+    (name) => name.endsWith('.js')
+  );
+  copyDirClean(
+    path.join(ROOT_DIR, 'core', 'styles'),
+    path.join(stageCore, 'styles'),
+    (name) => name === '30-telemetry.css' || name === '40-hud-settings.css'
+  );
+
+  // 3. Default user config layer
+  const stageUser = path.join(stageRoot, 'user');
+  fs.mkdirSync(stageUser, { recursive: true });
+  for (const fname of ['config.json', 'custom.css', 'custom.js', 'i18n.override.json']) {
+    const devSrc = path.join(ROOT_DIR, 'user', fname);
+    if (fs.existsSync(devSrc)) {
+      fs.copyFileSync(devSrc, path.join(stageUser, fname));
+    }
+  }
+
+  // 4. Portable Sidecar binary & relative-path sidecar.json
+  const stageSidecar = path.join(stageRoot, 'sidecars', SIDECAR_NAME);
+  fs.mkdirSync(stageSidecar, { recursive: true });
+  const stageBin = path.join(stageSidecar, EXE_NAME);
+  fs.copyFileSync(srcBin, stageBin);
+  if (process.platform !== 'win32') {
+    fs.chmodSync(stageBin, 0o755);
+  }
+  const tplRaw = fs.readFileSync(
+    path.join(pluginSrc, 'sidecars', SIDECAR_NAME, 'sidecar.template.json'),
+    'utf8'
+  );
+  const tplObj = JSON.parse(tplRaw);
+  tplObj.command = `./${EXE_NAME}`;
+  fs.writeFileSync(path.join(stageSidecar, 'sidecar.json'), JSON.stringify(tplObj, null, 2) + '\n', 'utf8');
+
+  // 5. Create ZIP preserving top-level `agy-hud/` directory
+  if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+  if (process.platform === 'win32') {
+    const psZip = `Compress-Archive -Path '${stageRoot.replace(/'/g, "''")}' -DestinationPath '${zipPath.replace(/'/g, "''")}' -CompressionLevel Optimal -Force`;
+    const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psZip], {
+      stdio: 'inherit',
+      windowsHide: true
+    });
+    if (r.status !== 0) {
+      throw new Error('Compress-Archive failed while building plugin ZIP');
+    }
+  } else {
+    const r = spawnSync('zip', ['-rq', zipPath, PLUGIN_DIR_NAME], {
+      cwd: distDir,
+      stdio: 'inherit'
+    });
+    if (r.status !== 0) {
+      throw new Error('zip command failed while building plugin ZIP');
+    }
+  }
+
+  fs.rmSync(stageRoot, { recursive: true, force: true });
+  console.log(
+    '\n[HUD Plugin Packed]',
+    JSON.stringify(
+      {
+        ok: true,
+        zipPath,
+        zipSizeKb: Number((fs.statSync(zipPath).size / 1024).toFixed(1)),
+        command: tplObj.command
+      },
+      null,
+      2
+    )
+  );
+}
+
 switch (subcommand) {
   case 'build':
     buildRustRelease();
@@ -420,6 +526,9 @@ switch (subcommand) {
     break;
   case 'sync':
     await runInstall({ forceSyncUser: true, skipBuild: true });
+    break;
+  case 'pack':
+    runPack({ skipBuild: hasFlag('--skip-build') });
     break;
   case 'retire-legacy':
     runRetireLegacy();
@@ -432,6 +541,7 @@ switch (subcommand) {
   node scripts/hud-plugin.mjs build                      Compile Rust Sidecar release binary
   node scripts/hud-plugin.mjs install [--sync-user]      Build & deploy All-in-Plugin to ~/.gemini/config/plugins/agy-hud
   node scripts/hud-plugin.mjs sync                       Fast sync core/ & user/ changes without rebuilding Rust
+  node scripts/hud-plugin.mjs pack [--skip-build]        Build portable pure-ZIP plugin release into dist/
   node scripts/hud-plugin.mjs retire-legacy              Stop & remove legacy Node daemon / Scheduled Task / .vbs
   node scripts/hud-plugin.mjs status                     Inspect running Sidecar, memory footprint & CDP status`);
     break;

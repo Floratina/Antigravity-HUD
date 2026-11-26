@@ -21,6 +21,7 @@
     "rust:parity": "node --disable-warning=ExperimentalWarning scripts/verify-rust-parity.mjs",
     "plugin:install": "node scripts/hud-plugin.mjs install",
     "plugin:sync": "node scripts/hud-plugin.mjs sync",
+    "plugin:pack": "node scripts/hud-plugin.mjs pack",
     "plugin:status": "node --disable-warning=ExperimentalWarning scripts/hud-plugin.mjs status",
     "legacy:retire": "node scripts/hud-plugin.mjs retire-legacy"
   },

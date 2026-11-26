@@ -12,7 +12,7 @@
 - **中文界面本地化（`i18n`）**：基于 `WeakMap` 原地替换界面文本节点与属性，不破坏原有事件绑定，支持 `user/i18n.override.json` 覆盖。
 - **原生融合的实时仪表盘（`metrics`）**：在输入框底部工具栏提供紧凑的状态与 Token 摘要（生成速度 `t/s`、上下文占比、缓存命中率），悬停/点击可展开两级详情浮窗，并在每轮助手回复底部附带单轮统计与悬浮详情卡。
 - **工作方式**：不修改 Antigravity 安装包本体，运行期不依赖 Node.js。由封装在插件目录下的 **Rust Sidecar**（`agy-hud-sidecar.exe`，随 Antigravity 启动由 `language_server` 自动拉起，关闭软件或禁用插件立即退出）通过本地 CDP 调试端口（`--remote-debugging-port=0`）只读增量解析本地对话数据库并实时注入界面脚本。前端在连续约 `3.2s` 收不到 Sidecar 心跳时自动清理并原地还原英文界面。
-- **分发形态说明**：项目最终目标是提供面向普通用户的独立 `.exe` 一键安装程序；当前开发阶段通过仓库内的构建脚本编译并部署至本地插件目录。
+- **分发形态说明**：项目采用**纯插件 ZIP 分发**（无需独立安装器 `.exe`）。用户解压到 `~/.gemini/config/plugins/agy-hud/` 并在插件页启用后，Rust Sidecar 自动补齐快捷方式的 `--remote-debugging-port=0` 参数，并提供右侧辅助状态页 **「重启并启用 HUD」** 支持一键带参重启生效。开发期通过 `npm run plugin:pack` 生成可分发的纯 ZIP 压缩包。
 
 ### 工作目录分工
 
@@ -30,6 +30,8 @@ Antigravity-HUD-dev/
 │       ├── main.rs                # 无黑框子系统入口、CLI 参数、忽略 stdin EOF、mpsc 事件循环
 │       ├── config.rs              # 频道路径探测、JSONC 解析、config.json 原子写回与前端 Bundle 打包
 │       ├── cdp.rs                 # CDP 靶标发现、单目标 WebSocket 线程、1s 心跳与双向 Binding
+│       ├── launcher.rs            # 启动快捷方式自动补齐 `--remote-debugging-port=0` 与安全一键重拉
+│       ├── web_ui.rs              # 原生 Loopback HTTP 服务与右侧辅助状态页「重启并启用 HUD」
 │       ├── sqlite_metrics.rs      # SQLite 只读增量会话指标计算与每轮统计切分
 │       ├── protobuf.rs            # 零外部依赖的 Wire Protobuf 与步骤元数据解码
 │       ├── ls_log.rs              # language_server.log 尾部重试状态解析
@@ -105,7 +107,7 @@ Antigravity-HUD-dev/
    - 在 Rust 中调用任何外部子进程（如 `ssh_remote.rs` 中的 `ssh`）在 Windows 下必须附加 `CREATE_NO_WINDOW`（`0x08000000`），严禁弹出闪烁的控制台窗口。
 2. **Sidecar 协议与路径避坑**：
    - **忽略 `stdin` EOF**：Antigravity 启动 Sidecar 时会立即关闭其 `stdin`，**绝不能将 `stdin` EOF 当作退出信号**，否则会触发宿主的指数退避重启循环。
-   - **明确可执行路径**：生成 `sidecar.json` 时，`command` 字段须写入明确路径，避免 bare filename 在 Windows 下触发 Go `exec.LookPath` 的 `ErrDot` 错误。
+   - **明确可执行路径**：生成 `sidecar.json` 时，`command` 字段须写入带路径前缀的相对路径（如 `./agy-hud-sidecar.exe` / `./agy-hud-sidecar`），避免裸文件名在 Windows 下触发 Go `exec.LookPath` 的 `ErrDot` 错误，同时也避免写死本机用户名绝对路径以便纯 ZIP 跨机分发。
    - **CDP `HTTP/1.1` 请求**：请求本地 `127.0.0.1:<port>/json/list` 时必须使用 `HTTP/1.1` 协议头（内嵌 DevTools 服务不响应 `HTTP/1.0`）。
 3. **低资源占用与零泄漏**：
    - 后台保持 `1s` 同步节流与文件 `mtime/size` 签名缓存（`get_db_signature` / `get_file_mtime_sig`）；文件未变化时直接命中缓存跳过，使用 `SQLITE_OPEN_READ_ONLY | SQLITE_OPEN_NO_MUTEX` 只读打开数据库并即时关闭。

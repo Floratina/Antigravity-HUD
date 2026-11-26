@@ -3,19 +3,23 @@
 
 mod cdp;
 mod config;
+mod launcher;
 mod ls_log;
 mod protobuf;
 mod sqlite_metrics;
 mod ssh_remote;
+mod web_ui;
 
 use cdp::{CdpManager, DaemonEvent};
-use config::{BundleController, parse_cli_args, resolve_root_dir};
+use config::{BASE_VERSION, BundleController, parse_cli_args, resolve_root_dir};
 use sqlite_metrics::{MetricsParseOutcome, MetricsReader};
 use std::env;
 use std::io::{Read, Write};
+use std::sync::{Arc, Mutex};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
+use web_ui::{HudLiveStatus, SharedHudState};
 
 fn spawn_stdin_eof_guard() {
     // Antigravity immediately closes `stdin` when spawning a Sidecar.
@@ -88,6 +92,48 @@ fn run_dump_metrics(cli: &config::CliArgs, cid: &str) -> i32 {
     }
 }
 
+fn sync_shared_hud_state(
+    shared: &SharedHudState,
+    bundle: &BundleController,
+    cdp_mgr: &CdpManager,
+) {
+    let (attached_targets, active_ch) = cdp_mgr.status_snapshot();
+    let port_files = bundle
+        .active_config
+        .endpoints
+        .iter()
+        .map(|e| e.port_file.clone())
+        .collect();
+    if let Ok(mut st) = shared.lock() {
+        st.version = BASE_VERSION.to_string();
+        st.patch_version = bundle.cached_patch_version.clone();
+        st.enabled = bundle.active_config.enabled;
+        st.cdp_connected = attached_targets > 0;
+        st.attached_targets = attached_targets;
+        st.active_channel = active_ch.unwrap_or_else(|| bundle.active_config.channel.clone());
+        st.i18n_enabled = bundle.active_config.modules.i18n;
+        st.metrics_enabled = bundle.active_config.modules.metrics;
+        st.port_files = port_files;
+    }
+}
+
+fn spawn_startup_launcher_provision(shared: SharedHudState) {
+    thread::spawn(move || {
+        let status = launcher::ensure_launch_entries_configured();
+        println!(
+            "[Sidecar] Launch entries checked (platform={}): configured={} updated={} read_only={}",
+            status.platform,
+            status.configured_paths.len(),
+            status.updated_paths.len(),
+            status.read_only_paths.len()
+        );
+        let _ = std::io::stdout().flush();
+        if let Ok(mut st) = shared.lock() {
+            st.launcher = status;
+        }
+    });
+}
+
 fn main() {
     let raw_args: Vec<String> = env::args().skip(1).collect();
     let cli = parse_cli_args(&raw_args);
@@ -114,7 +160,18 @@ fn main() {
     let mut metrics_reader = MetricsReader::new();
     let mut cdp_mgr = CdpManager::new(event_tx, cli.run_once);
 
+    let shared_state: SharedHudState = Arc::new(Mutex::new(HudLiveStatus::default()));
+    sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
+
+    if !cli.run_once {
+        let _ = web_ui::start_if_configured(Arc::clone(&shared_state));
+        if bundle.active_config.enabled {
+            spawn_startup_launcher_provision(Arc::clone(&shared_state));
+        }
+    }
+
     cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
+    sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
     let _ = std::io::stdout().flush();
 
     if cli.run_once {
@@ -156,6 +213,7 @@ fn main() {
                         match bundle.apply_user_config_patch(&raw_patch) {
                             Ok(()) => {
                                 cdp_mgr.on_config_updated(&mut bundle, &mut metrics_reader);
+                                sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                             }
                             Err(err) => {
                                 eprintln!("[Sidecar] Failed to apply config patch: {}", err);
@@ -167,12 +225,14 @@ fn main() {
                     }
                     DaemonEvent::TargetDisconnected { target_id } => {
                         cdp_mgr.on_target_disconnected(&target_id);
+                        sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                     }
                 }
                 let _ = std::io::stdout().flush();
             }
             Err(RecvTimeoutError::Timeout) => {
                 cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
+                sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                 let _ = std::io::stdout().flush();
                 next_tick = Instant::now() + tick_interval;
             }
@@ -181,6 +241,7 @@ fn main() {
 
         if Instant::now() >= next_tick {
             cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
+            sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
             let _ = std::io::stdout().flush();
             next_tick = Instant::now() + tick_interval;
         }

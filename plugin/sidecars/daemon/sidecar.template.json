@@ -1,6 +1,17 @@
 {
-  "display_name": "Antigravity HUD Daemon",
-  "description": "CDP localization, live read-only SQLite telemetry, and hot-reload asset injector",
-  "command": "__SIDECAR_EXE_PATH__",
-  "restart_policy": "always"
+  "display_name": "重启并启用 HUD",
+  "description": "检测 Antigravity 调试端口与启动参数，支持一键重启以启用 Antigravity HUD。",
+  "command": "./agy-hud-sidecar.exe",
+  "restart_policy": "always",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "重启并启用 HUD",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "重启并启用 HUD"
+      }
+    ]
+  }
 }

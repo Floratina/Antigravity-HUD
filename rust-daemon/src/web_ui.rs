@@ -1,0 +1,1189 @@
+//! Native Loopback HTTP Server for the Antigravity Aux Pane ("重启并启用 HUD")
+//!
+//! Speaks Antigravity's Sidecar Web UI contract (`ANTIGRAVITY_SIDECAR_WEB_PORT` +
+//! `ANTIGRAVITY_SIDECAR_UI_TOKEN`) directly in Rust with zero Node.js dependency.
+//! Serves a native-themed status & one-click relaunch panel that works even when
+//! Antigravity was launched without `--remote-debugging-port=0`.
+
+use crate::config::BASE_VERSION;
+use crate::launcher::{self, LauncherStatus};
+use serde::Serialize;
+use serde_json::json;
+use std::collections::HashMap;
+use std::env;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+const MAX_REQ_BYTES: usize = 64 * 1024;
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HudLiveStatus {
+    pub version: String,
+    pub patch_version: String,
+    pub enabled: bool,
+    pub cdp_connected: bool,
+    pub attached_targets: usize,
+    pub active_channel: String,
+    pub i18n_enabled: bool,
+    pub metrics_enabled: bool,
+    pub launcher: LauncherStatus,
+    #[serde(skip_serializing)]
+    pub port_files: Vec<PathBuf>,
+}
+
+impl Default for HudLiveStatus {
+    fn default() -> Self {
+        Self {
+            version: BASE_VERSION.to_string(),
+            patch_version: BASE_VERSION.to_string(),
+            enabled: true,
+            cdp_connected: false,
+            attached_targets: 0,
+            active_channel: "auto".to_string(),
+            i18n_enabled: true,
+            metrics_enabled: true,
+            launcher: LauncherStatus {
+                platform: launcher::platform_name().to_string(),
+                ..LauncherStatus::default()
+            },
+            port_files: Vec::new(),
+        }
+    }
+}
+
+pub type SharedHudState = Arc<Mutex<HudLiveStatus>>;
+
+struct HttpRequest {
+    method: String,
+    path: String,
+    query: HashMap<String, String>,
+    headers: HashMap<String, String>,
+}
+
+fn decode_query_component(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+        } else if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(b) = u8::from_str_radix(hex, 16) {
+                    out.push(b);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(bytes[i]);
+            i += 1;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn parse_http_request(stream: &mut TcpStream) -> Option<HttpRequest> {
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(2500)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(2500)));
+
+    let mut buf = Vec::with_capacity(2048);
+    let mut tmp = [0u8; 1024];
+    let header_end;
+    loop {
+        match stream.read(&mut tmp) {
+            Ok(0) => return None,
+            Ok(n) => {
+                buf.extend_from_slice(&tmp[..n]);
+                if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                    header_end = pos;
+                    break;
+                }
+                if buf.len() > MAX_REQ_BYTES {
+                    return None;
+                }
+            }
+            Err(_) => return None,
+        }
+    }
+
+    let head_str = String::from_utf8_lossy(&buf[..header_end]);
+    let mut lines = head_str.split("\r\n");
+    let req_line = lines.next()?;
+    let mut parts = req_line.split_whitespace();
+    let method = parts.next()?.to_ascii_uppercase();
+    let target = parts.next()?;
+
+    let (raw_path, raw_query) = match target.split_once('?') {
+        Some((p, q)) => (p, q),
+        None => (target, ""),
+    };
+
+    let mut query = HashMap::new();
+    if !raw_query.is_empty() {
+        for pair in raw_query.split('&') {
+            if pair.is_empty() {
+                continue;
+            }
+            let (k, v) = match pair.split_once('=') {
+                Some((k, v)) => (k, v),
+                None => (pair, ""),
+            };
+            query.insert(
+                decode_query_component(k).to_ascii_lowercase(),
+                decode_query_component(v),
+            );
+        }
+    }
+
+    let mut headers = HashMap::new();
+    for line in lines {
+        if let Some((k, v)) = line.split_once(':') {
+            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+        }
+    }
+
+    // Drain any small request body cleanly so keep-alive/close never resets TCP
+    if let Some(cl_str) = headers.get("content-length") {
+        if let Ok(cl) = cl_str.parse::<usize>() {
+            let body_have = buf.len().saturating_sub(header_end + 4);
+            let mut need = cl.min(MAX_REQ_BYTES).saturating_sub(body_have);
+            while need > 0 {
+                let to_read = need.min(tmp.len());
+                match stream.read(&mut tmp[..to_read]) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => need -= n,
+                }
+            }
+        }
+    }
+
+    Some(HttpRequest {
+        method,
+        path: raw_path.to_string(),
+        query,
+        headers,
+    })
+}
+
+fn is_allowed_loopback_request(req: &HttpRequest) -> bool {
+    if let Some(host) = req.headers.get("host") {
+        let lower = host.to_ascii_lowercase();
+        let host_ok = lower == "127.0.0.1"
+            || lower.starts_with("127.0.0.1:")
+            || lower == "localhost"
+            || lower.starts_with("localhost:")
+            || lower == "[::1]"
+            || lower.starts_with("[::1]:");
+        if !host_ok {
+            return false;
+        }
+    }
+    if let Some(origin) = req.headers.get("origin") {
+        let lower = origin.to_ascii_lowercase();
+        if !lower.is_empty() && lower != "null" {
+            let origin_ok = lower.starts_with("http://127.0.0.1")
+                || lower.starts_with("https://127.0.0.1")
+                || lower.starts_with("http://localhost")
+                || lower.starts_with("https://localhost")
+                || lower.starts_with("http://[::1]")
+                || lower.starts_with("https://[::1]")
+                || lower.starts_with("plugin://")
+                || lower.starts_with("vscode-file://");
+            if !origin_ok {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn validate_sidecar_token(req: &HttpRequest, expected_token: Option<&str>) -> bool {
+    let Some(expected) = expected_token.filter(|t| !t.is_empty()) else {
+        return true;
+    };
+    if let Some(hdr) = req.headers.get("x-sidecar-token") {
+        if hdr == expected {
+            return true;
+        }
+    }
+    if let Some(q) = req.query.get("token") {
+        if q == expected {
+            return true;
+        }
+    }
+    false
+}
+
+fn write_http_response(
+    stream: &mut TcpStream,
+    status: u16,
+    reason: &str,
+    content_type: &str,
+    body: &[u8],
+) {
+    let header = format!(
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store, no-cache, must-revalidate\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",
+        status,
+        reason,
+        content_type,
+        body.len()
+    );
+    let _ = stream.write_all(header.as_bytes());
+    let _ = stream.write_all(body);
+    let _ = stream.flush();
+}
+
+fn handle_connection(
+    mut stream: TcpStream,
+    state: &SharedHudState,
+    ui_token: Option<&str>,
+) {
+    let Some(req) = parse_http_request(&mut stream) else {
+        return;
+    };
+
+    if !is_allowed_loopback_request(&req) {
+        write_http_response(
+            &mut stream,
+            403,
+            "Forbidden",
+            "application/json; charset=utf-8",
+            br#"{"ok":false,"error":"forbidden host or origin"}"#,
+        );
+        return;
+    }
+
+    if req.method != "GET" && req.method != "HEAD" && !validate_sidecar_token(&req, ui_token) {
+        write_http_response(
+            &mut stream,
+            401,
+            "Unauthorized",
+            "application/json; charset=utf-8",
+            br#"{"ok":false,"error":"unauthorized"}"#,
+        );
+        return;
+    }
+
+    match (req.method.as_str(), req.path.as_str()) {
+        ("GET", "/") | ("GET", "/index.html") => {
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "text/html; charset=utf-8",
+                AUX_PANE_HTML.as_bytes(),
+            );
+        }
+        ("GET", "/preload.js") => {
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/javascript; charset=utf-8",
+                PRELOAD_BRIDGE_JS.as_bytes(),
+            );
+        }
+        ("GET", "/api/status") => {
+            let snap = state.lock().map(|g| g.clone()).unwrap_or_default();
+            let body = serde_json::to_vec(&snap).unwrap_or_else(|_| b"{}".to_vec());
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/json; charset=utf-8",
+                &body,
+            );
+        }
+        ("POST", "/api/provision") => {
+            let l_status = launcher::ensure_launch_entries_configured();
+            if let Ok(mut g) = state.lock() {
+                g.launcher = l_status.clone();
+            }
+            let body = serde_json::to_vec(&json!({
+                "ok": l_status.last_error.is_none(),
+                "launcher": l_status,
+            }))
+            .unwrap_or_else(|_| b"{}".to_vec());
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/json; charset=utf-8",
+                &body,
+            );
+        }
+        ("POST", "/api/relaunch") => {
+            // Re-run provisioning first so shortcuts & read-only paths are up to date
+            let l_status = launcher::ensure_launch_entries_configured();
+            let port_files = if let Ok(mut g) = state.lock() {
+                g.launcher = l_status.clone();
+                g.port_files.clone()
+            } else {
+                Vec::new()
+            };
+            let res = launcher::trigger_host_relaunch(&port_files, &l_status.read_only_paths);
+            let status_code = if res.ok { 200 } else { 500 };
+            let reason = if res.ok { "OK" } else { "Internal Server Error" };
+            let body = serde_json::to_vec(&res).unwrap_or_else(|_| b"{}".to_vec());
+            write_http_response(
+                &mut stream,
+                status_code,
+                reason,
+                "application/json; charset=utf-8",
+                &body,
+            );
+        }
+        _ => {
+            write_http_response(
+                &mut stream,
+                404,
+                "Not Found",
+                "text/plain; charset=utf-8",
+                b"Not found",
+            );
+        }
+    }
+}
+
+pub fn start_if_configured(state: SharedHudState) -> Option<u16> {
+    let port_str = env::var("ANTIGRAVITY_SIDECAR_WEB_PORT").ok()?;
+    let port: u16 = port_str.trim().parse().ok()?;
+    if port == 0 {
+        return None;
+    }
+    let ui_token = env::var("ANTIGRAVITY_SIDECAR_UI_TOKEN")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+
+    let listener = match TcpListener::bind(("127.0.0.1", port)) {
+        Ok(l) => l,
+        Err(err) => {
+            eprintln!("[Sidecar WebUI] Failed to bind 127.0.0.1:{}: {}", port, err);
+            return None;
+        }
+    };
+
+    println!("[sidecar] listening on 127.0.0.1:{}", port);
+
+    thread::spawn(move || {
+        for incoming in listener.incoming() {
+            let Ok(stream) = incoming else {
+                continue;
+            };
+            let st = Arc::clone(&state);
+            let tok = ui_token.clone();
+            thread::spawn(move || {
+                handle_connection(stream, &st, tok.as_deref());
+            });
+        }
+    });
+
+    Some(port)
+}
+
+const PRELOAD_BRIDGE_JS: &str = r#"(function () {
+  var params = new URLSearchParams(window.location.search);
+  var token = params.get('token') || '';
+
+  function parseColorRgb(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    var s = raw.trim();
+    var hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hex) {
+      var h = hex[1];
+      if (h.length === 3) {
+        return [parseInt(h[0] + h[0], 16), parseInt(h[1] + h[1], 16), parseInt(h[2] + h[2], 16)];
+      }
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    var rgb = s.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+    if (rgb) return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+    return null;
+  }
+
+  function syncThemeMode(bgVal) {
+    var rgb = parseColorRgb(bgVal);
+    if (!rgb) return;
+    var lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+    document.documentElement.setAttribute('data-theme', lum < 0.48 ? 'dark' : 'light');
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.data && event.data.type === 'theme-change') {
+      var vars = (event.data.payload && event.data.payload.cssVariables) || {};
+      var keys = Object.keys(vars);
+      for (var i = 0; i < keys.length; i++) {
+        document.documentElement.style.setProperty(keys[i], vars[keys[i]]);
+      }
+      if (vars['--background']) syncThemeMode(vars['--background']);
+    }
+  });
+
+  if (window.parent && window.parent !== window) {
+    var pureMods = { Control: 1, Meta: 1, Alt: 1, Shift: 1, AltGraph: 1 };
+    window.addEventListener('keydown', function (e) {
+      if (e.defaultPrevented || e.isComposing || pureMods[e.key]) return;
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) return;
+      var k = String(e.key || '').toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (k === 'c' || k === 'x' || k === 'v')) return;
+      window.parent.postMessage({
+        type: 'sidecar-key-event',
+        payload: {
+          eventType: 'keydown',
+          key: e.key,
+          code: e.code || '',
+          ctrlKey: Boolean(e.ctrlKey),
+          metaKey: Boolean(e.metaKey),
+          altKey: Boolean(e.altKey),
+          shiftKey: Boolean(e.shiftKey),
+          repeat: Boolean(e.repeat)
+        }
+      }, '*');
+    });
+  }
+
+  window.__agSidecarFetch = function (url, opts) {
+    var options = Object.assign({}, opts || {});
+    var headers = new Headers(options.headers || {});
+    if (options.method && options.method !== 'GET') {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (token) headers.set('X-Sidecar-Token', token);
+    options.headers = headers;
+    return fetch(url, options);
+  };
+})();
+"#;
+
+const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>重启并启用 HUD</title>
+<script src="/preload.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: var(--background, #f7f7f8);
+    --fg: var(--foreground, #14171a);
+    --fg-2: var(--secondary-foreground, #454c54);
+    --fg-3: var(--muted-foreground, #6b7280);
+    --line: var(--border, rgba(15, 23, 42, 0.09));
+    --surface: color-mix(in srgb, var(--fg) 4.2%, transparent);
+    --surface-hover: color-mix(in srgb, var(--fg) 7.5%, transparent);
+    --primary-bg: var(--primary, #2b7fff);
+    --primary-fg: var(--primary-foreground, #ffffff);
+    --ok-fg: #0f8a5f;
+    --ok-soft: rgba(16, 185, 129, 0.11);
+    --warn-fg: #a16207;
+    --warn-soft: rgba(245, 158, 11, 0.13);
+    --err-fg: var(--error, #c83333);
+    --err-soft: rgba(220, 38, 38, 0.1);
+    --font: var(--font-family, "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    --mono: var(--editor-font-family, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: var(--background, #0d1219);
+    --fg: var(--foreground, #eaf2f2);
+    --fg-2: var(--secondary-foreground, #b8c4ce);
+    --fg-3: var(--muted-foreground, #8593a1);
+    --line: var(--border, rgba(255, 255, 255, 0.09));
+    --surface: color-mix(in srgb, var(--fg) 5.5%, transparent);
+    --surface-hover: color-mix(in srgb, var(--fg) 9.5%, transparent);
+    --ok-fg: #34d399;
+    --ok-soft: rgba(52, 211, 153, 0.14);
+    --warn-fg: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.14);
+    --err-fg: #f87171;
+    --err-soft: rgba(248, 113, 113, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-synthesis-weight: none;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 20px 18px 26px;
+  }
+
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .title-group {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .title {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+
+  .ver {
+    font-size: 11.5px;
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .badge[data-tone="warn"] {
+    background: var(--warn-soft);
+    color: var(--warn-fg);
+  }
+
+  .badge[data-tone="ok"] {
+    background: var(--ok-soft);
+    color: var(--ok-fg);
+  }
+
+  .badge[data-tone="neutral"] {
+    background: var(--surface);
+    color: var(--fg-2);
+  }
+
+  .badge svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+  }
+
+  .desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--fg-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-main {
+    appearance: none;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+  }
+
+  .btn-main[data-variant="primary"] {
+    background: var(--primary-bg);
+    color: var(--primary-fg);
+  }
+
+  .btn-main[data-variant="primary"]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary-bg) 88%, var(--fg));
+  }
+
+  .btn-main[data-variant="secondary"] {
+    background: var(--surface);
+    color: var(--fg);
+  }
+
+  .btn-main[data-variant="secondary"]:hover:not(:disabled) {
+    background: var(--surface-hover);
+  }
+
+  .btn-main:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+
+  .btn-main:disabled {
+    opacity: 0.62;
+    cursor: default;
+  }
+
+  .btn-main svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+  }
+
+  .spin {
+    animation: hud-spin 0.9s linear infinite;
+  }
+
+  @keyframes hud-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .feedback {
+    display: none;
+    padding: 8px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .feedback[data-show="1"] {
+    display: block;
+  }
+
+  .feedback[data-tone="info"] {
+    background: var(--surface);
+    color: var(--fg-2);
+  }
+
+  .feedback[data-tone="ok"] {
+    background: var(--ok-soft);
+    color: var(--ok-fg);
+  }
+
+  .feedback[data-tone="err"] {
+    background: var(--err-soft);
+    color: var(--err-fg);
+  }
+
+  .divider {
+    height: 1px;
+    margin: 18px 0 8px;
+    background: var(--line);
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+  }
+
+  .row + .row {
+    border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+  }
+
+  .row-k {
+    font-size: 12.5px;
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+
+  .row-v {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--fg);
+    text-align: right;
+    min-width: 0;
+  }
+
+  .row-v[data-tone="ok"] {
+    color: var(--ok-fg);
+  }
+
+  .row-v[data-tone="warn"] {
+    color: var(--warn-fg);
+  }
+
+  .row-v[data-tone="muted"] {
+    color: var(--fg-3);
+  }
+
+  .link-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--primary-bg);
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .link-btn:hover:not(:disabled) {
+    opacity: 0.78;
+  }
+
+  .link-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .disclosure {
+    margin-top: 6px;
+  }
+
+  .disc-trigger {
+    appearance: none;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 0;
+    font-size: 12px;
+    color: var(--fg-3);
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .disc-trigger:hover {
+    color: var(--fg-2);
+  }
+
+  .disc-trigger svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .disclosure[data-open="1"] .disc-trigger svg {
+    transform: rotate(180deg);
+  }
+
+  .disc-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+  }
+
+  .disclosure[data-open="1"] .disc-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  .disc-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .path-list {
+    margin: 4px 0 0;
+    padding: 10px 11px;
+    border-radius: 7px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .path-group-label {
+    font-size: 11px;
+    color: var(--fg-3);
+  }
+
+  .path-item {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--fg-2);
+    word-break: break-all;
+  }
+
+  .path-item.is-ro {
+    color: var(--warn-fg);
+  }
+
+  .path-empty {
+    font-size: 11.5px;
+    color: var(--fg-3);
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="head">
+      <div class="title-row">
+        <div class="title-group">
+          <div class="title">Antigravity HUD</div>
+          <span class="ver" id="hud-ver">v2.0.0</span>
+        </div>
+        <span class="badge" id="hud-badge" data-tone="neutral">
+          <svg id="hud-badge-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="8" r="5.5"></circle>
+            <path d="M8 5.2v3.1l2 1.2"></path>
+          </svg>
+          <span id="hud-badge-text">检测状态中</span>
+        </span>
+      </div>
+      <p class="desc" id="hud-desc">正在检查 Antigravity 调试端口与快捷方式启动参数…</p>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="btn-main" id="btn-relaunch" data-variant="primary">
+        <svg id="btn-relaunch-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"></path>
+          <path d="M13.5 2.75v2.9h-2.9"></path>
+        </svg>
+        <span id="btn-relaunch-text">重启并启用 HUD</span>
+      </button>
+      <div class="feedback" id="hud-feedback" data-show="0" data-tone="info"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <section class="rows" aria-label="运行状态">
+      <div class="row">
+        <span class="row-k">Sidecar 引擎</span>
+        <span class="row-v" id="row-engine">Rust 原生 · 运行中</span>
+      </div>
+      <div class="row">
+        <span class="row-k">启动参数配置</span>
+        <span class="row-v" id="row-launcher">
+          <span id="row-launcher-text">检测中…</span>
+          <button type="button" class="link-btn" id="btn-recheck">重新检测</button>
+        </span>
+      </div>
+      <div class="row">
+        <span class="row-k">主窗口连接</span>
+        <span class="row-v" id="row-cdp">未连接</span>
+      </div>
+    </section>
+
+    <section class="disclosure" id="disc-paths" data-open="0">
+      <button type="button" class="disc-trigger" id="btn-disc">
+        <span>查看已检测的启动入口</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.2 6.2 8 10l3.8-3.8"></path>
+        </svg>
+      </button>
+      <div class="disc-body">
+        <div class="disc-inner">
+          <div class="path-list" id="path-list">
+            <div class="path-empty">暂无启动入口记录</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>
+(function () {
+  var elVer = document.getElementById('hud-ver');
+  var elBadge = document.getElementById('hud-badge');
+  var elBadgeIcon = document.getElementById('hud-badge-icon');
+  var elBadgeText = document.getElementById('hud-badge-text');
+  var elDesc = document.getElementById('hud-desc');
+  var btnRelaunch = document.getElementById('btn-relaunch');
+  var btnRelaunchIcon = document.getElementById('btn-relaunch-icon');
+  var btnRelaunchText = document.getElementById('btn-relaunch-text');
+  var elFeedback = document.getElementById('hud-feedback');
+  var elLauncherText = document.getElementById('row-launcher-text');
+  var elLauncherRow = document.getElementById('row-launcher');
+  var elCdp = document.getElementById('row-cdp');
+  var btnRecheck = document.getElementById('btn-recheck');
+  var disc = document.getElementById('disc-paths');
+  var btnDisc = document.getElementById('btn-disc');
+  var elPathList = document.getElementById('path-list');
+
+  var ICON_CHECK = '<circle cx="8" cy="8" r="5.5"></circle><path d="m5.5 8.1 1.7 1.7 3.3-3.5"></path>';
+  var ICON_WAIT = '<circle cx="8" cy="8" r="5.5"></circle><path d="M8 5.1v3.2l2 1.2"></path>';
+
+  var relaunching = false;
+  var rechecking = false;
+  var latestStatus = null;
+
+  function setFeedback(text, tone) {
+    if (!text) {
+      elFeedback.setAttribute('data-show', '0');
+      elFeedback.textContent = '';
+      return;
+    }
+    elFeedback.setAttribute('data-tone', tone || 'info');
+    elFeedback.setAttribute('data-show', '1');
+    elFeedback.textContent = text;
+  }
+
+  function renderPaths(launcher) {
+    elPathList.innerHTML = '';
+    var cfg = Array.isArray(launcher.configuredPaths) ? launcher.configuredPaths : [];
+    var ro = Array.isArray(launcher.readOnlyPaths) ? launcher.readOnlyPaths : [];
+    if (cfg.length === 0 && ro.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'path-empty';
+      empty.textContent = launcher.platform === 'darwin'
+        ? 'macOS 应用受代码签名保护，不修改 .app 目录，通过一键重启附带参数。'
+        : '未发现可写入的桌面或开始菜单快捷方式，仍可直接点击上方按钮重启启用。';
+      elPathList.appendChild(empty);
+      return;
+    }
+    if (cfg.length > 0) {
+      var lbl = document.createElement('div');
+      lbl.className = 'path-group-label';
+      lbl.textContent = '已自动配置（' + cfg.length + '）';
+      elPathList.appendChild(lbl);
+      for (var i = 0; i < cfg.length; i++) {
+        var d = document.createElement('div');
+        d.className = 'path-item';
+        d.textContent = cfg[i];
+        elPathList.appendChild(d);
+      }
+    }
+    if (ro.length > 0) {
+      var lblRo = document.createElement('div');
+      lblRo.className = 'path-group-label';
+      lblRo.textContent = '公共只读入口 · 需管理员授权（' + ro.length + '）';
+      elPathList.appendChild(lblRo);
+      for (var j = 0; j < ro.length; j++) {
+        var r = document.createElement('div');
+        r.className = 'path-item is-ro';
+        r.textContent = ro[j];
+        elPathList.appendChild(r);
+      }
+    }
+  }
+
+  function render(st) {
+    if (!st) return;
+    latestStatus = st;
+    var launcher = st.launcher || {};
+    var connected = Boolean(st.cdpConnected);
+    var hasRo = Boolean(launcher.hasReadOnlyShortcuts);
+    var cfgCount = Array.isArray(launcher.configuredPaths) ? launcher.configuredPaths.length : 0;
+
+    elVer.textContent = 'v' + (st.version || '2.0.0');
+
+    if (connected) {
+      elBadge.setAttribute('data-tone', 'ok');
+      elBadgeIcon.innerHTML = ICON_CHECK;
+      elBadgeText.textContent = 'HUD 已启用';
+      if (hasRo) {
+        elDesc.textContent = '主窗口已连接并启用 HUD。检测到公共快捷方式未写入调试参数，可按需点击下方按钮完成授权修补。';
+      } else {
+        elDesc.textContent = '中文界面与实时 Token 统计栏已就绪。后续通过常规快捷方式打开 Antigravity 都会自动加载。';
+      }
+      elCdp.textContent = '已挂载（' + (st.attachedTargets || 1) + ' 个窗口）';
+      elCdp.setAttribute('data-tone', 'ok');
+    } else {
+      elBadge.setAttribute('data-tone', 'warn');
+      elBadgeIcon.innerHTML = ICON_WAIT;
+      elBadgeText.textContent = '等待重启启用';
+      if (launcher.platform === 'darwin') {
+        elDesc.textContent = '受 macOS 应用签名限制，请点击下方按钮以调试模式重启一次 Antigravity 即可启用 HUD。';
+      } else if (hasRo) {
+        elDesc.textContent = '个人启动入口已配置完成，公共快捷方式需要管理员授权。点击下方按钮完成授权修补并重启即可生效。';
+      } else if (launcher.configured) {
+        elDesc.textContent = '已自动为启动快捷方式补齐调试参数。点击下方按钮重启一次 Antigravity，中文界面与实时统计栏即可生效。';
+      } else {
+        elDesc.textContent = 'Antigravity 2.33.0+ 默认不开启本地调试端口。点击下方按钮将自动补齐启动参数并重启以启用 HUD。';
+      }
+      elCdp.textContent = '未连接';
+      elCdp.setAttribute('data-tone', 'warn');
+    }
+
+    if (!launcher.checked) {
+      elLauncherText.textContent = '检测中…';
+      elLauncherRow.setAttribute('data-tone', 'muted');
+    } else if (launcher.platform === 'darwin') {
+      elLauncherText.textContent = '按需带参重启';
+      elLauncherRow.setAttribute('data-tone', 'muted');
+    } else if (hasRo) {
+      elLauncherText.textContent = '含公共只读项';
+      elLauncherRow.setAttribute('data-tone', 'warn');
+    } else if (launcher.configured) {
+      elLauncherText.textContent = '已就绪（' + cfgCount + ' 处）';
+      elLauncherRow.setAttribute('data-tone', 'ok');
+    } else {
+      elLauncherText.textContent = '未找到快捷方式';
+      elLauncherRow.setAttribute('data-tone', 'muted');
+    }
+
+    if (!relaunching) {
+      btnRelaunch.disabled = false;
+      btnRelaunchIcon.classList.remove('spin');
+      if (connected) {
+        btnRelaunch.setAttribute('data-variant', hasRo ? 'primary' : 'secondary');
+        btnRelaunchText.textContent = hasRo ? '授权修补并重启' : '重启并刷新 HUD';
+      } else {
+        btnRelaunch.setAttribute('data-variant', 'primary');
+        btnRelaunchText.textContent = hasRo ? '授权修补并重启' : '重启并启用 HUD';
+      }
+    }
+
+    renderPaths(launcher);
+  }
+
+  async function refreshStatus() {
+    try {
+      var res = await window.__agSidecarFetch('/api/status', { method: 'GET' });
+      if (!res.ok) return;
+      var data = await res.json();
+      render(data);
+    } catch (e) {}
+  }
+
+  btnRelaunch.addEventListener('click', async function () {
+    if (relaunching) return;
+    relaunching = true;
+    btnRelaunch.disabled = true;
+    btnRelaunchIcon.classList.add('spin');
+    btnRelaunchText.textContent = '正在重启 Antigravity…';
+    setFeedback('正在保存启动参数并退出后台进程，稍后会自动重新打开 Antigravity。', 'info');
+    try {
+      var res = await window.__agSidecarFetch('/api/relaunch', { method: 'POST', body: '{}' });
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || '自动重启未成功');
+      }
+      setFeedback('已发起重启指令，窗口即将自动关闭并重新打开。', 'ok');
+    } catch (err) {
+      relaunching = false;
+      btnRelaunch.disabled = false;
+      btnRelaunchIcon.classList.remove('spin');
+      setFeedback('自动重启失败：' + (err && err.message ? err.message : '请从系统托盘完全退出 Antigravity 后重新打开。'), 'err');
+      if (latestStatus) render(latestStatus);
+    }
+  });
+
+  btnRecheck.addEventListener('click', async function () {
+    if (rechecking) return;
+    rechecking = true;
+    btnRecheck.disabled = true;
+    btnRecheck.textContent = '检测中…';
+    try {
+      var res = await window.__agSidecarFetch('/api/provision', { method: 'POST', body: '{}' });
+      var data = await res.json().catch(function () { return {}; });
+      if (data && data.launcher) {
+        var updatedCount = Array.isArray(data.launcher.updatedPaths) ? data.launcher.updatedPaths.length : 0;
+        if (updatedCount > 0) {
+          setFeedback('已自动补齐 ' + updatedCount + ' 处启动入口的调试参数。', 'ok');
+        } else if (data.launcher.configured) {
+          setFeedback('所有可写启动入口均已包含调试参数。', 'info');
+        }
+      }
+      await refreshStatus();
+    } catch (e) {
+      setFeedback('检测启动入口时出错，请稍后重试。', 'err');
+    } finally {
+      rechecking = false;
+      btnRecheck.disabled = false;
+      btnRecheck.textContent = '重新检测';
+    }
+  });
+
+  btnDisc.addEventListener('click', function () {
+    var open = disc.getAttribute('data-open') === '1';
+    disc.setAttribute('data-open', open ? '0' : '1');
+  });
+
+  refreshStatus();
+  setInterval(function () {
+    if (!document.hidden && !relaunching) {
+      refreshStatus();
+    }
+  }, 2200);
+})();
+</script>
+</body>
+</html>
+"#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_decode_query_component() {
+        assert_eq!(decode_query_component("abc%20123+xyz"), "abc 123 xyz");
+        assert_eq!(decode_query_component("token%3D1"), "token=1");
+    }
+
+    #[test]
+    fn test_loopback_and_token_validation() {
+        let mut headers = HashMap::new();
+        headers.insert("host".to_string(), "127.0.0.1:41234".to_string());
+        headers.insert("origin".to_string(), "plugin://agy-hud--daemon-41234".to_string());
+        headers.insert("x-sidecar-token".to_string(), "secret123".to_string());
+        let req = HttpRequest {
+            method: "POST".to_string(),
+            path: "/api/relaunch".to_string(),
+            query: HashMap::new(),
+            headers,
+        };
+        assert!(is_allowed_loopback_request(&req));
+        assert!(validate_sidecar_token(&req, Some("secret123")));
+        assert!(!validate_sidecar_token(&req, Some("wrong")));
+
+        let mut evil_headers = HashMap::new();
+        evil_headers.insert("host".to_string(), "127.0.0.1:41234".to_string());
+        evil_headers.insert("origin".to_string(), "https://evil.example.com".to_string());
+        let evil_req = HttpRequest {
+            method: "POST".to_string(),
+            path: "/api/relaunch".to_string(),
+            query: HashMap::new(),
+            headers: evil_headers,
+        };
+        assert!(!is_allowed_loopback_request(&evil_req));
+    }
+}
