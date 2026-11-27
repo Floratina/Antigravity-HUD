@@ -529,6 +529,14 @@
   margin-bottom: 10px !important;
 }
 
+#ag-live-metrics-tooltip .ag-tt-grid-2.ag-tt-none {
+  margin-bottom: 0 !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-grid-2 .ag-tt-legend {
+  flex-wrap: wrap !important;
+}
+
 #ag-live-metrics-tooltip .ag-tt-grid-2-col:first-child {
   padding-right: 0 !important;
 }

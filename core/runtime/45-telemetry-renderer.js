@@ -642,31 +642,37 @@
       sessionCallsBadge +
       '</span>' +
       '</div>' +
-      '<div class="ag-tt-bar-blk">' +
+      '<div class="ag-tt-grid-2 ag-tt-none">' +
+      '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
       '<span class="ag-tt-bar-name">累计输入</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
       fmtTokHud(totalPrompt) +
-      '</strong> · 命中 ' +
-      sessionCacheRate +
-      '%</span>' +
+      '</strong></span>' +
       '</div>' +
       '<div class="ag-tt-track">' +
       totalInSegsHtml +
       '</div>' +
       '<div class="ag-tt-legend">' +
-      '<span class="ag-tt-legend-left">' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>新增 ' +
-      fmtTokHud(totalIn) +
-      '</span>' +
-      totalWriteLeg +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>缓存 ' +
-      fmtTokHud(totalCache) +
-      '</span>' +
-      '</span>' +
+      (hasTotalWrite
+        ? '<span class="ag-tt-legend-left">' +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>新增 ' +
+          fmtTokHud(totalIn) +
+          '</span>' +
+          totalWriteLeg +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>缓存 ' +
+          fmtTokHud(totalCache) +
+          '</span>' +
+          '</span>'
+        : '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>新增 ' +
+          fmtTokHud(totalIn) +
+          '</span>' +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>缓存 ' +
+          fmtTokHud(totalCache) +
+          '</span>') +
       '</div>' +
       '</div>' +
-      '<div class="ag-tt-bar-blk ag-tt-none">' +
+      '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
       '<span class="ag-tt-bar-name">累计输出</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
@@ -682,14 +688,13 @@
       '%"></div>' +
       '</div>' +
       '<div class="ag-tt-legend">' +
-      '<span class="ag-tt-legend-left">' +
       '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
       fmtTokHud(totalThink) +
       '</span>' +
       '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文/工具 ' +
       fmtTokHud(totalResp) +
       '</span>' +
-      '</span>' +
+      '</div>' +
       '</div>' +
       '</div>' +
       '</div>' +

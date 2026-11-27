@@ -632,6 +632,10 @@
   margin-bottom: 7px;
 }
 
+#ag-live-metrics-tooltip .ag-tt-grid-2.ag-tt-none {
+  margin-bottom: 0;
+}
+
 #ag-live-metrics-tooltip .ag-tt-grid-2-col:first-child {
   padding-right: 9px;
 }
