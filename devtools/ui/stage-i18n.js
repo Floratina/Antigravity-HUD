@@ -22,13 +22,25 @@
     filterStatus: 'all',       // all | translated | skipped | case-changed | untranslated | server-dynamic | dynamic | visible
     filterLocation: '',
     search: '',
+    retainedKeys: new Set(),
+    selectedKeys: new Set(),
+    anchorKey: '',
     page: 1,
     testerOpen: false,
     testerMode: 'text',
     testerInput: ''
   };
 
-  var searchTimer = 0;
+  var currentSlice = [];
+
+  var CHK_SVG_HTML =
+    '<svg class="chk-icon-tick" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="2.2 6.2 4.8 8.8 9.8 3.2"></polyline></svg>' +
+    '<svg class="chk-icon-dash" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="2.5" y1="6" x2="9.5" y2="6"></line></svg>';
+
+  function clearSelection() {
+    state.selectedKeys.clear();
+    state.anchorKey = '';
+  }
 
   function escHtml(str) {
     return String(str == null ? '' : str)
@@ -140,6 +152,7 @@
     }
 
     return state.entries.filter(function (e) {
+      if (state.retainedKeys.has(e.key)) return true;
       if (state.filterStatus === 'translated' && e.status !== 'translated') return false;
       if (state.filterStatus === 'skipped' && e.status !== 'skipped') return false;
       if (state.filterStatus === 'case-changed' && e.status !== 'case-changed') return false;
@@ -167,7 +180,13 @@
     root.innerHTML =
       '<div class="i18n-toolbar">' +
         '<div class="i18n-toolbar-row">' +
-          '<input type="search" class="i18n-search" id="i18n-search" placeholder="搜索英文原文、中文译文、出现位置或上下文说明…" />' +
+          '<div class="i18n-search-wrap">' +
+            '<input type="text" class="i18n-search" id="i18n-search" autocomplete="off" placeholder="输入关键词，按回车或点右侧图标搜索…" />' +
+            '<button type="button" class="i18n-search-clear" id="btn-i18n-search-clear" title="清空搜索条件" aria-label="清空搜索条件" hidden>×</button>' +
+            '<button type="button" class="i18n-search-btn" id="btn-i18n-search-go" title="执行搜索 (Enter)" aria-label="执行搜索">' +
+              '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.6"></circle><path d="M10.5 10.5L14 14"></path></svg>' +
+            '</button>' +
+          '</div>' +
           '<select class="i18n-select" id="i18n-loc-select"><option value="">全部界面位置</option></select>' +
           '<div class="i18n-toolbar-actions">' +
             '<label class="inline-toggle" title="修改 core/i18n.json 后自动拷贝到本机运行中的插件目录，约 1 秒后生效">' +
@@ -190,6 +209,26 @@
         '</div>' +
       '</div>' +
 
+      '<div class="i18n-bulk-wrap" id="i18n-bulk-wrap">' +
+        '<div class="i18n-bulk-inner">' +
+          '<div class="i18n-bulk-bar">' +
+            '<div class="i18n-bulk-info">' +
+              '<span>本页已选 <strong class="i18n-bulk-count" id="i18n-bulk-count">0</strong> 条</span>' +
+              '<span class="i18n-bulk-hint">Ctrl+A 全选本页 · Ctrl 加选 · Shift 连选 · Esc 取消</span>' +
+            '</div>' +
+            '<div class="i18n-bulk-actions">' +
+              '<button type="button" class="btn-subtle" id="btn-bulk-case" style="display:none;">批量沿用原译文</button>' +
+              '<button type="button" class="btn-subtle" id="btn-bulk-skip">批量设为不翻译</button>' +
+              '<button type="button" class="btn-subtle" id="btn-bulk-unskip" style="display:none;">批量取消跳过</button>' +
+              '<button type="button" class="btn-subtle" id="btn-bulk-loc">批量改位置…</button>' +
+              '<button type="button" class="btn-subtle" id="btn-bulk-copy">复制 JSON</button>' +
+              '<button type="button" class="btn-danger-subtle" id="btn-bulk-delete">批量移除…</button>' +
+              '<button type="button" class="btn-ghost" id="btn-bulk-clear">取消选择</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
       '<div class="i18n-tester" id="i18n-tester-bar">' +
         '<input type="text" class="ctrl-input" style="max-width:340px;" id="i18n-tester-input" placeholder="输入英文原文测试真实翻译引擎结果…" />' +
         '<div class="seg">' +
@@ -200,8 +239,13 @@
       '</div>' +
 
       '<div class="i18n-table-wrap" id="i18n-table-wrap">' +
-        '<table class="i18n-table">' +
+        '<table class="i18n-table" id="i18n-table">' +
           '<thead><tr>' +
+            '<th class="col-chk th-chk">' +
+              '<button type="button" role="checkbox" class="i18n-chk" id="chk-i18n-all" aria-checked="false" aria-label="全选当前页" title="全选 / 取消全选当前页 (Ctrl+A)">' +
+                CHK_SVG_HTML +
+              '</button>' +
+            '</th>' +
             '<th class="col-orig">英文原文</th>' +
             '<th class="col-ctx">出现位置与上下文（中文描述）</th>' +
             '<th class="col-zh">当前译文（直接写入 core/i18n.json）</th>' +
@@ -252,20 +296,52 @@
         '</div>' +
       '</div>';
 
-    // Bind persistent controls once
+    // Bind persistent controls once (search triggers ONLY on Enter or clicking search button)
     var searchEl = document.getElementById('i18n-search');
+    var searchGoBtn = document.getElementById('btn-i18n-search-go');
+    var searchClearBtn = document.getElementById('btn-i18n-search-clear');
+
+    function syncSearchControlsState() {
+      var rawVal = searchEl.value;
+      var dirty = rawVal.trim() !== state.search.trim();
+      if (dirty) searchGoBtn.setAttribute('data-pending', '1');
+      else searchGoBtn.removeAttribute('data-pending');
+      searchClearBtn.hidden = !rawVal && !state.search;
+    }
+
+    function commitSearch() {
+      state.search = searchEl.value;
+      state.retainedKeys.clear();
+      clearSelection();
+      state.page = 1;
+      syncSearchControlsState();
+      renderTableOnly();
+      document.getElementById('i18n-table-wrap').scrollTop = 0;
+    }
+
     searchEl.addEventListener('input', function () {
-      if (searchTimer) clearTimeout(searchTimer);
-      searchTimer = setTimeout(function () {
-        state.search = searchEl.value;
-        state.page = 1;
-        renderTableOnly();
-      }, 120);
+      syncSearchControlsState();
+    });
+    searchEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        commitSearch();
+      }
+    });
+    searchGoBtn.addEventListener('click', function () {
+      commitSearch();
+    });
+    searchClearBtn.addEventListener('click', function () {
+      searchEl.value = '';
+      commitSearch();
+      searchEl.focus();
     });
 
     var locSel = document.getElementById('i18n-loc-select');
     locSel.addEventListener('change', function () {
       state.filterLocation = locSel.value;
+      state.retainedKeys.clear();
+      clearSelection();
       state.page = 1;
       renderTableOnly();
     });
@@ -424,18 +500,136 @@
 
     document.getElementById('btn-i18n-prev').addEventListener('click', function () {
       if (state.page > 1) {
+        clearSelection();
         state.page--;
         renderTableOnly();
         document.getElementById('i18n-table-wrap').scrollTop = 0;
       }
     });
     document.getElementById('btn-i18n-next').addEventListener('click', function () {
+      clearSelection();
       state.page++;
       renderTableOnly();
       document.getElementById('i18n-table-wrap').scrollTop = 0;
     });
 
-    // Modal wiring (reused for Add Entry & Edit Context)
+    // Header "Select All on Current Page" checkbox & Bulk Action Bar wiring
+    function getSelectedSliceItems() {
+      return currentSlice.filter(function (it) {
+        return it && state.selectedKeys.has(it.key);
+      });
+    }
+
+    document.getElementById('chk-i18n-all').addEventListener('click', function () {
+      if (state.filterStatus === 'dynamic' || !currentSlice.length) return;
+      var allChecked = currentSlice.every(function (it) { return state.selectedKeys.has(it.key); });
+      if (allChecked) {
+        clearSelection();
+      } else {
+        currentSlice.forEach(function (it) { state.selectedKeys.add(it.key); });
+        state.anchorKey = currentSlice[0].key;
+      }
+      syncSelectionDom();
+    });
+
+    document.getElementById('btn-bulk-clear').addEventListener('click', function () {
+      clearSelection();
+      syncSelectionDom();
+    });
+
+    document.getElementById('btn-bulk-skip').addEventListener('click', async function () {
+      var sel = getSelectedSliceItems();
+      if (!sel.length) return;
+      sel.forEach(function (it) { state.retainedKeys.add(it.key); });
+      var ops = sel.map(function (it) { return { action: 'skip', key: it.key }; });
+      clearSelection();
+      await saveOps(ops, '已将 ' + ops.length + ' 条词条批量标记为不翻译');
+    });
+
+    document.getElementById('btn-bulk-unskip').addEventListener('click', async function () {
+      var sel = getSelectedSliceItems().filter(function (it) { return it.skipped; });
+      if (!sel.length) return;
+      sel.forEach(function (it) { state.retainedKeys.add(it.key); });
+      var ops = sel.map(function (it) { return { action: 'unskip', key: it.key }; });
+      clearSelection();
+      await saveOps(ops, '已批量取消 ' + ops.length + ' 条词条的跳过状态');
+    });
+
+    document.getElementById('btn-bulk-case').addEventListener('click', async function () {
+      var sel = getSelectedSliceItems().filter(function (it) { return it.status === 'case-changed' && it.caseMatchVal; });
+      if (!sel.length) return;
+      sel.forEach(function (it) { state.retainedKeys.add(it.key); });
+      var ops = sel.map(function (it) {
+        return { action: 'add', key: it.key, value: it.caseMatchVal, location: it.location, context: it.context };
+      });
+      clearSelection();
+      await saveOps(ops, '已批量沿用 ' + ops.length + ' 条原译文');
+    });
+
+    document.getElementById('btn-bulk-loc').addEventListener('click', function () {
+      var sel = getSelectedSliceItems();
+      if (!sel.length) return;
+      openModal('bulk-loc', sel[0]);
+    });
+
+    document.getElementById('btn-bulk-copy').addEventListener('click', function () {
+      var sel = getSelectedSliceItems();
+      if (!sel.length) return;
+      var out = {};
+      sel.forEach(function (it) {
+        out[it.key] = it.skipped ? null : (it.value || '');
+      });
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(JSON.stringify(out, null, 2));
+      }
+      if (window.StudioApp) window.StudioApp.showToast('已复制 ' + sel.length + ' 条词条的 JSON', 'ok', 2000);
+    });
+
+    document.getElementById('btn-bulk-delete').addEventListener('click', async function () {
+      var sel = getSelectedSliceItems();
+      if (!sel.length) return;
+      var staticCnt = sel.filter(function (it) { return it.kind === 'static'; }).length;
+      var msg = staticCnt > 0
+        ? '确定要彻底移除选中的 ' + sel.length + ' 条词条吗？（其中 ' + staticCnt + ' 条将从 core/i18n.json 中删除）'
+        : '确定要忽略并移除选中的 ' + sel.length + ' 条新采集词条吗？';
+      if (!window.confirm(msg)) return;
+      var ops = sel.map(function (it) {
+        state.retainedKeys.delete(it.key);
+        return { action: it.kind === 'discovered' ? 'delete-discovered' : 'delete', key: it.key };
+      });
+      clearSelection();
+      await saveOps(ops, '已批量移除 ' + ops.length + ' 条词条');
+    });
+
+    // Global keyboard shortcuts when Localization tab is active: Ctrl/Cmd+A (current page) & Esc (clear selection)
+    document.addEventListener('keydown', function (e) {
+      var panel = document.getElementById('panel-i18n');
+      if (!panel || !panel.classList.contains('is-active')) return;
+      if (state.filterStatus === 'dynamic') return;
+      var modal = document.getElementById('i18n-modal');
+      if (modal && modal.classList.contains('is-open')) return;
+
+      var active = document.activeElement;
+      var inField = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable);
+
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'a' || e.key === 'A')) {
+        if (inField) return;
+        if (!currentSlice.length) return;
+        e.preventDefault();
+        currentSlice.forEach(function (it) { state.selectedKeys.add(it.key); });
+        state.anchorKey = currentSlice[0].key;
+        syncSelectionDom();
+        if (window.StudioApp) {
+          window.StudioApp.showToast('已全选本页 ' + currentSlice.length + ' 条词条', 'info', 1600);
+        }
+      } else if (e.key === 'Escape' && !inField && state.selectedKeys.size > 0) {
+        e.preventDefault();
+        clearSelection();
+        syncSelectionDom();
+      }
+    });
+
+    // Modal wiring (reused for Add Entry, Edit Context, and Bulk Location)
     var modalMode = 'add';
     var modalTargetKey = '';
     var modalEl = document.getElementById('i18n-modal');
@@ -444,15 +638,22 @@
     function openModal(mode, item) {
       modalMode = mode;
       modalTargetKey = item ? item.key : '';
-      document.getElementById('i18n-modal-title').textContent = mode === 'meta' ? '编辑位置与中文上下文说明' : '新增本地化词条';
+      document.getElementById('i18n-modal-title').textContent =
+        mode === 'bulk-loc'
+          ? '批量修改所属位置（已选 ' + state.selectedKeys.size + ' 条）'
+          : mode === 'meta'
+          ? '编辑位置与中文上下文说明'
+          : '新增本地化词条';
       var origEl = document.getElementById('m-orig');
-      origEl.value = item ? item.key : '';
-      origEl.disabled = mode === 'meta';
+      origEl.value = mode === 'bulk-loc' ? '（当前页已勾选的 ' + state.selectedKeys.size + ' 条词条）' : (item ? item.key : '');
+      origEl.disabled = mode === 'meta' || mode === 'bulk-loc';
       document.getElementById('m-loc').value = item ? item.location || '' : '';
-      document.getElementById('m-ctx').value = item ? item.context || '' : '';
+      document.getElementById('m-ctx').value = mode === 'bulk-loc' ? '' : (item ? item.context || '' : '');
+      document.getElementById('m-ctx').placeholder =
+        mode === 'bulk-loc' ? '（选填）留空则保持各词条原有上下文说明不变' : '说明这条英文出现在什么位置、是什么控件或语境';
       document.getElementById('m-zh').value = item && item.value ? item.value : '';
-      document.getElementById('m-zh-wrap').style.display = mode === 'meta' ? 'none' : 'flex';
-      document.getElementById('m-skip-wrap').style.display = mode === 'meta' ? 'none' : 'flex';
+      document.getElementById('m-zh-wrap').style.display = mode === 'meta' || mode === 'bulk-loc' ? 'none' : 'flex';
+      document.getElementById('m-skip-wrap').style.display = mode === 'meta' || mode === 'bulk-loc' ? 'none' : 'flex';
       mSkip.setAttribute('aria-checked', 'false');
       document.getElementById('m-zh').disabled = false;
       modalEl.classList.add('is-open');
@@ -481,7 +682,31 @@
       var zh = document.getElementById('m-zh').value.trim();
       var wantSkip = mSkip.getAttribute('aria-checked') === 'true';
 
+      if (modalMode === 'bulk-loc') {
+        if (!loc && !ctx) {
+          if (window.StudioApp) window.StudioApp.showToast('请填写要统一修改的位置分组或上下文说明', 'warn', 2400);
+          return;
+        }
+        var selItems = currentSlice.filter(function (it) { return it && state.selectedKeys.has(it.key); });
+        if (!selItems.length) {
+          modalEl.classList.remove('is-open');
+          return;
+        }
+        var bulkOps = selItems.map(function (it) {
+          state.retainedKeys.add(it.key);
+          var o = { action: 'meta', key: it.key };
+          if (loc) o.location = loc;
+          if (ctx) o.context = ctx;
+          return o;
+        });
+        clearSelection();
+        var okBulk = await saveOps(bulkOps, '已批量更新 ' + bulkOps.length + ' 条词条的位置分组');
+        if (okBulk) modalEl.classList.remove('is-open');
+        return;
+      }
+
       if (modalMode === 'meta') {
+        state.retainedKeys.add(modalTargetKey);
         var ok1 = await saveOps([{ action: 'meta', key: modalTargetKey, location: loc, context: ctx }], '已更新上下文说明');
         if (ok1) modalEl.classList.remove('is-open');
         return;
@@ -527,6 +752,8 @@
     seg.querySelectorAll('[data-i18n-status]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.filterStatus = btn.getAttribute('data-i18n-status');
+        state.retainedKeys.clear();
+        clearSelection();
         state.page = 1;
         render();
       });
@@ -566,9 +793,108 @@
     renderTableOnly();
   }
 
+  function syncSelectionDom() {
+    var table = document.getElementById('i18n-table');
+    var tbody = document.getElementById('i18n-tbody');
+    var hdrChk = document.getElementById('chk-i18n-all');
+    var bulkWrap = document.getElementById('i18n-bulk-wrap');
+    if (!tbody || !hdrChk || !bulkWrap) return;
+
+    if (state.filterStatus === 'dynamic' || currentSlice.length === 0) {
+      hdrChk.setAttribute('aria-checked', 'false');
+      hdrChk.disabled = true;
+      bulkWrap.classList.remove('is-open');
+      return;
+    }
+
+    // Prune any selected key not in current page slice so selection strictly stays within current page
+    var pageKeySet = new Set(currentSlice.map(function (it) { return it.key; }));
+    Array.from(state.selectedKeys).forEach(function (k) {
+      if (!pageKeySet.has(k)) state.selectedKeys.delete(k);
+    });
+
+    var selCount = 0;
+    var hasSkipped = false;
+    var hasCaseChanged = false;
+    currentSlice.forEach(function (it, idx) {
+      var checked = state.selectedKeys.has(it.key);
+      if (checked) {
+        selCount++;
+        if (it.skipped) hasSkipped = true;
+        if (it.status === 'case-changed' && it.caseMatchVal) hasCaseChanged = true;
+      }
+      var tr = tbody.querySelector('tr[data-row-idx="' + idx + '"]');
+      if (tr) tr.classList.toggle('is-selected', checked);
+      var chk = tbody.querySelector('[data-chk-idx="' + idx + '"]');
+      if (chk) chk.setAttribute('aria-checked', checked ? 'true' : 'false');
+    });
+
+    hdrChk.disabled = false;
+    hdrChk.setAttribute(
+      'aria-checked',
+      selCount === 0 ? 'false' : selCount === currentSlice.length ? 'true' : 'mixed'
+    );
+
+    var cntEl = document.getElementById('i18n-bulk-count');
+    if (cntEl) cntEl.textContent = String(selCount);
+    var btnUnskip = document.getElementById('btn-bulk-unskip');
+    if (btnUnskip) btnUnskip.style.display = hasSkipped ? 'inline-flex' : 'none';
+    var btnCase = document.getElementById('btn-bulk-case');
+    if (btnCase) btnCase.style.display = hasCaseChanged ? 'inline-flex' : 'none';
+
+    bulkWrap.classList.toggle('is-open', selCount > 0);
+    if (table) table.classList.remove('is-shift-selecting');
+  }
+
+  function handleRowSelectionClick(idx, ev) {
+    var item = currentSlice[idx];
+    if (!item) return;
+
+    if (ev.shiftKey) {
+      var anchorIdx = -1;
+      if (state.anchorKey) {
+        for (var i = 0; i < currentSlice.length; i++) {
+          if (currentSlice[i].key === state.anchorKey) {
+            anchorIdx = i;
+            break;
+          }
+        }
+      }
+      var targetState;
+      if (anchorIdx < 0) {
+        anchorIdx = 0;
+        targetState = true;
+        state.anchorKey = currentSlice[0].key;
+      } else if (anchorIdx === idx) {
+        targetState = !state.selectedKeys.has(item.key);
+      } else {
+        targetState = state.selectedKeys.has(state.anchorKey);
+      }
+      var lo = Math.min(anchorIdx, idx);
+      var hi = Math.max(anchorIdx, idx);
+      for (var j = lo; j <= hi; j++) {
+        if (targetState) state.selectedKeys.add(currentSlice[j].key);
+        else state.selectedKeys.delete(currentSlice[j].key);
+      }
+    } else {
+      if (state.selectedKeys.has(item.key)) {
+        state.selectedKeys.delete(item.key);
+      } else {
+        state.selectedKeys.add(item.key);
+      }
+      state.anchorKey = item.key;
+    }
+    syncSelectionDom();
+  }
+
   function renderTableOnly() {
     var tbody = document.getElementById('i18n-tbody');
+    var table = document.getElementById('i18n-table');
     if (!tbody) return;
+    if (table) {
+      if (state.filterStatus === 'dynamic') table.setAttribute('data-readonly-dynamic', '1');
+      else table.removeAttribute('data-readonly-dynamic');
+    }
 
     var items = getFilteredItems();
     var total = items.length;
@@ -576,6 +902,7 @@
     if (state.page > totalPages) state.page = totalPages;
     var start = (state.page - 1) * PAGE_SIZE;
     var slice = items.slice(start, start + PAGE_SIZE);
+    currentSlice = state.filterStatus === 'dynamic' ? [] : slice;
 
     document.getElementById('i18n-page-label').textContent = state.page + ' / ' + totalPages;
     document.getElementById('btn-i18n-prev').disabled = state.page <= 1;
@@ -584,8 +911,9 @@
       '当前筛选共 ' + total + ' 条（显示第 ' + (total === 0 ? 0 : start + 1) + '–' + (start + slice.length) + ' 条）';
 
     if (slice.length === 0) {
+      var colSpan = state.filterStatus === 'dynamic' ? 4 : 5;
       tbody.innerHTML =
-        '<tr><td colspan="4" style="padding:36px 18px;text-align:center;color:var(--fg-3);">' +
+        '<tr><td colspan="' + colSpan + '" style="padding:36px 18px;text-align:center;color:var(--fg-3);">' +
           (state.filterStatus === 'untranslated'
             ? '暂无未收录的新英文文案，可点击上方「同步窗口漏翻池」从汉化引擎实时采集。'
             : state.filterStatus === 'server-dynamic'
@@ -594,6 +922,7 @@
             ? '尚未同步可见状态，请点击上方「同步窗口漏翻池」查看当前屏幕中的词条。'
             : '没有符合当前筛选条件的词条。') +
         '</td></tr>';
+      syncSelectionDom();
       return;
     }
 
@@ -623,12 +952,14 @@
           updateTesterOutput();
         });
       });
+      syncSelectionDom();
       return;
     }
 
     // Standard editable static & discovered entries
     tbody.innerHTML = slice.map(function (item, idx) {
       var rows = item.key.length > 52 || String(item.value || '').length > 42 ? 2 : 1;
+      var checked = state.selectedKeys.has(item.key);
       var tags = [];
       if (item.status === 'case-changed') tags.push('<span class="tag" data-tone="err">大小写变更</span>');
       if (item.status === 'untranslated') tags.push('<span class="tag" data-tone="warn">未翻译 · 新发现</span>');
@@ -643,8 +974,14 @@
         ? '建议沿用原译文：' + item.caseMatchVal
         : '输入中文译文，失焦或按 Ctrl+Enter 自动写入 core/i18n.json';
 
+      var rowCls = (item.skipped ? 'is-skipped' : '') + (checked ? (item.skipped ? ' is-selected' : 'is-selected') : '');
       return (
-        '<tr class="' + (item.skipped ? 'is-skipped' : '') + '" data-row-idx="' + idx + '">' +
+        '<tr class="' + rowCls + '" data-row-idx="' + idx + '">' +
+          '<td class="td-chk" data-td-chk="' + idx + '">' +
+            '<button type="button" role="checkbox" class="i18n-chk" data-chk-idx="' + idx + '" aria-checked="' + (checked ? 'true' : 'false') + '" aria-label="选择此词条">' +
+              CHK_SVG_HTML +
+            '</button>' +
+          '</td>' +
           '<td>' +
             '<div class="orig-text">' + escHtml(item.key) + '</div>' +
             '<div class="orig-meta-row">' +
@@ -692,6 +1029,34 @@
       );
     }).join('');
 
+    // Wire row checkbox & Ctrl/Shift row-click selection
+    tbody.querySelectorAll('tr[data-row-idx]').forEach(function (tr) {
+      var idx = Number(tr.getAttribute('data-row-idx'));
+      var tdChk = tr.querySelector('[data-td-chk]');
+      if (tdChk) {
+        tdChk.addEventListener('mousedown', function (e) {
+          if (e.shiftKey) e.preventDefault();
+        });
+        tdChk.addEventListener('click', function (e) {
+          e.stopPropagation();
+          handleRowSelectionClick(idx, e);
+        });
+      }
+      tr.addEventListener('mousedown', function (e) {
+        if (!e.shiftKey) return;
+        if (e.target.closest('textarea, input, button, label, select, a')) return;
+        if (table) table.classList.add('is-shift-selecting');
+        e.preventDefault();
+      });
+      tr.addEventListener('click', function (e) {
+        if (!(e.ctrlKey || e.metaKey || e.shiftKey)) return;
+        if (e.target.closest('textarea, input, button, label, select, a, [data-td-chk]')) return;
+        handleRowSelectionClick(idx, e);
+      });
+    });
+
+    syncSelectionDom();
+
     // Wire row interactions cleanly
     tbody.querySelectorAll('[data-copy-idx]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -722,6 +1087,7 @@
           if (saveBtn) saveBtn.style.display = 'none';
           return;
         }
+        state.retainedKeys.add(it.key);
         await saveOps([{ action: it.kind === 'discovered' ? 'add' : 'update', key: it.key, value: nextVal }], '已保存到 core/i18n.json');
       };
 
@@ -750,6 +1116,7 @@
       btn.addEventListener('click', async function () {
         var it = slice[Number(btn.getAttribute('data-skip-idx'))];
         if (!it) return;
+        state.retainedKeys.add(it.key);
         if (it.skipped) {
           await saveOps([{ action: 'unskip', key: it.key }], '已取消跳过并恢复译文');
         } else {
@@ -762,6 +1129,7 @@
       btn.addEventListener('click', async function () {
         var it = slice[Number(btn.getAttribute('data-use-case'))];
         if (!it || !it.caseMatchVal) return;
+        state.retainedKeys.add(it.key);
         await saveOps(
           [{ action: 'add', key: it.key, value: it.caseMatchVal, location: it.location, context: it.context }],
           '已沿用原译文并写入 core/i18n.json'
@@ -773,6 +1141,7 @@
       btn.addEventListener('click', async function () {
         var it = slice[Number(btn.getAttribute('data-drop-idx'))];
         if (!it) return;
+        state.retainedKeys.delete(it.key);
         await saveOps([{ action: 'delete-discovered', key: it.key }], '已忽略该采集条目');
       });
     });

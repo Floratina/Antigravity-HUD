@@ -2906,5 +2906,8 @@
   "Press Enter to send, Shift+Enter for a new line.": "按 Enter 发送，按 Shift+Enter 换行。",
   "Press Ctrl+Enter to send, Enter for a new line.": "按 Ctrl+Enter 发送，按 Enter 换行。",
   "Antigravity": null,
-  "Enter": null
+  "Enter": null,
+  "Enter Sends immediately": "Enter 立即发送消息。",
+  "Alt+Enter Queues after the turn": "Alt+Enter 将消息发送至等待队列。",
+  "Alt+Enter On empty prompt, sends next in queue": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。"
 }

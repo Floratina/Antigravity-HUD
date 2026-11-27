@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T13:24:32.775Z",
+  "generatedAt": "2026-11-27T14:04:08.924Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -9,7 +9,7 @@
       "lastTranslation": "新建对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Conversation History": {
@@ -29,7 +29,7 @@
       "lastTranslation": "已固定对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Automations": {
@@ -39,7 +39,7 @@
       "lastTranslation": "自动化",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Customizations": {
@@ -49,7 +49,7 @@
       "lastTranslation": "自定义",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Projects": {
@@ -119,7 +119,7 @@
       "lastTranslation": "对话日志",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Overview": {
@@ -229,7 +229,7 @@
       "lastTranslation": "复制",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Retry": {
@@ -319,7 +319,7 @@
       "lastTranslation": "全部显示",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Open": {
@@ -339,7 +339,7 @@
       "lastTranslation": "关闭",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Edit": {
@@ -389,7 +389,7 @@
       "lastTranslation": "发送反馈",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Font": {
@@ -429,7 +429,7 @@
       "lastTranslation": "常规",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Application": {
@@ -439,7 +439,7 @@
       "lastTranslation": "应用",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Appearance": {
@@ -449,7 +449,7 @@
       "lastTranslation": "外观",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Models": {
@@ -459,7 +459,7 @@
       "lastTranslation": "模型",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Conversations": {
@@ -469,7 +469,7 @@
       "lastTranslation": "对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Shortcuts": {
@@ -479,7 +479,7 @@
       "lastTranslation": "快捷键",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Keyboard shortcuts": {
@@ -489,7 +489,7 @@
       "lastTranslation": "键盘快捷键",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Account": {
@@ -539,7 +539,7 @@
       "lastTranslation": "权限",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "This Computer": {
@@ -559,7 +559,7 @@
       "lastTranslation": "远程",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Configure what the agent can do in local and remote conversations.": {
@@ -569,7 +569,7 @@
       "lastTranslation": "智能体在本地与远程对话中的操作权限。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Configure what the agent can do in local and remote conversations": {
@@ -589,7 +589,7 @@
       "lastTranslation": "远程对话中的智能体操作权限。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Controls permissions for remote conversations": {
@@ -679,7 +679,7 @@
       "lastTranslation": "浏览器",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Browser Javascript Execution Policy": {
@@ -939,7 +939,7 @@
       "lastTranslation": "立即发送",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Queue": {
@@ -949,7 +949,7 @@
       "lastTranslation": "加入队列",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Default": {
@@ -1409,7 +1409,7 @@
       "lastTranslation": "切换侧边栏",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Toggle Auxiliary Pane": {
@@ -1559,7 +1559,7 @@
       "lastTranslation": "切换概览面板",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Configure agent execution, queued message delivery, and permissions.": {
@@ -1569,7 +1569,7 @@
       "lastTranslation": "智能体执行方式、排队消息发送时机与权限策略。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Configure when follow-up messages are sent.": {
@@ -1579,7 +1579,7 @@
       "lastTranslation": "智能体工作期间后续消息的发送时机。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Configure global allowed and denied resource permissions.": {
@@ -1609,7 +1609,7 @@
       "lastTranslation": "了解详情",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Controls the actions the agent can take.": {
@@ -1619,7 +1619,7 @@
       "lastTranslation": "智能体在本机可执行的操作范围。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Modify permissions for file, terminal, and MCP tools.": {
@@ -1869,7 +1869,7 @@
       "lastTranslation": "更改",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Browser Subagent": {
@@ -1989,7 +1989,7 @@
       "lastTranslation": "语音模式",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Voice": {
@@ -1999,7 +1999,7 @@
       "lastTranslation": "音色",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "The voice used in Voice mode. Powered by Gemini Live.": {
@@ -2009,7 +2009,7 @@
       "lastTranslation": "语音模式使用的音色，由 Gemini Live 提供支持。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Microphone": {
@@ -2019,7 +2019,7 @@
       "lastTranslation": "麦克风",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Input device for voice mode and dictation.": {
@@ -2029,7 +2029,7 @@
       "lastTranslation": "用于语音模式与听写的音频输入设备。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "System default": {
@@ -2039,7 +2039,7 @@
       "lastTranslation": "系统默认",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "How loud Antigravity's voice is.": {
@@ -2049,7 +2049,7 @@
       "lastTranslation": "Antigravity 语音播报的音量大小。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Manage Antigravity Insiders app settings.": {
@@ -2339,7 +2339,7 @@
       "lastTranslation": "未归入项目",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Rules": {
@@ -3089,7 +3089,7 @@
       "lastTranslation": "问问 Gemini，@ 引用内容，/ 调用指令",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件"
     },
     "Running commands": {
@@ -3119,7 +3119,7 @@
       "lastTranslation": "添加上下文",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Files": {
@@ -3209,7 +3209,7 @@
       "lastTranslation": "语音输入",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Send message": {
@@ -3219,7 +3219,7 @@
       "lastTranslation": "发送消息",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Manage your notification preferences.": {
@@ -3289,7 +3289,7 @@
       "lastTranslation": "音量",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Set the volume of agent sounds.": {
@@ -3559,7 +3559,7 @@
       "lastTranslation": "工作区",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素"
     },
     "Local": {
@@ -3759,7 +3759,7 @@
       "lastTranslation": "高级",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Chrome Binary Path": {
@@ -4249,7 +4249,7 @@
       "lastTranslation": "切换侧边面板",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Toggle Maximize Side Panel": {
@@ -4509,7 +4509,7 @@
       "lastTranslation": "界面布局",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Knowledge Work": {
@@ -4519,7 +4519,7 @@
       "lastTranslation": "知识办公",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Simplified interface for research, writing, and everyday tasks.": {
@@ -4529,7 +4529,7 @@
       "lastTranslation": "面向资料研究、文档写作与日常事务的精简界面。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Simplified interface for research, writing, and everyday tasks": {
@@ -4549,7 +4549,7 @@
       "lastTranslation": "软件工程",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Full interface for coding, developer tools, and managing agents.": {
@@ -4559,7 +4559,7 @@
       "lastTranslation": "包含代码研发、开发者工具与智能体管理的完整界面。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Full interface for coding, developer tools, and managing agents": {
@@ -4789,7 +4789,7 @@
       "lastTranslation": "未设置",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Voice volume": {
@@ -4799,7 +4799,7 @@
       "lastTranslation": "语音音量",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Save audio recordings": {
@@ -6909,7 +6909,7 @@
       "lastTranslation": "显示选项",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Pinned Actions": {
@@ -6919,7 +6919,7 @@
       "lastTranslation": "固定操作项",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Subtitles": {
@@ -7629,7 +7629,7 @@
       "lastTranslation": "搜索对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Search customizations...": {
@@ -7999,7 +7999,7 @@
       "lastTranslation": "后退",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素（属性 aria-label）"
     },
     "Go Forward": {
@@ -8009,7 +8009,7 @@
       "lastTranslation": "前进",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素（属性 aria-label）"
     },
     "Go Back in Pane": {
@@ -8129,7 +8129,7 @@
       "lastTranslation": "新建项目",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Project options": {
@@ -8139,7 +8139,7 @@
       "lastTranslation": "项目选项",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "New Conversation in Project": {
@@ -8149,7 +8149,7 @@
       "lastTranslation": "在项目中新建对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Untitled Conversation": {
@@ -8169,7 +8169,7 @@
       "lastTranslation": "回答有帮助",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Bad response": {
@@ -8179,7 +8179,7 @@
       "lastTranslation": "回答欠佳",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Undo to this point": {
@@ -8189,7 +8189,7 @@
       "lastTranslation": "回退至此处",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Scroll to Bottom": {
@@ -8209,7 +8209,7 @@
       "lastTranslation": "开启语音模式",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Table options": {
@@ -8329,7 +8329,7 @@
       "lastTranslation": "视图",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素"
     },
     "Window": {
@@ -8339,7 +8339,7 @@
       "lastTranslation": "窗口",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素"
     },
     "Check for Updates...": {
@@ -8559,7 +8559,7 @@
       "lastTranslation": "用户发言",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Agent said": {
@@ -8729,7 +8729,7 @@
       "lastTranslation": "中止当前处理并立即发送新消息。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Interrupt the agent and send immediately": {
@@ -8749,7 +8749,7 @@
       "lastTranslation": "排入队列并在当前轮次完成后发送。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Queue until after the current turn": {
@@ -8789,7 +8789,7 @@
       "lastTranslation": "侧边栏",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "More actions": {
@@ -8799,7 +8799,7 @@
       "lastTranslation": "更多操作",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Conversation turns": {
@@ -8809,7 +8809,7 @@
       "lastTranslation": "对话轮次",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Cannot revert this message": {
@@ -8869,7 +8869,7 @@
       "lastTranslation": "停止生成 (Ctrl+D)",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Typeahead menu": {
@@ -8879,7 +8879,7 @@
       "lastTranslation": "自动补全菜单",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "下拉菜单或弹出气泡中的选项文案（属性 aria-label）"
     },
     "Telemetry is off for all conversations.": {
@@ -10959,7 +10959,7 @@
       "lastTranslation": "已无更早消息",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Search tasks...": {
@@ -18349,7 +18349,7 @@
       "lastTranslation": "回复操作",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Open in settings": {
@@ -19409,7 +19409,7 @@
       "lastTranslation": "输入框",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Queued messages": {
@@ -19419,7 +19419,7 @@
       "lastTranslation": "排队消息",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Enter to send": {
@@ -19439,7 +19439,7 @@
       "lastTranslation": "聊天输入框发送消息的按键方式。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Command setup script": {
@@ -22259,7 +22259,7 @@
       "lastTranslation": "本机",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Task": {
@@ -28869,7 +28869,7 @@
       "lastTranslation": "路径导航",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Featured": {
@@ -29049,7 +29049,7 @@
       "lastTranslation": "按 Enter 发送，按 Shift+Enter 换行。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Press Ctrl+Enter to send, Enter for a new line.": {
@@ -29059,7 +29059,7 @@
       "lastTranslation": "按 Ctrl+Enter 发送，按 Enter 换行。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Antigravity": {
@@ -29069,7 +29069,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Enter": {
@@ -29079,11 +29079,240 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
+    },
+    "Enter Sends immediately": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <span>）",
+      "uiRole": "界面文案",
+      "lastTranslation": "Enter 立即发送消息。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "主界面 <span>"
+    },
+    "Alt+Enter Queues after the turn": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：主界面 <span>）",
+      "uiRole": "界面文案",
+      "lastTranslation": "Alt+Enter 将消息发送至等待队列。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "主界面 <span>"
+    },
+    "Alt+Enter On empty prompt, sends next in queue": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <span>）",
+      "uiRole": "界面文案",
+      "lastTranslation": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "主界面 <span>"
     }
   },
-  "discovered": {},
+  "discovered": {
+    "Antigravity HUD": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <h1> · #plugin-detail）",
+      "uiRole": "标题 / 标签",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:29:25.696Z",
+      "liveDomContext": "左侧边栏导航区域 <h1> · #plugin-detail"
+    },
+    "More actions for Antigravity HUD": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：左侧边栏导航区域 <button> · #plugin-detail（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:29:25.697Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #plugin-detail（属性 aria-label）"
+    },
+    "Localization Debug Panel Scraping Rules": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:29:58.501Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Developer Debug Page Creation": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:29:58.771Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Loading older messages…": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:30:46.057Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button"
+    },
+    "Loading older messages…, showing 162 of 197": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:30:46.239Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Hey Floratina, what should we build today?": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的弹窗确认标题、调研问题或交互询问文案（引擎实测捕获：左侧边栏导航区域 <h1> · #home-greeting）",
+      "uiRole": "标题 / 标签",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:30:59.385Z",
+      "liveDomContext": "左侧边栏导航区域 <h1> · #home-greeting"
+    },
+    "Medium": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #model-selector-panel）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:32:09.014Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #model-selector-panel"
+    },
+    "Low": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #orchestrator-picker-effort）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:32:46.498Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #orchestrator-picker-effort"
+    },
+    "High": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #orchestrator-picker-effort）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:32:46.498Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #orchestrator-picker-effort"
+    },
+    "Loading...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换（引擎实测捕获：输入框与底部工具栏 <span> · #send-button-loading）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:34:11.672Z",
+      "liveDomContext": "输入框与底部工具栏 <span> · #send-button-loading"
+    },
+    "Still thinking, 16 seconds": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:36:09.152Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Check Dev Studio running status": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:36:18.652Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Applies to /btw and messages sent after this turn": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:38:07.829Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Syntax check stage-i18n.js": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:38:46.746Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Loading older messages…, showing 112 of 197": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Welcome back, Floratina. Where should we pick up?": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的弹窗确认标题、调研问题或交互询问文案（引擎实测捕获：左侧边栏导航区域 <h1> · #home-greeting）",
+      "uiRole": "标题 / 标签",
+      "liveDomContext": "左侧边栏导航区域 <h1> · #home-greeting"
+    },
+    "Good to see you, Floratina. What's next?": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的弹窗确认标题、调研问题或交互询问文案（引擎实测捕获：左侧边栏导航区域 <h1> · #home-greeting）",
+      "uiRole": "标题 / 标签",
+      "liveDomContext": "左侧边栏导航区域 <h1> · #home-greeting"
+    },
+    "Ctrl+,": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <span>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:46:11.025Z",
+      "liveDomContext": "主界面 <span>"
+    },
+    "Still thinking, 31 seconds": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:46:42.961Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Syntax check files and stop old Dev Studio instance": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:50:06.824Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Start updated Dev Studio server on port 4390": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:50:34.214Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "1 task running": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <span> · #idle-status-text）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T13:51:08.755Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #idle-status-text"
+    }
+  },
   "dynamicRules": [
     {
       "id": "ctx-plan",

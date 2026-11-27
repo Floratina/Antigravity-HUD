@@ -1398,6 +1398,19 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
         delete catalog.discovered[key];
         catChanged = true;
       }
+    } else if (op.action === 'delete') {
+      if (Object.prototype.hasOwnProperty.call(rawDict, key)) {
+        delete rawDict[key];
+        dictChanged = true;
+      }
+      if (catalog.entries && catalog.entries[key]) {
+        delete catalog.entries[key];
+        catChanged = true;
+      }
+      if (catalog.discovered && catalog.discovered[key]) {
+        delete catalog.discovered[key];
+        catChanged = true;
+      }
     }
   }
 
@@ -1417,7 +1430,15 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
 
   // Best-effort clear of resolved keys from the live Antigravity window collector pool
   const resolvedKeys = ops
-    .filter((o) => o && (o.action === 'add' || o.action === 'update' || o.action === 'skip' || o.action === 'delete-discovered'))
+    .filter(
+      (o) =>
+        o &&
+        (o.action === 'add' ||
+          o.action === 'update' ||
+          o.action === 'skip' ||
+          o.action === 'delete-discovered' ||
+          o.action === 'delete')
+    )
     .map((o) => String(o.key || '').trim())
     .filter(Boolean);
   if (resolvedKeys.length > 0) {
