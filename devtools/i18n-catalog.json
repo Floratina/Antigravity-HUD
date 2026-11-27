@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T11:04:52.419Z",
+  "generatedAt": "2026-11-27T11:18:03.017Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -3106,7 +3106,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "随时提问，@ 引用内容 · / 调用指令",
+      "lastTranslation": "问问 Gemini，@ 引用内容，/ 调用指令",
       "edited": false,
       "source": "dict",
       "liveSeen": true,
@@ -8496,7 +8496,7 @@
       "location": "系统设置 · 内置浏览器与数据",
       "context": "位于「系统设置 · 内置浏览器与数据」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "随时提问，@ 引用上下文 · / 调用命令",
+      "lastTranslation": "问问 Gemini，@ 引用上下文，/ 调用命令",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -8506,7 +8506,7 @@
       "location": "系统设置 · 内置浏览器与数据",
       "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "随时提问",
+      "lastTranslation": "问问 Gemini",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -11136,7 +11136,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
-      "lastTranslation": "随时提问，@ 引用内容",
+      "lastTranslation": "问问 Gemini，@ 引用内容",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
