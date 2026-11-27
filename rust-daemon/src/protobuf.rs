@@ -1,6 +1,7 @@
 //! Zero-dependency Wire Protobuf & Step Metadata Parser (1:1 port of `core/daemon/protobuf.mjs`)
 
 use regex_lite::Regex;
+use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -304,21 +305,97 @@ pub fn extract_proto_map_string_value(buf: &[u8], map_field_num: u32, target_key
     String::new()
 }
 
-pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) -> u64 {
-    let ctx_meta = parse_proto(ctx_meta_bytes);
-    let Some(tb_bytes) = get_bytes(&ctx_meta, 3) else {
-        return 0;
-    };
-    let mut static_raw: u64 = 0;
-    let mut total_raw: u64 = 0;
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextBreakdown {
+    pub tool_results: u64,
+    pub assistant: u64,
+    pub system_prompt: u64,
+    pub system_tools: u64,
+    pub user_rules: u64,
+    pub checkpoint: u64,
+    pub skills: u64,
+    pub subagent: u64,
+    pub user_input: u64,
+    pub mcp_tools: u64,
+}
 
+impl ContextBreakdown {
+    pub fn total(&self) -> u64 {
+        self.tool_results
+            + self.assistant
+            + self.system_prompt
+            + self.system_tools
+            + self.user_rules
+            + self.checkpoint
+            + self.skills
+            + self.subagent
+            + self.user_input
+            + self.mcp_tools
+    }
+
+    pub fn scale_to_prompt(&self, prompt_tokens: u64) -> Self {
+        let raw_total = self.total();
+        if raw_total == 0 || prompt_tokens == 0 || (prompt_tokens as f64) < (raw_total as f64) * 0.5 {
+            return self.clone();
+        }
+        let scale = (prompt_tokens as f64) / (raw_total as f64);
+        let mut vals = [
+            self.tool_results,
+            self.assistant,
+            self.system_prompt,
+            self.system_tools,
+            self.user_rules,
+            self.checkpoint,
+            self.skills,
+            self.subagent,
+            self.user_input,
+            self.mcp_tools,
+        ];
+        let mut largest_idx = 0usize;
+        let mut largest_raw = 0u64;
+        let mut scaled_sum = 0u64;
+        for (i, v) in vals.iter_mut().enumerate() {
+            if *v > largest_raw {
+                largest_raw = *v;
+                largest_idx = i;
+            }
+            if *v > 0 {
+                let s = ((*v as f64) * scale + 0.5).floor() as u64;
+                *v = s.max(1);
+                scaled_sum += *v;
+            }
+        }
+        if scaled_sum < prompt_tokens {
+            vals[largest_idx] += prompt_tokens - scaled_sum;
+        } else if scaled_sum > prompt_tokens {
+            let excess = scaled_sum - prompt_tokens;
+            vals[largest_idx] = vals[largest_idx].saturating_sub(excess);
+        }
+        Self {
+            tool_results: vals[0],
+            assistant: vals[1],
+            system_prompt: vals[2],
+            system_tools: vals[3],
+            user_rules: vals[4],
+            checkpoint: vals[5],
+            skills: vals[6],
+            subagent: vals[7],
+            user_input: vals[8],
+            mcp_tools: vals[9],
+        }
+    }
+}
+
+fn collect_repeated_bytes<'a>(buf: &'a [u8], target_fn: u32) -> Vec<&'a [u8]> {
+    let mut out = Vec::new();
     let mut i = 0usize;
-    let n = tb_bytes.len();
+    let n = buf.len();
     while i < n {
         let mut tag: u64 = 0;
         let mut shift: u32 = 0;
         while i < n {
-            let b = tb_bytes[i];
+            let b = buf[i];
             i += 1;
             if shift < 64 {
                 tag |= ((b & 0x7f) as u64) << shift;
@@ -336,7 +413,7 @@ pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) 
         match wt {
             0 => {
                 while i < n {
-                    let b = tb_bytes[i];
+                    let b = buf[i];
                     i += 1;
                     if (b & 0x80) == 0 {
                         break;
@@ -347,7 +424,7 @@ pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) 
                 let mut len: usize = 0;
                 let mut s: u32 = 0;
                 while i < n {
-                    let b = tb_bytes[i];
+                    let b = buf[i];
                     i += 1;
                     if s < usize::BITS {
                         len |= ((b & 0x7f) as usize) << s;
@@ -360,23 +437,10 @@ pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) 
                 if i.checked_add(len).map_or(true, |end| end > n) {
                     break;
                 }
-                let sub = &tb_bytes[i..i + len];
-                i += len;
-                if fn_num == 1 {
-                    let g = parse_proto(sub);
-                    let num_tok = (get_u64(&g, 4) as i32).max(0) as u64;
-                    if num_tok == 0 {
-                        continue;
-                    }
-                    total_raw += num_tok;
-                    let g_type = get_u64(&g, 2);
-                    let g_name = get_trimmed_utf8(&g, 1).to_ascii_lowercase();
-                    let is_chat_messages =
-                        g_type == 7 || g_name == "chat messages" || g_name == "messages";
-                    if !is_chat_messages {
-                        static_raw += num_tok;
-                    }
+                if fn_num == target_fn {
+                    out.push(&buf[i..i + len]);
                 }
+                i += len;
             }
             1 => {
                 if i + 8 > n {
@@ -393,15 +457,220 @@ pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) 
             _ => break,
         }
     }
+    out
+}
 
-    if static_raw == 0 {
-        return 0;
+fn classify_static_bucket(name: &str) -> &'static str {
+    let norm: String = name
+        .trim()
+        .to_ascii_lowercase()
+        .chars()
+        .map(|c| if c.is_whitespace() || c == '-' { '_' } else { c })
+        .collect();
+    let key = norm.strip_prefix("token_type_").unwrap_or(&norm);
+    if key == "skills" || key == "skill" {
+        "skills"
+    } else if key == "user_rules" || key == "user_rule" || key == "rules" || key == "rule" {
+        "user_rules"
+    } else if key == "mcp_servers" || key == "mcp_tools" || key == "mcp" || key.starts_with("mcp_") {
+        "mcp_tools"
+    } else {
+        "system_prompt"
     }
-    if total_raw > 0 && (prompt_tokens as f64) >= (total_raw as f64) * 0.5 {
+}
+
+fn is_mcp_tool_name(name: &str) -> bool {
+    let n = name.trim().to_ascii_lowercase();
+    n.starts_with("mcp_")
+        || n.starts_with("mcp-")
+        || n == "call_mcp_tool"
+        || n == "list_mcp_resources"
+        || n == "read_mcp_resource"
+        || n == "list_resources"
+        || n == "read_resource"
+}
+
+fn classify_chat_child(name: &str) -> &'static str {
+    let upper = name.trim().to_ascii_uppercase();
+    let step_type = match upper.find(':') {
+        Some(pos) if upper[..pos].bytes().all(|b| b.is_ascii_digit()) => upper[pos + 1..].trim(),
+        _ => upper.as_str(),
+    };
+    if step_type.contains("CHECKPOINT") || step_type.contains("SUMMARY") {
+        "checkpoint"
+    } else if step_type.contains("PLANNER_RESPONSE")
+        || step_type.contains("ASSISTANT")
+        || step_type.contains("MODEL")
+    {
+        "assistant"
+    } else if step_type.contains("SYSTEM_MESSAGE") || step_type.contains("SUBAGENT") {
+        "subagent"
+    } else if step_type.contains("USER_INPUT") || step_type == "USER" {
+        "user_input"
+    } else {
+        "tool_results"
+    }
+}
+
+pub fn extract_context_breakdown_and_static(
+    ctx_meta_bytes: &[u8],
+    prompt_tokens: u64,
+) -> (Option<ContextBreakdown>, u64) {
+    let ctx_meta = parse_proto(ctx_meta_bytes);
+    let Some(tb_bytes) = get_bytes(&ctx_meta, 3) else {
+        return (None, 0);
+    };
+
+    let mut bd = ContextBreakdown::default();
+    let mut static_raw: u64 = 0;
+    let mut total_raw: u64 = 0;
+
+    for sub in collect_repeated_bytes(tb_bytes, 1) {
+        let g = parse_proto(sub);
+        let g_tok = (get_u64(&g, 4) as i32).max(0) as u64;
+        if g_tok == 0 {
+            continue;
+        }
+        total_raw += g_tok;
+        let g_type = get_u64(&g, 2);
+        let g_name = get_trimmed_utf8(&g, 1);
+        let g_name_lc = g_name.to_ascii_lowercase();
+        let is_chat_messages =
+            g_type == 7 || g_name_lc == "chat messages" || g_name_lc == "messages";
+
+        let children = collect_repeated_bytes(sub, 5);
+
+        if is_chat_messages {
+            let mut c_tool = 0u64;
+            let mut c_asst = 0u64;
+            let mut c_cp = 0u64;
+            let mut c_sub = 0u64;
+            let mut c_user = 0u64;
+            for ch in children {
+                let cf = parse_proto(ch);
+                let mut c_tok = (get_u64(&cf, 3) as i32).max(0) as u64;
+                if c_tok == 0 {
+                    c_tok = (get_u64(&cf, 4) as i32).max(0) as u64;
+                }
+                if c_tok == 0 {
+                    continue;
+                }
+                let c_name = get_trimmed_utf8(&cf, 1);
+                match classify_chat_child(&c_name) {
+                    "checkpoint" => c_cp += c_tok,
+                    "assistant" => c_asst += c_tok,
+                    "subagent" => c_sub += c_tok,
+                    "user_input" => c_user += c_tok,
+                    _ => c_tool += c_tok,
+                }
+            }
+            let c_sum = c_tool + c_asst + c_cp + c_sub + c_user;
+            if c_sum == 0 {
+                c_user += g_tok;
+            } else if g_tok > c_sum {
+                let rem = g_tok - c_sum;
+                let max_v = c_tool.max(c_asst).max(c_cp).max(c_sub).max(c_user);
+                if c_tool == max_v {
+                    c_tool += rem;
+                } else if c_asst == max_v {
+                    c_asst += rem;
+                } else if c_user == max_v {
+                    c_user += rem;
+                } else if c_cp == max_v {
+                    c_cp += rem;
+                } else {
+                    c_sub += rem;
+                }
+            }
+            bd.tool_results += c_tool;
+            bd.assistant += c_asst;
+            bd.checkpoint += c_cp;
+            bd.subagent += c_sub;
+            bd.user_input += c_user;
+            continue;
+        }
+
+        static_raw += g_tok;
+        if g_type == 2 || g_name_lc == "tools" {
+            let mut c_sum = 0u64;
+            for ch in children {
+                let cf = parse_proto(ch);
+                let mut c_tok = (get_u64(&cf, 3) as i32).max(0) as u64;
+                if c_tok == 0 {
+                    c_tok = (get_u64(&cf, 4) as i32).max(0) as u64;
+                }
+                if c_tok == 0 {
+                    continue;
+                }
+                c_sum += c_tok;
+                let c_name = get_trimmed_utf8(&cf, 1);
+                if is_mcp_tool_name(&c_name) {
+                    bd.mcp_tools += c_tok;
+                } else {
+                    bd.system_tools += c_tok;
+                }
+            }
+            if g_tok > c_sum {
+                bd.system_tools += g_tok - c_sum;
+            }
+        } else if g_type == 3 || g_name_lc == "rules" || g_name_lc == "user rules" {
+            bd.user_rules += g_tok;
+        } else if g_type == 4 || g_name_lc == "mcp tools" || g_name_lc == "mcp" {
+            bd.mcp_tools += g_tok;
+        } else if g_type == 5 || g_name_lc == "skills" {
+            bd.skills += g_tok;
+        } else if g_type == 1 || g_name_lc == "system prompt" {
+            let mut c_sum = 0u64;
+            for ch in children {
+                let cf = parse_proto(ch);
+                let mut c_tok = (get_u64(&cf, 3) as i32).max(0) as u64;
+                if c_tok == 0 {
+                    c_tok = (get_u64(&cf, 4) as i32).max(0) as u64;
+                }
+                if c_tok == 0 {
+                    continue;
+                }
+                c_sum += c_tok;
+                let c_name = get_trimmed_utf8(&cf, 1);
+                match classify_static_bucket(&c_name) {
+                    "skills" => bd.skills += c_tok,
+                    "user_rules" => bd.user_rules += c_tok,
+                    "mcp_tools" => bd.mcp_tools += c_tok,
+                    _ => bd.system_prompt += c_tok,
+                }
+            }
+            if g_tok > c_sum {
+                bd.system_prompt += g_tok - c_sum;
+            }
+        } else {
+            match classify_static_bucket(&g_name) {
+                "skills" => bd.skills += g_tok,
+                "user_rules" => bd.user_rules += g_tok,
+                "mcp_tools" => bd.mcp_tools += g_tok,
+                _ => bd.system_prompt += g_tok,
+            }
+        }
+    }
+
+    let static_scaled = if static_raw == 0 {
+        0
+    } else if total_raw > 0 && (prompt_tokens as f64) >= (total_raw as f64) * 0.5 {
         (((static_raw as f64) * (prompt_tokens as f64) / (total_raw as f64)) + 0.5).floor() as u64
     } else {
         static_raw
-    }
+    };
+
+    let breakdown = if bd.total() > 0 {
+        Some(bd.scale_to_prompt(prompt_tokens))
+    } else {
+        None
+    };
+
+    (breakdown, static_scaled)
+}
+
+pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) -> u64 {
+    extract_context_breakdown_and_static(ctx_meta_bytes, prompt_tokens).1
 }
 
 pub fn parse_proto_timestamp_ns(ts_bytes: &[u8]) -> Option<i128> {
@@ -438,6 +707,7 @@ pub struct GenMetadataItem {
     pub step_indices: Vec<i64>,
     pub origin_cascade_id: String,
     pub static_ctx_tok: u64,
+    pub ctx_breakdown: Option<ContextBreakdown>,
     pub model_name: String,
     pub think_tok: u64,
     pub resp_tok: u64,
@@ -476,9 +746,9 @@ pub fn parse_gen_metadata_row(idx: i64, data: &[u8]) -> GenMetadataItem {
     let origin_cascade_id = chat_bytes
         .map(|cb| extract_proto_map_string_value(cb, 20, "cascade_id").to_ascii_lowercase())
         .unwrap_or_default();
-    let static_ctx_tok = ctx_meta_bytes
-        .map(|cb| extract_static_context_tokens(cb, ctx))
-        .unwrap_or(0);
+    let (ctx_breakdown, static_ctx_tok) = ctx_meta_bytes
+        .map(|cb| extract_context_breakdown_and_static(cb, ctx))
+        .unwrap_or((None, 0));
 
     let think_tok = get_u64(&usage, 9);
     let resp_tok = if has_key(&usage, 10) {
@@ -522,6 +792,7 @@ pub fn parse_gen_metadata_row(idx: i64, data: &[u8]) -> GenMetadataItem {
         step_indices,
         origin_cascade_id,
         static_ctx_tok,
+        ctx_breakdown,
         model_name,
         think_tok,
         resp_tok,
@@ -1035,6 +1306,74 @@ mod tests {
         // static_raw = 20_000 / 100_000 * 120_000 = 24_000
         assert_eq!(row.static_ctx_tok, 24_000);
         assert!(!row.has_ttft);
+    }
+
+    #[test]
+    fn test_extract_10_category_context_breakdown() {
+        let enc_child = |name: &str, tok: u64| {
+            let mut c = enc_field_bytes(1, name.as_bytes());
+            c.extend(enc_field_varint(3, tok));
+            c
+        };
+
+        let mut g_sys = enc_field_bytes(1, b"System Prompt");
+        g_sys.extend(enc_field_varint(2, 1));
+        g_sys.extend(enc_field_varint(4, 10_000));
+        g_sys.extend(enc_field_bytes(5, &enc_child("identity", 10_000)));
+
+        let mut g_tools = enc_field_bytes(1, b"Tools");
+        g_tools.extend(enc_field_varint(2, 2));
+        g_tools.extend(enc_field_varint(4, 9_000));
+        g_tools.extend(enc_field_bytes(5, &enc_child("read_file", 7_500)));
+        g_tools.extend(enc_field_bytes(5, &enc_child("call_mcp_tool", 1_500)));
+
+        let mut g_rules = enc_field_bytes(1, b"Rules");
+        g_rules.extend(enc_field_varint(2, 3));
+        g_rules.extend(enc_field_varint(4, 5_000));
+
+        let mut g_mcp = enc_field_bytes(1, b"Mcp Tools");
+        g_mcp.extend(enc_field_varint(2, 4));
+        g_mcp.extend(enc_field_varint(4, 500));
+
+        let mut g_skills = enc_field_bytes(1, b"Skills");
+        g_skills.extend(enc_field_varint(2, 5));
+        g_skills.extend(enc_field_varint(4, 3_000));
+
+        let mut g_msgs = enc_field_bytes(1, b"Chat Messages");
+        g_msgs.extend(enc_field_varint(2, 7));
+        g_msgs.extend(enc_field_varint(4, 72_500));
+        g_msgs.extend(enc_field_bytes(5, &enc_child("0: USER_INPUT", 2_000)));
+        g_msgs.extend(enc_field_bytes(5, &enc_child("1: PLANNER_RESPONSE", 18_000)));
+        g_msgs.extend(enc_field_bytes(5, &enc_child("2: GENERIC", 45_000)));
+        g_msgs.extend(enc_field_bytes(5, &enc_child("3: CHECKPOINT", 5_500)));
+        g_msgs.extend(enc_field_bytes(5, &enc_child("4: SYSTEM_MESSAGE", 2_000)));
+
+        let mut tb = Vec::new();
+        tb.extend(enc_field_bytes(1, &g_sys));
+        tb.extend(enc_field_bytes(1, &g_tools));
+        tb.extend(enc_field_bytes(1, &g_rules));
+        tb.extend(enc_field_bytes(1, &g_mcp));
+        tb.extend(enc_field_bytes(1, &g_skills));
+        tb.extend(enc_field_bytes(1, &g_msgs));
+
+        let mut ctx_meta = enc_field_bytes(3, &tb);
+        ctx_meta.extend(enc_field_varint(4, 512_000));
+        // Raw total = 100_000, API prompt_tokens = 110_000 (1.1x scale)
+        let (bd_opt, static_tok) = extract_context_breakdown_and_static(&ctx_meta, 110_000);
+        let bd = bd_opt.expect("breakdown should exist");
+        assert_eq!(bd.total(), 110_000);
+        assert_eq!(bd.tool_results, 49_500);
+        assert_eq!(bd.assistant, 19_800);
+        assert_eq!(bd.system_prompt, 11_000);
+        assert_eq!(bd.system_tools, 8_250);
+        assert_eq!(bd.user_rules, 5_500);
+        assert_eq!(bd.checkpoint, 6_050);
+        assert_eq!(bd.skills, 3_300);
+        assert_eq!(bd.subagent, 2_200);
+        assert_eq!(bd.user_input, 2_200);
+        assert_eq!(bd.mcp_tools, 2_200);
+        // static_raw = 10_000 + 9_000 + 5_000 + 500 + 3_000 = 27_500 -> * 1.1 = 30_250
+        assert_eq!(static_tok, 30_250);
     }
 
     #[test]

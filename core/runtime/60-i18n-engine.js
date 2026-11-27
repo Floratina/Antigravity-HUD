@@ -379,6 +379,12 @@
         const pTxt = contextEl.parentElement ? contextEl.parentElement.textContent || '' : '';
         if (pTxt.includes('Global Permissions') || pTxt.includes('全局权限')) return '，适用于';
       }
+      if (trimmed === 'No' && baseVal === '否') {
+        const pTxt = contextEl.textContent ? contextEl.textContent.trim() : '';
+        if (pTxt && pTxt !== 'No' && pTxt !== '否') {
+          return undefined;
+        }
+      }
       if ((trimmed === 'in this project' || trimmed === 'in this workspace') && baseVal === undefined) {
         const pTxt = contextEl.parentElement ? contextEl.parentElement.textContent || '' : '';
         if (pTxt.includes('Global Permissions') || pTxt.includes('全局权限') || pTxt.includes('when working') || pTxt.includes('适用于')) {
@@ -1000,6 +1006,35 @@
           const el = node.parentElement;
           if (!el) continue;
           const rec = origTextMap.get(node);
+          if (rec && rec.mergedRun) {
+            if (node.previousSibling && node.previousSibling.nodeType === 3) continue;
+            const run = collectAdjacentTextRun(node);
+            let combinedOrig = '';
+            for (let i = 0; i < run.length; i++) {
+              combinedOrig += getTextNodeOrigRaw(run[i]) || '';
+            }
+            const ct = combinedOrig.trim();
+            if (ct && (Object.prototype.hasOwnProperty.call(DICT, ct) || SKIP_EXACT.has(ct))) {
+              if (isElementVisibleForCollector(el)) visibleDictKeys.add(ct);
+            }
+            continue;
+          }
+          if (!rec && ((node.previousSibling && node.previousSibling.nodeType === 3) || (node.nextSibling && node.nextSibling.nodeType === 3))) {
+            if (node.previousSibling && node.previousSibling.nodeType === 3) continue;
+            const run = collectAdjacentTextRun(node);
+            let combinedOrig = '';
+            for (let i = 0; i < run.length; i++) {
+              combinedOrig += getTextNodeOrigRaw(run[i]) || '';
+            }
+            const ct = combinedOrig.trim();
+            if (!ct) continue;
+            if (Object.prototype.hasOwnProperty.call(DICT, ct) || SKIP_EXACT.has(ct)) {
+              if (isElementVisibleForCollector(el)) visibleDictKeys.add(ct);
+            } else if (computeTextTranslation(combinedOrig, el) === null) {
+              recordMissedDomCandidate(combinedOrig, el, '');
+            }
+            continue;
+          }
           const origRaw = rec ? rec.origRaw : node.nodeValue;
           if (!origRaw) continue;
           const t = origRaw.trim();
@@ -1051,7 +1086,85 @@
       }
     };
 
+    function getTextNodeOrigRaw(node) {
+      const currentVal = node.nodeValue;
+      const rec = origTextMap.get(node);
+      return rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
+    }
+
+    function collectAdjacentTextRun(node) {
+      let start = node;
+      while (start.previousSibling && start.previousSibling.nodeType === 3) {
+        start = start.previousSibling;
+      }
+      const run = [];
+      for (let cur = start; cur && cur.nodeType === 3; cur = cur.nextSibling) {
+        run.push(cur);
+      }
+      return run;
+    }
+
+    function translateAdjacentTextRun(node) {
+      const run = collectAdjacentTextRun(node);
+      if (run.length <= 1) return false;
+
+      const activeVer = window.__ag_patch_version || PATCH_VERSION;
+      let allFresh = true;
+      for (let i = 0; i < run.length; i++) {
+        const r = origTextMap.get(run[i]);
+        if (!r || !r.mergedRun || r.lastVal !== run[i].nodeValue || r.ver !== activeVer) {
+          allFresh = false;
+          break;
+        }
+      }
+      if (allFresh) return true;
+
+      const origParts = new Array(run.length);
+      let combinedOrig = '';
+      for (let i = 0; i < run.length; i++) {
+        const part = getTextNodeOrigRaw(run[i]) || '';
+        origParts[i] = part;
+        combinedOrig += part;
+      }
+
+      const parentEl = node.parentElement;
+      const combinedNext = combinedOrig ? computeTextTranslation(combinedOrig, parentEl) : null;
+      if (combinedNext !== null) {
+        origTextMap.set(run[0], { origRaw: origParts[0], lastVal: combinedNext, ver: activeVer, mergedRun: true });
+        if (run[0].nodeValue !== combinedNext) {
+          run[0].nodeValue = combinedNext;
+        }
+        for (let i = 1; i < run.length; i++) {
+          origTextMap.set(run[i], { origRaw: origParts[i], lastVal: '', ver: activeVer, mergedRun: true });
+          if (run[i].nodeValue !== '') {
+            run[i].nodeValue = '';
+          }
+        }
+        return true;
+      }
+
+      // 整句未命中时：还原旧的合并/单节点翻译，避免把 React 拆分的短词片段（如 "No "）误翻成半中半英
+      for (let i = 0; i < run.length; i++) {
+        const r = origTextMap.get(run[i]);
+        if (r && r.lastVal === run[i].nodeValue) {
+          run[i].nodeValue = r.origRaw;
+          origTextMap.delete(run[i]);
+        }
+      }
+      if (combinedOrig) {
+        recordMissedDomCandidate(combinedOrig, parentEl, '');
+      }
+      return true;
+    }
+
     function translateTextNode(node) {
+      const hasAdjText =
+        (node.previousSibling && node.previousSibling.nodeType === 3) ||
+        (node.nextSibling && node.nextSibling.nodeType === 3);
+      if (hasAdjText && translateAdjacentTextRun(node)) {
+        return;
+      }
+
       const currentVal = node.nodeValue;
       if (!currentVal) return;
 

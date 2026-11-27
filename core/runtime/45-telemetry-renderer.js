@@ -139,6 +139,19 @@
     '<path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/>' +
     '</svg>';
 
+  const AG_CTX_BREAKDOWN_CHANNELS = [
+    { key: 'toolResults', label: '工具结果', cls: 'ag-tt-ch-tool-results' },
+    { key: 'assistant', label: '模型回复', cls: 'ag-tt-ch-assistant' },
+    { key: 'systemPrompt', label: '系统提示词', cls: 'ag-tt-ch-system-prompt' },
+    { key: 'systemTools', label: '系统工具', cls: 'ag-tt-ch-system-tools' },
+    { key: 'userRules', label: '用户规则', cls: 'ag-tt-ch-user-rules' },
+    { key: 'checkpoint', label: '压缩摘要', cls: 'ag-tt-ch-checkpoint' },
+    { key: 'skills', label: 'Skills', cls: 'ag-tt-ch-skills' },
+    { key: 'subagent', label: '子代理通知', cls: 'ag-tt-ch-subagent' },
+    { key: 'userInput', label: '用户消息', cls: 'ag-tt-ch-user-input' },
+    { key: 'mcpTools', label: 'MCP 工具', cls: 'ag-tt-ch-mcp-tools' }
+  ];
+
   function buildTooltipQuickPrefsHtml() {
     return (
       '<div class="ag-tt-prefs">' +
@@ -324,10 +337,34 @@
     const compactedPcts = hasCompactedEst
       ? computeSegPctsHud([compactedStaticCtx, compactedSummaryTok], compactedTargetPct, 1.6)
       : [0, 0];
+
+    const rawBd = !compactedPending && stats.contextBreakdown && typeof stats.contextBreakdown === 'object'
+      ? stats.contextBreakdown
+      : null;
+    const ctxBreakdownItems = [];
+    if (rawBd) {
+      for (let i = 0; i < AG_CTX_BREAKDOWN_CHANNELS.length; i++) {
+        const ch = AG_CTX_BREAKDOWN_CHANNELS[i];
+        const v = Number(rawBd[ch.key]) || 0;
+        if (v > 0) {
+          ctxBreakdownItems.push({ ch: ch, val: v, order: i });
+        }
+      }
+      ctxBreakdownItems.sort((a, b) => b.val - a.val || a.order - b.order);
+    }
+    const hasCtxBreakdown = ctxBreakdownItems.length > 0;
+
     const hasStepWrite = cacheWrite > 0;
-    const ctxPcts = hasStepWrite
+    const ctxPcts = hasCtxBreakdown
+      ? computeSegPctsHud(
+          ctxBreakdownItems.map((it) => it.val),
+          ctxUsedTargetPct,
+          1.1
+        )
+      : hasStepWrite
       ? computeSegPctsHud([inTok, cacheWrite, cacheRead], ctxUsedTargetPct, 1.5)
       : computeSegPctsHud([inTok, cacheRead], ctxUsedTargetPct, 1.6);
+
     const ctxSegsHtml = hasCompactedEst
       ? '<div class="ag-tt-seg ag-tt-c-slate" style="width:' +
         compactedPcts[0] +
@@ -336,6 +373,22 @@
         '%"></div>'
       : compactedPending
       ? '<div class="ag-tt-seg ag-tt-c-emerald" style="width:8%"></div>'
+      : hasCtxBreakdown
+      ? ctxBreakdownItems
+          .map((it, idx) => {
+            const winPct = contextLimitTokens > 0 ? ((it.val / contextLimitTokens) * 100).toFixed(1) : '0.0';
+            const tip = it.ch.label + ' · ' + fmtNumHud(it.val) + ' (' + winPct + '%)';
+            return (
+              '<div class="ag-tt-seg ' +
+              it.ch.cls +
+              '" style="width:' +
+              ctxPcts[idx] +
+              '%" title="' +
+              escapeStatusHtml(tip) +
+              '"></div>'
+            );
+          })
+          .join('')
       : hasStepWrite
       ? '<div class="ag-tt-seg ag-tt-c-ctx-new" style="width:' +
         ctxPcts[0] +
@@ -357,8 +410,9 @@
       : compactedPending
       ? '<strong>已压缩</strong>' + (compactSummaryKb > 0 ? ' · 摘要 ' + compactSummaryKb + ' KB' : '')
       : '<strong>' + fmtNumHud(lastCtx) + '</strong> / ' + escapeStatusHtml(limitKStr);
-    const ctxBarLegendHtml = hasCompactedEst
-      ? '<span class="ag-tt-legend-left">' +
+    const ctxBarFooterHtml = hasCompactedEst
+      ? '<div class="ag-tt-legend">' +
+        '<span class="ag-tt-legend-left">' +
         (compactedStaticCtx > 0
           ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>静态 ' +
             fmtNumHud(compactedStaticCtx) +
@@ -372,14 +426,36 @@
         '</span>' +
         '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>剩余 ' +
         fmtTokHud(remainCtx) +
-        '</span>'
+        '</span>' +
+        '</div>'
       : compactedPending
-      ? '<span class="ag-tt-legend-left"><span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>压缩前 ' +
+      ? '<div class="ag-tt-legend"><span class="ag-tt-legend-left"><span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>压缩前 ' +
         fmtNumHud(lastCtx) +
         ' (' +
         ctxPct +
-        '%) · 下次调用后更新</span></span>'
-      : '<span class="ag-tt-legend-left">' +
+        '%) · 下次调用后更新</span></span></div>'
+      : hasCtxBreakdown
+      ? '<div class="ag-tt-ctx-grid">' +
+        ctxBreakdownItems
+          .map((it) => {
+            return (
+              '<div class="ag-tt-ctx-row" title="' +
+              escapeStatusHtml(it.ch.label + ' · ' + fmtNumHud(it.val)) +
+              '">' +
+              '<span class="ag-tt-ctx-row-l"><span class="ag-tt-swatch ' +
+              it.ch.cls +
+              '"></span><span class="ag-tt-ctx-lbl">' +
+              escapeStatusHtml(it.ch.label) +
+              '</span></span>' +
+              '<span class="ag-tt-ctx-val">' +
+              fmtTokHud(it.val) +
+              '</span>' +
+              '</div>'
+            );
+          })
+          .join('') +
+        '</div>'
+      : '<div class="ag-tt-legend"><span class="ag-tt-legend-left">' +
         '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-new"></span>新增 ' +
         fmtNumHud(inTok) +
         '</span>' +
@@ -392,13 +468,17 @@
         '</span>' +
         '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>剩余 ' +
         fmtTokHud(remainCtx) +
-        '</span>';
+        '</span></div>';
 
     const durLeadSec = hasTtft ? ttft : Math.max(0, totDur - streamDur);
     const durPcts = computeSegPctsHud([durLeadSec, streamDur], 100, 3);
     const ttftLegendText = hasTtft ? 'TTFT ' + ttft.toFixed(2) + 's' : 'TTFT --';
-    const stepOutPcts = computeSegPctsHud([thinkTok, respTok], 100, 3);
-    const turnPcts = turnSteps > 1 ? computeSegPctsHud([turnThink, turnResp], 100, 3) : null;
+    const isMultiStepTurn = turnSteps > 1;
+    const outColLabel = isMultiStepTurn ? '本轮输出（' + turnSteps + ' 步）' : '本次输出';
+    const outColTotal = isMultiStepTurn ? turnOut : outTok;
+    const outColThink = isMultiStepTurn ? turnThink : thinkTok;
+    const outColResp = isMultiStepTurn ? turnResp : respTok;
+    const outColPcts = computeSegPctsHud([outColThink, outColResp], 100, 3);
     const hasTotalWrite = totalCacheWrite > 0;
     const totalInPcts = hasTotalWrite
       ? computeSegPctsHud([totalIn, totalCacheWrite, totalCache], 100, 2)
@@ -410,40 +490,6 @@
       validCount +
       ' 次调用' +
       (compactionCount > 0 ? '（含 ' + compactionCount + ' 次压缩）' : '');
-
-    const turnBarHtml =
-      turnSteps > 1
-        ? '<div class="ag-tt-bar-blk ag-tt-none">' +
-          '<div class="ag-tt-bar-top">' +
-          '<span class="ag-tt-bar-name">本轮合计（' +
-          turnSteps +
-          ' 步 · ' +
-          turnDur.toFixed(1) +
-          's）</span>' +
-          '<span class="ag-tt-bar-meta">输出 <strong>' +
-          fmtNumHud(turnOut) +
-          '</strong></span>' +
-          '</div>' +
-          '<div class="ag-tt-track">' +
-          '<div class="ag-tt-seg ag-tt-c-indigo" style="width:' +
-          turnPcts[0] +
-          '%"></div>' +
-          '<div class="ag-tt-seg ag-tt-c-brand" style="width:' +
-          turnPcts[1] +
-          '%"></div>' +
-          '</div>' +
-          '<div class="ag-tt-legend">' +
-          '<span class="ag-tt-legend-left">' +
-          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
-          fmtNumHud(turnThink) +
-          '</span>' +
-          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文 ' +
-          fmtNumHud(turnResp) +
-          '</span>' +
-          '</span>' +
-          '</div>' +
-          '</div>'
-        : '';
 
     const totalInSegsHtml = hasTotalWrite
       ? '<div class="ag-tt-seg ag-tt-c-mist" style="width:' +
@@ -534,9 +580,7 @@
       '<div class="ag-tt-track">' +
       ctxSegsHtml +
       '</div>' +
-      '<div class="ag-tt-legend">' +
-      ctxBarLegendHtml +
-      '</div>' +
+      ctxBarFooterHtml +
       '</div>' +
       '<div class="ag-tt-l2">' +
       '<div class="ag-tt-l2-inner">' +
@@ -567,30 +611,31 @@
       '</div>' +
       '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
-      '<span class="ag-tt-bar-name">本次输出</span>' +
+      '<span class="ag-tt-bar-name">' +
+      outColLabel +
+      '</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
-      fmtNumHud(outTok) +
+      fmtNumHud(outColTotal) +
       '</strong></span>' +
       '</div>' +
       '<div class="ag-tt-track">' +
       '<div class="ag-tt-seg ag-tt-c-indigo" style="width:' +
-      stepOutPcts[0] +
+      outColPcts[0] +
       '%"></div>' +
       '<div class="ag-tt-seg ag-tt-c-brand" style="width:' +
-      stepOutPcts[1] +
+      outColPcts[1] +
       '%"></div>' +
       '</div>' +
       '<div class="ag-tt-legend">' +
       '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
-      fmtNumHud(thinkTok) +
+      fmtNumHud(outColThink) +
       '</span>' +
       '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文 ' +
-      fmtNumHud(respTok) +
+      fmtNumHud(outColResp) +
       '</span>' +
       '</div>' +
       '</div>' +
       '</div>' +
-      turnBarHtml +
       '<div class="ag-tt-sec-hdr">' +
       '<span>会话累计</span>' +
       '<span class="ag-tt-badge-inline">' +

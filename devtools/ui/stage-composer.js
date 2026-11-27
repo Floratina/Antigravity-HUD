@@ -186,6 +186,22 @@
         break;
     }
 
+    var bdScale = lastCtx > 0 ? lastCtx / 112300 : 0;
+    var contextBreakdown = !compactedPending && lastCtx > 0
+      ? {
+          toolResults: Math.round(50800 * bdScale),
+          assistant: Math.round(19800 * bdScale),
+          systemPrompt: Math.round(10200 * bdScale),
+          systemTools: Math.round(8900 * bdScale),
+          userRules: Math.round(7400 * bdScale),
+          checkpoint: cfg.compactionCount > 0 ? Math.round(6800 * bdScale) : 0,
+          skills: Math.round(2900 * bdScale),
+          subagent: Math.round(2200 * bdScale),
+          userInput: Math.round(1900 * bdScale),
+          mcpTools: Math.round(1400 * bdScale)
+        }
+      : null;
+
     var stats = {
       genIdx: 12,
       tps: stepTps != null ? Math.round(stepTps) : null,
@@ -196,6 +212,7 @@
       streamDur: 11.84,
       totDur: 13.26,
       ctx: lastCtx,
+      contextBreakdown: contextBreakdown,
       inTok: inTok,
       cacheWrite: cacheWrite,
       cacheRead: cacheRead,

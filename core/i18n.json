@@ -2911,5 +2911,7 @@
   "Alt+Enter Queues after the turn": "Alt+Enter 将消息发送至等待队列。",
   "Alt+Enter On empty prompt, sends next in queue": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。",
   "Permissions cannot be changed while the agent is running": "智能体运行时无法修改权限",
-  "No custom agents yet.": "尚无自定义智能体。"
+  "No custom agents yet.": "尚无自定义智能体。",
+  "No automations yet": "暂无自动化任务",
+  "Create with Prompt": "用提示词创建"
 }

@@ -1650,6 +1650,7 @@ fn assemble_metrics_payload(
             "streamDur": round_fixed_2(last.stream),
             "totDur": round_fixed_2(last_tot_dur),
             "ctx": last.ctx,
+            "contextBreakdown": last.ctx_breakdown,
             "inTok": last.in_tok,
             "cacheWrite": last.cache_write,
             "cacheRead": last.cache_read,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T14:28:44.618Z",
+  "generatedAt": "2026-11-27T14:32:02.704Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -29084,8 +29084,8 @@
     },
     "Enter Sends immediately": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <span>）",
-      "uiRole": "界面文案",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
       "lastTranslation": "Enter 立即发送消息。",
       "edited": false,
       "source": "dom-engine",
@@ -29094,7 +29094,7 @@
     },
     "Alt+Enter Queues after the turn": {
       "location": "系统设置 · 快捷键",
-      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：主界面 <span>）",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "Alt+Enter 将消息发送至等待队列。",
       "edited": false,
@@ -29104,8 +29104,8 @@
     },
     "Alt+Enter On empty prompt, sends next in queue": {
       "location": "系统设置 · 快捷键",
-      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <span>）",
-      "uiRole": "界面文案",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
       "lastTranslation": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。",
       "edited": false,
       "source": "dom-engine",
@@ -29114,8 +29114,8 @@
     },
     "Permissions cannot be changed while the agent is running": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
-      "uiRole": "界面文案",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
       "lastTranslation": "智能体运行时无法修改权限",
       "edited": false,
       "source": "dom-engine",
@@ -29124,13 +29124,33 @@
     },
     "No custom agents yet.": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明（引擎实测捕获：左侧边栏导航区域 <p> · #customizations-installed）",
-      "uiRole": "界面文案",
+      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
       "lastTranslation": "尚无自定义智能体。",
       "edited": false,
       "source": "dom-engine",
       "liveSeen": false,
       "liveDomContext": "左侧边栏导航区域 <p> · #customizations-installed"
+    },
+    "No automations yet": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "暂无自动化任务",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Create with Prompt": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "用提示词创建",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
     }
   },
   "discovered": {
@@ -31524,15 +31544,6 @@
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:27:45.272Z",
       "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 aria-label）"
-    },
-    "Create with Prompt": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #sidecar-create-with-prompt）",
-      "uiRole": "按钮 / 菜单项",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:27:51.357Z",
-      "liveDomContext": "左侧边栏导航区域 <button> · #sidecar-create-with-prompt"
     },
     "Add automation": {
       "location": "自动化任务与日程",
