@@ -5,6 +5,38 @@
  * `agy-hud` plugin detail page (`customization://agy-hud`), and synchronizes changes
  * back to `user/config.json` via CDP `Runtime.addBinding` (`__agHudUpdateConfig`).
  */
+  const HUD_TYPO_BOUNDS = {
+    replyFontSize: { min: 12, max: 20, def: 15 },
+    uiFontSize: { min: 12, max: 18, def: 14 }
+  };
+
+  function clampHudFontSize(val, field) {
+    const b = HUD_TYPO_BOUNDS[field] || HUD_TYPO_BOUNDS.uiFontSize;
+    const n = Number(val);
+    if (!Number.isFinite(n)) return b.def;
+    const clamped = Math.min(b.max, Math.max(b.min, n));
+    return Math.round(clamped * 2) / 2;
+  }
+
+  function normalizeHudTypography(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      enabled: Boolean(src.enabled),
+      replyFontSize: clampHudFontSize(src.replyFontSize, 'replyFontSize'),
+      uiFontSize: clampHudFontSize(src.uiFontSize, 'uiFontSize')
+    };
+  }
+
+  function getHudTypographyConfig() {
+    const cfg = window.__ag_hud_runtime_cfg || {};
+    return normalizeHudTypography(cfg.typography);
+  }
+
+  function formatFontPxLabel(n) {
+    const clean = Math.round(Number(n) * 2) / 2;
+    return (Number.isInteger(clean) ? String(clean) : clean.toFixed(1)) + 'px';
+  }
+
   function sendHudConfigPatch(patch) {
     if (!patch || typeof patch !== 'object') return;
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
@@ -18,6 +50,16 @@
     if (patch.modules && typeof patch.modules === 'object') {
       cfg.modules = Object.assign({}, cfg.modules || MODULES, patch.modules);
       Object.assign(MODULES, patch.modules);
+    }
+    if (patch.typography && typeof patch.typography === 'object') {
+      const mergedTypo = normalizeHudTypography(Object.assign({}, getHudTypographyConfig(), patch.typography));
+      cfg.typography = mergedTypo;
+      patch = Object.assign({}, patch, { typography: mergedTypo });
+      if (typeof window.__ag_apply_typography === 'function') {
+        try {
+          window.__ag_apply_typography(mergedTypo);
+        } catch (e) {}
+      }
     }
 
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
@@ -74,6 +116,14 @@
     if (cfgUpdate.modules && typeof cfgUpdate.modules === 'object') {
       Object.assign(MODULES, cfgUpdate.modules);
       cfg.modules = Object.assign({}, MODULES);
+    }
+    if (cfgUpdate.typography && typeof cfgUpdate.typography === 'object') {
+      cfg.typography = normalizeHudTypography(cfgUpdate.typography);
+      if (typeof window.__ag_apply_typography === 'function') {
+        try {
+          window.__ag_apply_typography(cfg.typography);
+        } catch (e) {}
+      }
     }
     if (typeof cfgUpdate.cssText === 'string' && cfgUpdate.cssText) {
       const baseStyle = document.getElementById('ag-codex-theme');
@@ -161,14 +211,85 @@
       return true;
     }
 
+    const typoToggle = target.closest('[data-ag-typo-toggle]');
+    if (typoToggle) {
+      e.preventDefault();
+      e.stopPropagation();
+      const curTypo = getHudTypographyConfig();
+      sendHudConfigPatch({
+        typography: Object.assign({}, curTypo, { enabled: !curTypo.enabled })
+      });
+      return true;
+    }
+
+    const typoStepBtn = target.closest('[data-ag-typo-step][data-ag-typo-delta]');
+    if (typoStepBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typoStepBtn.disabled) return true;
+      const field = typoStepBtn.getAttribute('data-ag-typo-step');
+      const delta = Number(typoStepBtn.getAttribute('data-ag-typo-delta'));
+      if (field && Object.prototype.hasOwnProperty.call(HUD_TYPO_BOUNDS, field) && Number.isFinite(delta)) {
+        const curTypo = getHudTypographyConfig();
+        const nextSize = clampHudFontSize(curTypo[field] + delta, field);
+        if (nextSize !== curTypo[field]) {
+          const nextTypo = Object.assign({}, curTypo);
+          nextTypo[field] = nextSize;
+          sendHudConfigPatch({ typography: nextTypo });
+        }
+      }
+      return true;
+    }
+
     return false;
   }
 
   window.__ag_handle_hud_cfg_click = handleHudConfigControlClick;
 
+  const AG_ICO_MINUS =
+    '<svg class="ag-hud-stepper-ico" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6H9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const AG_ICO_PLUS =
+    '<svg class="ag-hud-stepper-ico" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.5V9.5M2.5 6H9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
+  function buildFontStepperHtml(field, label, currentVal) {
+    const b = HUD_TYPO_BOUNDS[field];
+    const atMin = currentVal <= b.min;
+    const atMax = currentVal >= b.max;
+    return (
+      '<span class="ag-hud-stepper" role="group" aria-label="' +
+      escapeStatusHtml(label) +
+      '">' +
+      '<button type="button" class="ag-hud-stepper-btn" data-ag-typo-step="' +
+      field +
+      '" data-ag-typo-delta="-0.5" aria-label="减小' +
+      escapeStatusHtml(label) +
+      '"' +
+      (atMin ? ' disabled' : '') +
+      '>' +
+      AG_ICO_MINUS +
+      '</button>' +
+      '<span class="ag-hud-stepper-val" data-ag-typo-val="' +
+      field +
+      '">' +
+      escapeStatusHtml(formatFontPxLabel(currentVal)) +
+      '</span>' +
+      '<button type="button" class="ag-hud-stepper-btn" data-ag-typo-step="' +
+      field +
+      '" data-ag-typo-delta="0.5" aria-label="增大' +
+      escapeStatusHtml(label) +
+      '"' +
+      (atMax ? ' disabled' : '') +
+      '>' +
+      AG_ICO_PLUS +
+      '</button>' +
+      '</span>'
+    );
+  }
+
   function buildHudPluginCardInnerHtml() {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
+    const typo = getHudTypographyConfig();
     const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const i18nOn = mods.i18n !== false;
     const metricsOn = mods.metrics !== false;
@@ -223,6 +344,41 @@
       '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">单步调用</button>' +
       '</span>' +
       '</div>' +
+      '<div class="ag-hud-row-group">' +
+      '<div class="ag-hud-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">自定义字号</div>' +
+      '<div class="ag-hud-row-desc">独立调节回答区域与系统界面字号，关闭后恢复原生设置</div>' +
+      '</div>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (typo.enabled ? 'true' : 'false') +
+      '" data-ag-typo-toggle="1"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-hud-sub-drawer" data-ag-typo-drawer="1" data-open="' +
+      (typo.enabled ? '1' : '0') +
+      '" aria-hidden="' +
+      (typo.enabled ? 'false' : 'true') +
+      '">' +
+      '<div class="ag-hud-sub-drawer-inner">' +
+      '<div class="ag-hud-sub-list">' +
+      '<div class="ag-hud-sub-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">回答区域字号</div>' +
+      '<div class="ag-hud-row-desc">助手回复正文及标题按比例缩放</div>' +
+      '</div>' +
+      buildFontStepperHtml('replyFontSize', '回答区域字号', typo.replyFontSize) +
+      '</div>' +
+      '<div class="ag-hud-sub-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">系统界面字号</div>' +
+      '<div class="ag-hud-row-desc">侧边栏、菜单与对话控件全局字号</div>' +
+      '</div>' +
+      buildFontStepperHtml('uiFontSize', '系统界面字号', typo.uiFontSize) +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
       '<div class="ag-hud-row-name">SSH 远程会话统计</div>' +
@@ -259,6 +415,7 @@
   function syncAllHudConfigControls(specificRoot) {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
+    const typo = getHudTypographyConfig();
     const roots = specificRoot
       ? [specificRoot]
       : [document.getElementById('ag-hud-plugin-card'), document.getElementById('ag-live-metrics-tooltip')];
@@ -279,6 +436,33 @@
         const keys = (btn.getAttribute('data-ag-cfg-mod') || '').split(',').map((s) => s.trim()).filter(Boolean);
         const on = keys.length > 0 && keys.every((k) => Boolean(mods[k]));
         btn.setAttribute('aria-checked', on ? 'true' : 'false');
+      }
+      const typoToggles = root.querySelectorAll('[data-ag-typo-toggle]');
+      for (let i = 0; i < typoToggles.length; i++) {
+        typoToggles[i].setAttribute('aria-checked', typo.enabled ? 'true' : 'false');
+      }
+      const typoDrawers = root.querySelectorAll('[data-ag-typo-drawer]');
+      for (let i = 0; i < typoDrawers.length; i++) {
+        typoDrawers[i].setAttribute('data-open', typo.enabled ? '1' : '0');
+        typoDrawers[i].setAttribute('aria-hidden', typo.enabled ? 'false' : 'true');
+      }
+      const typoVals = root.querySelectorAll('[data-ag-typo-val]');
+      for (let i = 0; i < typoVals.length; i++) {
+        const field = typoVals[i].getAttribute('data-ag-typo-val');
+        if (field && Object.prototype.hasOwnProperty.call(HUD_TYPO_BOUNDS, field)) {
+          typoVals[i].textContent = formatFontPxLabel(typo[field]);
+        }
+      }
+      const typoSteps = root.querySelectorAll('[data-ag-typo-step][data-ag-typo-delta]');
+      for (let i = 0; i < typoSteps.length; i++) {
+        const btn = typoSteps[i];
+        const field = btn.getAttribute('data-ag-typo-step');
+        const delta = Number(btn.getAttribute('data-ag-typo-delta'));
+        const b = field ? HUD_TYPO_BOUNDS[field] : null;
+        if (b && Number.isFinite(delta)) {
+          const cur = typo[field];
+          btn.disabled = delta < 0 ? cur <= b.min : cur >= b.max;
+        }
       }
     }
   }

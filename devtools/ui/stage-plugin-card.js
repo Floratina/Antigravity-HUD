@@ -16,6 +16,11 @@
       zoomShortcuts: true,
       customCss: true,
       customJs: true
+    },
+    typography: {
+      enabled: false,
+      replyFontSize: 15,
+      uiFontSize: 14
     }
   };
 
@@ -69,6 +74,14 @@
           '<span class="ctrl-row-val">' + (cfg.modules.metrics ? '开启' : '关闭') + '</span>' +
         '</div>' +
         '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">自定义字号</span>' +
+          '<span class="ctrl-row-val">' +
+            (cfg.typography.enabled
+              ? '回答 ' + cfg.typography.replyFontSize + 'px · 界面 ' + cfg.typography.uiFontSize + 'px'
+              : '关闭（原生）') +
+          '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">SSH 远程会话统计</span>' +
           '<span class="ctrl-row-val">' + (cfg.modules.sshRemote ? '开启' : '关闭') + '</span>' +
         '</div>' +
@@ -103,6 +116,7 @@
       if (!patch || typeof patch !== 'object') return;
       if (patch.telemetryCacheMode) cfg.telemetryCacheMode = patch.telemetryCacheMode;
       if (patch.modules) Object.assign(cfg.modules, patch.modules);
+      if (patch.typography) Object.assign(cfg.typography, patch.typography);
       renderControls();
     },
     sync: function () { postState(); },

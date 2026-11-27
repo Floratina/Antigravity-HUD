@@ -561,6 +561,7 @@ impl CdpManager {
                 "enabled": next_cfg.enabled,
                 "telemetryCacheMode": next_cfg.telemetry_cache_mode,
                 "modules": next_cfg.modules,
+                "typography": next_cfg.typography,
             });
             if metrics_turned_on {
                 payload["cssText"] = Value::String(bundle.cached_base_css.clone());

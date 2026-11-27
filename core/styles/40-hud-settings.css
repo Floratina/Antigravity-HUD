@@ -258,8 +258,151 @@
   padding: 10px 0;
 }
 
-#ag-hud-plugin-card .ag-hud-row + .ag-hud-row {
+#ag-hud-plugin-card .ag-hud-row + .ag-hud-row,
+#ag-hud-plugin-card .ag-hud-row + .ag-hud-row-group,
+#ag-hud-plugin-card .ag-hud-row-group + .ag-hud-row,
+#ag-hud-plugin-card .ag-hud-row-group + .ag-hud-row-group {
   border-top: 1px solid color-mix(in srgb, var(--border, rgba(128, 128, 128, 0.12)) 70%, transparent);
+}
+
+#ag-hud-plugin-card .ag-hud-row-group {
+  display: flex;
+  flex-direction: column;
+}
+
+#ag-hud-plugin-card .ag-hud-sub-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease;
+}
+
+#ag-hud-plugin-card .ag-hud-sub-drawer[data-open="1"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease 0.05s;
+}
+
+#ag-hud-plugin-card .ag-hud-sub-drawer-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+#ag-hud-plugin-card .ag-hud-sub-list {
+  margin: 0 0 10px 2px;
+  padding: 2px 0 2px 14px;
+  border-left: 1px solid color-mix(in srgb, var(--border, rgba(128, 128, 128, 0.18)) 85%, transparent);
+  display: flex;
+  flex-direction: column;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-hud-plugin-card .ag-hud-sub-list {
+  border-left-color: rgba(255, 255, 255, 0.09);
+}
+
+#ag-hud-plugin-card .ag-hud-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+
+#ag-hud-plugin-card .ag-hud-sub-row + .ag-hud-sub-row {
+  border-top: 1px solid color-mix(in srgb, var(--border, rgba(128, 128, 128, 0.10)) 55%, transparent);
+}
+
+#ag-hud-plugin-card .ag-hud-sub-row .ag-hud-row-name {
+  font-size: 12.5px;
+}
+
+#ag-hud-plugin-card .ag-hud-sub-row .ag-hud-row-desc {
+  font-size: 11.5px;
+}
+
+/* Native compact font-size stepper (shares track surface & geometry with .ag-hud-seg) */
+.ag-hud-stepper {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 7px;
+  background-color: color-mix(in srgb, var(--foreground, #0D0F12) 6%, transparent);
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-hud-stepper {
+  background-color: rgba(255, 255, 255, 0.075);
+}
+
+.ag-hud-stepper-btn {
+  appearance: none;
+  border: none !important;
+  margin: 0;
+  padding: 0;
+  width: 24px;
+  height: 22px;
+  border-radius: 5px;
+  background-color: transparent;
+  color: var(--secondary-foreground, #4B5563) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease, opacity 0.14s ease;
+}
+
+.ag-hud-stepper-btn:hover:not(:disabled) {
+  background-color: var(--background, #FFFFFF) !important;
+  color: var(--foreground, #0D0F12) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-hud-stepper-btn:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--foreground, #EAF2F2) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+.ag-hud-stepper-btn:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.ag-hud-stepper-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.ag-hud-stepper-ico {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.ag-hud-stepper-val {
+  min-width: 48px;
+  padding: 0 4px;
+  text-align: center;
+  font-family: var(--ag-native-font, "Google Sans Flex", "Google Sans", system-ui, sans-serif) !important;
+  font-variant-numeric: tabular-nums;
+  font-synthesis-weight: none !important;
+  font-size: 12px !important;
+  font-weight: 450 !important;
+  line-height: 1.3 !important;
+  color: var(--foreground, #0D0F12) !important;
+  user-select: none;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-hud-stepper-val {
+  color: var(--foreground, #EAF2F2) !important;
 }
 
 #ag-hud-plugin-card .ag-hud-row-text {
@@ -281,4 +424,39 @@
   font-weight: 400;
   color: var(--muted-foreground, #6B7280);
   line-height: 1.4;
+}
+
+/* ============================================================================
+ * 4. Independent Custom Typography (System UI vs. Assistant Reply Area)
+ *    Active only when master switch sets html[data-ag-custom-typography="1"]
+ * ============================================================================ */
+
+html[data-ag-custom-typography="1"] {
+  --text-xs: calc(11px * var(--ag-ui-font-scale, 1));
+  --text-sm: calc(12px * var(--ag-ui-font-scale, 1));
+  --text-compact: calc(13px * var(--ag-ui-font-scale, 1));
+  --text-base: calc(14px * var(--ag-ui-font-scale, 1));
+  --text-lg: calc(16px * var(--ag-ui-font-scale, 1));
+  --text-xl: calc(18px * var(--ag-ui-font-scale, 1));
+  --text-2xl: calc(20px * var(--ag-ui-font-scale, 1));
+  --text-3xl: calc(24px * var(--ag-ui-font-scale, 1));
+}
+
+html[data-ag-custom-typography="1"] body {
+  font-size: var(--text-base);
+}
+
+html[data-ag-custom-typography="1"] :is(
+  [data-testid="agent-response"] [data-markdown-root],
+  [data-markdown-root]:not([data-testid*="thought"] *):not([data-testid*="thinking"] *)
+) {
+  --text-xs: calc(11px * var(--ag-reply-font-scale, 1));
+  --text-sm: calc(12px * var(--ag-reply-font-scale, 1));
+  --text-compact: calc(13px * var(--ag-reply-font-scale, 1));
+  --text-base: calc(14px * var(--ag-reply-font-scale, 1));
+  --text-lg: calc(16px * var(--ag-reply-font-scale, 1));
+  --text-xl: calc(18px * var(--ag-reply-font-scale, 1));
+  --text-2xl: calc(20px * var(--ag-reply-font-scale, 1));
+  --text-3xl: calc(24px * var(--ag-reply-font-scale, 1));
+  font-size: var(--text-base);
 }

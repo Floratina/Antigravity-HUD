@@ -304,6 +304,58 @@ impl Default for ModulesConfig {
     }
 }
 
+pub const DEFAULT_REPLY_FONT_SIZE: f64 = 15.0;
+pub const DEFAULT_UI_FONT_SIZE: f64 = 14.0;
+pub const MIN_REPLY_FONT_SIZE: f64 = 12.0;
+pub const MAX_REPLY_FONT_SIZE: f64 = 20.0;
+pub const MIN_UI_FONT_SIZE: f64 = 12.0;
+pub const MAX_UI_FONT_SIZE: f64 = 18.0;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypographyConfig {
+    pub enabled: bool,
+    pub reply_font_size: f64,
+    pub ui_font_size: f64,
+}
+
+impl Default for TypographyConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            reply_font_size: DEFAULT_REPLY_FONT_SIZE,
+            ui_font_size: DEFAULT_UI_FONT_SIZE,
+        }
+    }
+}
+
+pub fn sanitize_font_size(raw: f64, min: f64, max: f64, fallback: f64) -> f64 {
+    if !raw.is_finite() {
+        return fallback;
+    }
+    let clamped = raw.clamp(min, max);
+    (clamped * 2.0).round() / 2.0
+}
+
+fn parse_typography_config(val: Option<&Value>) -> TypographyConfig {
+    let mut cfg = TypographyConfig::default();
+    let Some(obj) = val.and_then(|v| v.as_object()) else {
+        return cfg;
+    };
+    if let Some(b) = obj.get("enabled").and_then(|v| v.as_bool()) {
+        cfg.enabled = b;
+    }
+    if let Some(n) = obj.get("replyFontSize").and_then(|v| v.as_f64()) {
+        cfg.reply_font_size =
+            sanitize_font_size(n, MIN_REPLY_FONT_SIZE, MAX_REPLY_FONT_SIZE, DEFAULT_REPLY_FONT_SIZE);
+    }
+    if let Some(n) = obj.get("uiFontSize").and_then(|v| v.as_f64()) {
+        cfg.ui_font_size =
+            sanitize_font_size(n, MIN_UI_FONT_SIZE, MAX_UI_FONT_SIZE, DEFAULT_UI_FONT_SIZE);
+    }
+    cfg
+}
+
 #[derive(Clone, Debug)]
 pub struct ActiveConfig {
     pub enabled: bool,
@@ -312,6 +364,7 @@ pub struct ActiveConfig {
     pub manual_context_limit: u64,
     pub fallback_context_limit: u64,
     pub modules: ModulesConfig,
+    pub typography: TypographyConfig,
     pub ssh_hosts: Vec<String>,
     pub allowed_origins: Vec<String>,
     pub endpoints: Vec<ChannelEndpoint>,
@@ -326,6 +379,7 @@ impl Default for ActiveConfig {
             manual_context_limit: 0,
             fallback_context_limit: 256_000,
             modules: ModulesConfig::default(),
+            typography: TypographyConfig::default(),
             ssh_hosts: Vec::new(),
             allowed_origins: DEFAULT_ALLOWED_ORIGINS.iter().map(|s| s.to_string()).collect(),
             endpoints: Vec::new(),
@@ -617,6 +671,36 @@ impl BundleController {
             mods_obj.insert("theme".to_string(), Value::Bool(false));
             mods_obj.insert("cdpAutoRelaunch".to_string(), Value::Bool(false));
         }
+        if let Some(typo_patch) = patch_obj.get("typography").and_then(|v| v.as_object()) {
+            let mut merged = parse_typography_config(cur_obj.get("typography"));
+            if let Some(b) = typo_patch.get("enabled").and_then(|v| v.as_bool()) {
+                merged.enabled = b;
+            }
+            if let Some(n) = typo_patch.get("replyFontSize").and_then(|v| v.as_f64()) {
+                merged.reply_font_size = sanitize_font_size(
+                    n,
+                    MIN_REPLY_FONT_SIZE,
+                    MAX_REPLY_FONT_SIZE,
+                    merged.reply_font_size,
+                );
+            }
+            if let Some(n) = typo_patch.get("uiFontSize").and_then(|v| v.as_f64()) {
+                merged.ui_font_size = sanitize_font_size(
+                    n,
+                    MIN_UI_FONT_SIZE,
+                    MAX_UI_FONT_SIZE,
+                    merged.ui_font_size,
+                );
+            }
+            cur_obj.insert(
+                "typography".to_string(),
+                json!({
+                    "enabled": merged.enabled,
+                    "replyFontSize": merged.reply_font_size,
+                    "uiFontSize": merged.ui_font_size,
+                }),
+            );
+        }
 
         let serialized = serde_json::to_string_pretty(&cur_val)
             .map_err(|e| format!("serialize config error: {}", e))?
@@ -736,6 +820,12 @@ impl BundleController {
             custom_js: bool_mod("customJs", true),
         };
 
+        let typography = if self.cli.safe_mode {
+            TypographyConfig::default()
+        } else {
+            parse_typography_config(user_cfg.get("typography"))
+        };
+
         let ssh_hosts: Vec<String> = user_cfg
             .get("sshHosts")
             .and_then(|v| v.as_array())
@@ -846,6 +936,7 @@ impl BundleController {
         let meta_json = serde_json::to_string(&json!({
             "telemetryCacheMode": telemetry_cache_mode,
             "modules": modules,
+            "typography": typography,
             "themeVars": theme_vars,
             "selectors": selectors,
         }))
@@ -900,6 +991,7 @@ impl BundleController {
             "i18nDict": merged_dict,
             "i18nSkip": skip_vec,
             "modules": modules,
+            "typography": typography,
             "selectors": selectors,
             "userConfig": {
                 "enabled": enabled,
@@ -907,6 +999,7 @@ impl BundleController {
                 "telemetryCacheMode": telemetry_cache_mode,
                 "contextLimit": context_limit_val,
                 "modules": modules,
+                "typography": typography,
                 "sshHosts": ssh_hosts,
                 "themeVars": theme_vars,
             },
@@ -924,6 +1017,7 @@ impl BundleController {
             manual_context_limit,
             fallback_context_limit,
             modules,
+            typography,
             ssh_hosts,
             allowed_origins,
             endpoints,
@@ -980,5 +1074,63 @@ mod tests {
         assert!(skips.contains("Worktree"));
         assert!(skips.contains("Cancel"));
         assert!(!skips.contains("Plan"));
+    }
+
+    #[test]
+    fn test_typography_config_parse_and_clamp() {
+        let def = parse_typography_config(None);
+        assert!(!def.enabled);
+        assert_eq!(def.reply_font_size, 15.0);
+        assert_eq!(def.ui_font_size, 14.0);
+
+        let raw = json!({
+            "enabled": true,
+            "replyFontSize": 15.26,
+            "uiFontSize": 99.0
+        });
+        let parsed = parse_typography_config(Some(&raw));
+        assert!(parsed.enabled);
+        assert_eq!(parsed.reply_font_size, 15.5);
+        assert_eq!(parsed.ui_font_size, MAX_UI_FONT_SIZE);
+
+        let low = json!({
+            "enabled": true,
+            "replyFontSize": 3.0,
+            "uiFontSize": 8.0
+        });
+        let parsed_low = parse_typography_config(Some(&low));
+        assert_eq!(parsed_low.reply_font_size, MIN_REPLY_FONT_SIZE);
+        assert_eq!(parsed_low.ui_font_size, MIN_UI_FONT_SIZE);
+    }
+
+    #[test]
+    fn test_apply_user_config_patch_typography() {
+        let tmp_root = env::temp_dir().join(format!(
+            "agy_hud_typo_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&tmp_root);
+        let ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+
+        ctrl.apply_user_config_patch(
+            r#"{"typography":{"enabled":true,"replyFontSize":15.5,"uiFontSize":13.5}}"#,
+        )
+        .expect("patch should succeed");
+        let saved = read_json_safe(&tmp_root.join("user").join("config.json"));
+        let parsed = parse_typography_config(saved.get("typography"));
+        assert!(parsed.enabled);
+        assert_eq!(parsed.reply_font_size, 15.5);
+        assert_eq!(parsed.ui_font_size, 13.5);
+
+        // Partial patch keeps untouched fields intact
+        ctrl.apply_user_config_patch(r#"{"typography":{"replyFontSize":15}}"#)
+            .expect("partial patch should succeed");
+        let saved2 = read_json_safe(&tmp_root.join("user").join("config.json"));
+        let parsed2 = parse_typography_config(saved2.get("typography"));
+        assert!(parsed2.enabled);
+        assert_eq!(parsed2.reply_font_size, 15.0);
+        assert_eq!(parsed2.ui_font_size, 13.5);
+
+        let _ = fs::remove_dir_all(&tmp_root);
     }
 }

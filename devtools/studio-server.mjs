@@ -136,6 +136,7 @@ function buildRealHudRuntimeJs(mode) {
     enabled: true,
     telemetryCacheMode: 'session',
     modules: Object.assign({}, MODULES),
+    typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
     sshHostsCount: 0
   };
   function teardownHudUi() {}
@@ -855,6 +856,10 @@ function buildPluginCardStageHtml() {
       enabled: true,
       telemetryCacheMode: state.telemetryCacheMode === 'step' ? 'step' : 'session',
       modules: Object.assign({}, E.MODULES, state.modules || {}),
+      typography: Object.assign(
+        { enabled: false, replyFontSize: 15, uiFontSize: 14 },
+        state.typography || {}
+      ),
       sshHostsCount: Number(state.sshHostsCount) || 0
     };
     Object.assign(E.MODULES, window.__ag_hud_runtime_cfg.modules);

@@ -34,12 +34,35 @@
     boot.modules || {}
   );
 
+  const TYPO_BOUNDS = {
+    reply: { min: 12, max: 20, def: 15 },
+    ui: { min: 12, max: 18, def: 14 }
+  };
+
+  function normalizeTypographyConfig(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const clampHalf = (val, b) => {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return b.def;
+      const clamped = Math.min(b.max, Math.max(b.min, n));
+      return Math.round(clamped * 2) / 2;
+    };
+    return {
+      enabled: Boolean(src.enabled),
+      replyFontSize: clampHalf(src.replyFontSize, TYPO_BOUNDS.reply),
+      uiFontSize: clampHalf(src.uiFontSize, TYPO_BOUNDS.ui)
+    };
+  }
+
+  const TYPOGRAPHY = normalizeTypographyConfig(boot.typography);
+
   window.__ag_hud_runtime_cfg = {
     backend: boot.backend || 'node-daemon',
     version: PATCH_VERSION,
     enabled: ENABLED,
     telemetryCacheMode: boot.telemetryCacheMode === 'step' ? 'step' : 'session',
     modules: Object.assign({}, MODULES),
+    typography: Object.assign({}, TYPOGRAPHY),
     sshHostsCount:
       boot.userConfig && Array.isArray(boot.userConfig.sshHosts) ? boot.userConfig.sshHosts.length : 0
   };
@@ -209,6 +232,29 @@
     }
   }
 
+  function applyTypographyConfig(rawTypo) {
+    const root = document.documentElement;
+    if (!root) return;
+    const cfg = rawTypo && typeof rawTypo === 'object' ? normalizeTypographyConfig(rawTypo) : null;
+    if (!cfg || !cfg.enabled) {
+      root.removeAttribute('data-ag-custom-typography');
+      root.style.removeProperty('--ag-ui-font-size');
+      root.style.removeProperty('--ag-ui-font-scale');
+      root.style.removeProperty('--ag-reply-font-size');
+      root.style.removeProperty('--ag-reply-font-scale');
+      return;
+    }
+    const uiScale = +(cfg.uiFontSize / 14).toFixed(6);
+    const replyScale = +(cfg.replyFontSize / 14).toFixed(6);
+    root.setAttribute('data-ag-custom-typography', '1');
+    root.style.setProperty('--ag-ui-font-size', cfg.uiFontSize + 'px');
+    root.style.setProperty('--ag-ui-font-scale', String(uiScale));
+    root.style.setProperty('--ag-reply-font-size', cfg.replyFontSize + 'px');
+    root.style.setProperty('--ag-reply-font-scale', String(replyScale));
+  }
+
+  window.__ag_apply_typography = applyTypographyConfig;
+
   const nowMono = () =>
     typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
 
@@ -283,7 +329,15 @@
     window.__ag_body_ready = false;
     window.__ag_sidecar_connected = false;
     applyThemeVars({});
-    for (const attr of ['data-ag-preset', 'data-ag-theme-mode', 'data-ag-page-type', 'data-ag-os', 'data-ag-custom-font-size']) {
+    applyTypographyConfig(null);
+    for (const attr of [
+      'data-ag-preset',
+      'data-ag-theme-mode',
+      'data-ag-page-type',
+      'data-ag-os',
+      'data-ag-custom-font-size',
+      'data-ag-custom-typography'
+    ]) {
       document.documentElement.removeAttribute(attr);
     }
     restoreAllTranslations(document.body);
@@ -359,6 +413,7 @@
       document.documentElement.removeAttribute(attr);
     }
   }
+  applyTypographyConfig(TYPOGRAPHY);
 
   let userStyle = document.getElementById('ag-user-custom-style');
   if (MODULES.customCss && CUSTOM_CSS_TEXT.trim()) {

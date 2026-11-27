@@ -15,6 +15,11 @@
     "customCss": true,
     "customJs": true
   },
+  "typography": {
+    "enabled": false,
+    "replyFontSize": 15,
+    "uiFontSize": 14
+  },
   "sshHosts": [],
   "themeVars": {}
 }

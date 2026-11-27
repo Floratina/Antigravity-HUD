@@ -129,3 +129,97 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
     fs.writeFileSync(catPath, origCatRaw, 'utf8');
   }
 });
+
+test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggles and clean teardown', () => {
+  const part00 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '00-head.js'), 'utf8');
+  const part70 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '70-hud-settings-ui.js'), 'utf8');
+
+  const attrs = new Map();
+  const styleProps = new Map();
+  const fakeDocEl = {
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+    removeAttribute: (k) => attrs.delete(k),
+    style: {
+      setProperty: (k, v) => styleProps.set(k, String(v)),
+      getPropertyValue: (k) => styleProps.get(k) || '',
+      removeProperty: (k) => styleProps.delete(k)
+    }
+  };
+  const fakeHead = {
+    appendChild: () => {},
+    insertBefore: () => {}
+  };
+  const fakeDoc = {
+    documentElement: fakeDocEl,
+    head: fakeHead,
+    body: null,
+    getElementsByTagName: () => [fakeHead],
+    getElementById: () => null,
+    createElement: () => ({ id: '', textContent: '', style: {}, setAttribute: () => {}, remove: () => {} }),
+    querySelectorAll: () => [],
+    addEventListener: () => {}
+  };
+  const sentPatches = [];
+  const win = {
+    location: { protocol: 'https:', hostname: '127.0.0.1', href: 'https://127.0.0.1/' },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    __agHudUpdateConfig: (raw) => sentPatches.push(JSON.parse(raw))
+  };
+  win.top = win;
+  win.window = win;
+
+  const combined =
+    part00 +
+    '\nfunction escapeStatusHtml(s){return String(s||"");}\n' +
+    part70 +
+    '\nwindow.__test_buildCard = buildHudPluginCardInnerHtml;\n})(__BOOT__);';
+
+  const sandbox = {
+    window: win,
+    document: fakeDoc,
+    navigator: { platform: 'Win32' },
+    performance: { now: () => 0 },
+    setInterval: () => 1,
+    clearInterval: () => {},
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    __BOOT__: {
+      backend: 'rust-sidecar',
+      version: '2.0.0-test',
+      enabled: true,
+      typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
+      modules: { i18n: true, metrics: true }
+    }
+  };
+  vm.runInNewContext(combined, sandbox);
+
+  // Disabled by default: no custom attribute or vars on <html>
+  assert.equal(attrs.get('data-ag-custom-typography'), undefined);
+  assert.equal(styleProps.size, 0);
+
+  // Enable master switch & verify independent scales
+  win.__ag_update_hud_config({ typography: { enabled: true, replyFontSize: 15, uiFontSize: 14 } });
+  assert.equal(attrs.get('data-ag-custom-typography'), '1');
+  assert.equal(styleProps.get('--ag-reply-font-size'), '15px');
+  assert.equal(styleProps.get('--ag-ui-font-size'), '14px');
+  assert.equal(styleProps.get('--ag-ui-font-scale'), '1');
+  assert.notEqual(styleProps.get('--ag-reply-font-scale'), '1');
+  assert.equal(sentPatches.length, 1);
+  assert.deepEqual(sentPatches[0].typography, { enabled: true, replyFontSize: 15, uiFontSize: 14 });
+
+  // Card HTML includes master switch and both sub-controls
+  const html = win.__test_buildCard();
+  assert.ok(html.includes('自定义字号'));
+  assert.ok(html.includes('回答区域字号'));
+  assert.ok(html.includes('系统界面字号'));
+  assert.ok(html.includes('15px'));
+  assert.ok(html.includes('14px'));
+
+  // Teardown cleanly restores host DOM
+  win.__ag_teardown_hud();
+  assert.equal(attrs.get('data-ag-custom-typography'), undefined);
+  assert.equal(styleProps.get('--ag-reply-font-size'), undefined);
+  assert.equal(styleProps.get('--ag-ui-font-size'), undefined);
+});
