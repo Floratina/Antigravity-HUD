@@ -2909,5 +2909,7 @@
   "Enter": null,
   "Enter Sends immediately": "Enter 立即发送消息。",
   "Alt+Enter Queues after the turn": "Alt+Enter 将消息发送至等待队列。",
-  "Alt+Enter On empty prompt, sends next in queue": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。"
+  "Alt+Enter On empty prompt, sends next in queue": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。",
+  "Permissions cannot be changed while the agent is running": "智能体运行时无法修改权限",
+  "No custom agents yet.": "尚无自定义智能体。"
 }

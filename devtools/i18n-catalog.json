@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T14:04:08.924Z",
+  "generatedAt": "2026-11-27T14:28:44.618Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -9,7 +9,7 @@
       "lastTranslation": "新建对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Conversation History": {
@@ -29,7 +29,7 @@
       "lastTranslation": "已固定对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Automations": {
@@ -39,7 +39,7 @@
       "lastTranslation": "自动化",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Customizations": {
@@ -49,7 +49,7 @@
       "lastTranslation": "自定义",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Projects": {
@@ -319,7 +319,7 @@
       "lastTranslation": "全部显示",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Open": {
@@ -339,7 +339,7 @@
       "lastTranslation": "关闭",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Edit": {
@@ -389,7 +389,7 @@
       "lastTranslation": "发送反馈",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Font": {
@@ -429,7 +429,7 @@
       "lastTranslation": "常规",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Application": {
@@ -439,7 +439,7 @@
       "lastTranslation": "应用",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Appearance": {
@@ -449,7 +449,7 @@
       "lastTranslation": "外观",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Models": {
@@ -459,7 +459,7 @@
       "lastTranslation": "模型",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Conversations": {
@@ -479,7 +479,7 @@
       "lastTranslation": "快捷键",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Keyboard shortcuts": {
@@ -489,7 +489,7 @@
       "lastTranslation": "键盘快捷键",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Account": {
@@ -539,7 +539,7 @@
       "lastTranslation": "权限",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "This Computer": {
@@ -559,7 +559,7 @@
       "lastTranslation": "远程",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Configure what the agent can do in local and remote conversations.": {
@@ -569,7 +569,7 @@
       "lastTranslation": "智能体在本地与远程对话中的操作权限。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Configure what the agent can do in local and remote conversations": {
@@ -589,7 +589,7 @@
       "lastTranslation": "远程对话中的智能体操作权限。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Controls permissions for remote conversations": {
@@ -679,7 +679,7 @@
       "lastTranslation": "浏览器",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Browser Javascript Execution Policy": {
@@ -829,7 +829,7 @@
       "lastTranslation": "完全放行",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件"
     },
     "Auto": {
@@ -939,7 +939,7 @@
       "lastTranslation": "立即发送",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Queue": {
@@ -949,7 +949,7 @@
       "lastTranslation": "加入队列",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Default": {
@@ -1409,7 +1409,7 @@
       "lastTranslation": "切换侧边栏",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Toggle Auxiliary Pane": {
@@ -1569,7 +1569,7 @@
       "lastTranslation": "智能体执行方式、排队消息发送时机与权限策略。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Configure when follow-up messages are sent.": {
@@ -1579,7 +1579,7 @@
       "lastTranslation": "智能体工作期间后续消息的发送时机。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Configure global allowed and denied resource permissions.": {
@@ -1609,7 +1609,7 @@
       "lastTranslation": "了解详情",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Controls the actions the agent can take.": {
@@ -1619,7 +1619,7 @@
       "lastTranslation": "智能体在本机可执行的操作范围。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Modify permissions for file, terminal, and MCP tools.": {
@@ -1869,7 +1869,7 @@
       "lastTranslation": "更改",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Browser Subagent": {
@@ -1989,7 +1989,7 @@
       "lastTranslation": "语音模式",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Voice": {
@@ -1999,7 +1999,7 @@
       "lastTranslation": "音色",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "The voice used in Voice mode. Powered by Gemini Live.": {
@@ -2009,7 +2009,7 @@
       "lastTranslation": "语音模式使用的音色，由 Gemini Live 提供支持。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Microphone": {
@@ -2019,7 +2019,7 @@
       "lastTranslation": "麦克风",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Input device for voice mode and dictation.": {
@@ -2029,7 +2029,7 @@
       "lastTranslation": "用于语音模式与听写的音频输入设备。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "System default": {
@@ -2039,7 +2039,7 @@
       "lastTranslation": "系统默认",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "How loud Antigravity's voice is.": {
@@ -2049,7 +2049,7 @@
       "lastTranslation": "Antigravity 语音播报的音量大小。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Manage Antigravity Insiders app settings.": {
@@ -2339,7 +2339,7 @@
       "lastTranslation": "未归入项目",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Rules": {
@@ -3219,7 +3219,7 @@
       "lastTranslation": "发送消息",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Manage your notification preferences.": {
@@ -3289,7 +3289,7 @@
       "lastTranslation": "音量",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Set the volume of agent sounds.": {
@@ -3559,7 +3559,7 @@
       "lastTranslation": "工作区",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "主界面 button 元素"
     },
     "Local": {
@@ -3759,7 +3759,7 @@
       "lastTranslation": "高级",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Chrome Binary Path": {
@@ -4509,7 +4509,7 @@
       "lastTranslation": "界面布局",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Knowledge Work": {
@@ -4519,7 +4519,7 @@
       "lastTranslation": "知识办公",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Simplified interface for research, writing, and everyday tasks.": {
@@ -4529,7 +4529,7 @@
       "lastTranslation": "面向资料研究、文档写作与日常事务的精简界面。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Simplified interface for research, writing, and everyday tasks": {
@@ -4549,7 +4549,7 @@
       "lastTranslation": "软件工程",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Full interface for coding, developer tools, and managing agents.": {
@@ -4559,7 +4559,7 @@
       "lastTranslation": "包含代码研发、开发者工具与智能体管理的完整界面。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Full interface for coding, developer tools, and managing agents": {
@@ -4789,7 +4789,7 @@
       "lastTranslation": "未设置",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Voice volume": {
@@ -4799,7 +4799,7 @@
       "lastTranslation": "语音音量",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Save audio recordings": {
@@ -6909,7 +6909,7 @@
       "lastTranslation": "显示选项",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Pinned Actions": {
@@ -6919,7 +6919,7 @@
       "lastTranslation": "固定操作项",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Subtitles": {
@@ -7629,7 +7629,7 @@
       "lastTranslation": "搜索对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Search customizations...": {
@@ -7999,7 +7999,7 @@
       "lastTranslation": "后退",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "主界面 button 元素（属性 aria-label）"
     },
     "Go Forward": {
@@ -8009,7 +8009,7 @@
       "lastTranslation": "前进",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "主界面 button 元素（属性 aria-label）"
     },
     "Go Back in Pane": {
@@ -8129,7 +8129,7 @@
       "lastTranslation": "新建项目",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Project options": {
@@ -8139,7 +8139,7 @@
       "lastTranslation": "项目选项",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "New Conversation in Project": {
@@ -8149,7 +8149,7 @@
       "lastTranslation": "在项目中新建对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Untitled Conversation": {
@@ -8329,7 +8329,7 @@
       "lastTranslation": "视图",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "主界面 button 元素"
     },
     "Window": {
@@ -8339,7 +8339,7 @@
       "lastTranslation": "窗口",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "主界面 button 元素"
     },
     "Check for Updates...": {
@@ -8729,7 +8729,7 @@
       "lastTranslation": "中止当前处理并立即发送新消息。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Interrupt the agent and send immediately": {
@@ -8749,7 +8749,7 @@
       "lastTranslation": "排入队列并在当前轮次完成后发送。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Queue until after the current turn": {
@@ -8789,7 +8789,7 @@
       "lastTranslation": "侧边栏",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "More actions": {
@@ -12289,7 +12289,7 @@
       "lastTranslation": "按计划自动执行提示词任务（如每日晨间汇总昨日更改），历次运行记录均会显示在此处。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "For example: Morning bug summary": {
@@ -19409,7 +19409,7 @@
       "lastTranslation": "输入框",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Queued messages": {
@@ -19419,7 +19419,7 @@
       "lastTranslation": "排队消息",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Enter to send": {
@@ -19439,7 +19439,7 @@
       "lastTranslation": "聊天输入框发送消息的按键方式。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Command setup script": {
@@ -22259,7 +22259,7 @@
       "lastTranslation": "本机",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Task": {
@@ -24869,7 +24869,7 @@
       "lastTranslation": "新增",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Constrain voice dictation to selected languages in priority order. Leave empty to auto-detect.": {
@@ -27859,7 +27859,7 @@
       "lastTranslation": "否",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Loading skills…": {
@@ -29049,7 +29049,7 @@
       "lastTranslation": "按 Enter 发送，按 Shift+Enter 换行。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Press Ctrl+Enter to send, Enter for a new line.": {
@@ -29059,7 +29059,7 @@
       "lastTranslation": "按 Ctrl+Enter 发送，按 Enter 换行。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Antigravity": {
@@ -29069,7 +29069,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Enter": {
@@ -29079,7 +29079,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Enter Sends immediately": {
@@ -29089,7 +29089,7 @@
       "lastTranslation": "Enter 立即发送消息。",
       "edited": false,
       "source": "dom-engine",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 <span>"
     },
     "Alt+Enter Queues after the turn": {
@@ -29099,7 +29099,7 @@
       "lastTranslation": "Alt+Enter 将消息发送至等待队列。",
       "edited": false,
       "source": "dom-engine",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 <span>"
     },
     "Alt+Enter On empty prompt, sends next in queue": {
@@ -29109,28 +29109,48 @@
       "lastTranslation": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。",
       "edited": false,
       "source": "dom-engine",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 <span>"
+    },
+    "Permissions cannot be changed while the agent is running": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "lastTranslation": "智能体运行时无法修改权限",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "主界面 <div>"
+    },
+    "No custom agents yet.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明（引擎实测捕获：左侧边栏导航区域 <p> · #customizations-installed）",
+      "uiRole": "界面文案",
+      "lastTranslation": "尚无自定义智能体。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-installed"
     }
   },
   "discovered": {
     "Antigravity HUD": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <h1> · #plugin-detail）",
-      "uiRole": "标题 / 标签",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T13:29:25.696Z",
-      "liveDomContext": "左侧边栏导航区域 <h1> · #plugin-detail"
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
     },
     "More actions for Antigravity HUD": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：左侧边栏导航区域 <button> · #plugin-detail（属性 aria-label））",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
       "uiRole": "悬浮/无障碍提示",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T13:29:25.697Z",
-      "liveDomContext": "左侧边栏导航区域 <button> · #plugin-detail（属性 aria-label）"
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
     },
     "Localization Debug Panel Scraping Rules": {
       "location": "对话工作区与工具栏",
@@ -29188,12 +29208,12 @@
     },
     "Low": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #orchestrator-picker-effort）",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #model-selector-effort-option）",
       "uiRole": "界面文案",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T13:32:46.498Z",
-      "liveDomContext": "展开菜单或悬浮气泡 <span> · #orchestrator-picker-effort"
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #model-selector-effort-option"
     },
     "High": {
       "location": "对话工作区与工具栏",
@@ -29259,12 +29279,18 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的弹窗确认标题、调研问题或交互询问文案（引擎实测捕获：左侧边栏导航区域 <h1> · #home-greeting）",
       "uiRole": "标题 / 标签",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:05:30.508Z",
       "liveDomContext": "左侧边栏导航区域 <h1> · #home-greeting"
     },
     "Good to see you, Floratina. What's next?": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的弹窗确认标题、调研问题或交互询问文案（引擎实测捕获：左侧边栏导航区域 <h1> · #home-greeting）",
       "uiRole": "标题 / 标签",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:09:08.344Z",
       "liveDomContext": "左侧边栏导航区域 <h1> · #home-greeting"
     },
     "Ctrl+,": {
@@ -29305,12 +29331,2280 @@
     },
     "1 task running": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <span> · #idle-status-text）",
-      "uiRole": "按钮 / 菜单项",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <span>）",
+      "uiRole": "界面文案",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T13:51:08.755Z",
-      "liveDomContext": "左侧边栏导航区域 <span> · #idle-status-text"
+      "liveDomContext": "主界面 <span>"
+    },
+    "Toggle Antigravity HUD": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:04:33.631Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label）"
+    },
+    "Outlook Mail": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:04:33.631Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Read-only Microsoft Outlook mail integration with a /check-outlook slash command for triaging, searching, and reading emails.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:04:33.632Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Toggle Outlook Mail": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:04:33.632Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label）"
+    },
+    "Unlock the power of agent swarms.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:04:33.632Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Toggle Swarm": {
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:04:33.633Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label）"
+    },
+    "// Greet a user by name": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Settings」内的 <span>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:08:07.517Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span>"
+    },
+    "`Hello, ${name}!`": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <span>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:08:07.517Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span>"
+    },
+    "Open image.png": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：输入框与底部工具栏 <button> · #input-attachment-open（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:10:02.069Z",
+      "liveDomContext": "输入框与底部工具栏 <button> · #input-attachment-open（属性 aria-label）"
+    },
+    "Remove image.png": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：输入框与底部工具栏 <button> · #input-attachment-remove（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:10:02.069Z",
+      "liveDomContext": "输入框与底部工具栏 <button> · #input-attachment-remove（属性 aria-label）"
+    },
+    "Extra High": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #model-selector-effort-option）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:10:03.154Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #model-selector-effort-option"
+    },
+    "Zoom 100%, reset to fit": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框内的 <button> · #media-modal-zoom-reset（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:10:12.790Z",
+      "liveDomContext": "弹出对话框内的 <button> · #media-modal-zoom-reset（属性 aria-label）"
+    },
+    "Antigravity Font Rendering Issues": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:16:48.474Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Antigravity Codex Theme Repository Fix": {
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面展示文本或辅助提示文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:16:48.765Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "CityUHK Application Guidance": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:16:51.506Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Plugins in Featured": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <div> · #featured-carousel-stage（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.663Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #featured-carousel-stage（属性 aria-label）"
+    },
+    "Firebase": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.663Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title）"
+    },
+    "Notion": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.663Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title）"
+    },
+    "Context7": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.663Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title）"
+    },
+    "Linear": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.664Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title）"
+    },
+    "Dynatrace": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.664Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title）"
+    },
+    "Stripe": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.664Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-member-tile（属性 title）"
+    },
+    "Prototype, build & run modern apps that users love with Firebase's backend, AI, and operational infrastructure.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #featured-carousel-description（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.664Z",
+      "liveDomContext": "左侧边栏导航区域 <p> · #featured-carousel-description（属性 title）"
+    },
+    "Add Firebase": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #featured-carousel-primary-action（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.664Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #featured-carousel-primary-action（属性 aria-label）"
+    },
+    "Details for Firebase": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #featured-carousel-actions（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.665Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #featured-carousel-actions（属性 aria-label）"
+    },
+    "Connect to Google Workspace, including Docs, Sheets, Slides, Drive, Calendar, and Gmail.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #customizations-marketplace）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
+    },
+    "Read, draft, and edit docs.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Google Docs": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Read, write, and format spreadsheets.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Google Sheets": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Read, edit, and export presentations.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Google Slides": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Search, upload, download, and share files.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #plugin-detail）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <p> · #plugin-detail"
+    },
+    "Install Google Drive": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Google Calendar": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Check availability, schedule events, and RSVP.": {
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Google Calendar": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Gmail": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Search, read, draft, and send emails in Gmail.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Gmail": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.717Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Build applications and shell workflows with the Gemini Interactions API, Decisions API, Live API, Genie 4 interactive worlds, and Gemini API CLI, including text, image, video, speech, and music generation, managed agents, and real-time multimodal streaming.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Gemini API": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Chrome DevTools": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Reliable automation, in-depth debugging, and performance analysis in Chrome using Chrome DevTools and Puppeteer": {
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Chrome DevTools": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Android CLI": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Core tools and knowledge required to develop for Android.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Android CLI": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Install Firebase": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Robotics": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Robotics skills for any robot: 3D perception, collision-free motion planning, visual servoing, robot bring-up, sim2real, agent iteration, MuJoCo simulation, SimReady 3D asset authoring and physics auditing, and a live MuJoCo Studio 3D web sidecar.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Robotics": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Google Antigravity SDK": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Using the Google Antigravity Python SDK to build AI agents": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Google Antigravity SDK": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "See more in Build with Google": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label）"
+    },
+    "See 9 more": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.718Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace"
+    },
+    "Canva": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Create, edit, review, resize, and brand-check Canva designs with the Canva MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Canva": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Figma": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Turn Figma designs into production code, map components with Code Connect, and create or edit Figma files in Antigravity.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Figma": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Connect your agent to invideo's AI-native video editor. It trims, grades and mixes on a real timeline while you watch every change land.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install invideo": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Mobbin": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Give your AI agent 600,000+ real app screens, and the skills to use them. Includes the Mobbin MCP and a skill that redesigns your screen from patterns real apps ship, in your own design system, with the references behind every change.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Mobbin": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Science": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <section> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <section> · #customizations-marketplace（属性 aria-label）"
+    },
+    "Agent skills, databases, and interactive viewers for scientific research.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #customizations-marketplace）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
+    },
+    "Science Overview": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Antigravity for science highlights, and an overview of the main science plugins.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Science Overview": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Genomics": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "AlphaGenome and major genetics databases to analyze DNA variants, gene regulation, and links between genes and disease.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Genomics": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Structural Biology": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "AlphaFold, 3D visualization tools, and protein databases to explore protein structures, sequences, pathways, and drug interactions.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Structural Biology": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Scientific Literature": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Search scientific papers, clinical trials, FDA records, and historical texts.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Scientific Literature": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Chemistry": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "RDKit cheminformatics, reaction and property tools, plus ChEMBL and PubChem, to work with molecules, their properties, and bioactivity data.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Chemistry": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Mass Spectrometry": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Collection of tools for tandem mass spectrometry (MS/MS) analysis, including spectrum preprocessing, GNPS and MoNA spectral library search, SIRIUS formula prediction, and MetFrag and MAGMa fragment annotation.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Mass Spectrometry": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.721Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Atlassian Teamwork Graph CLI": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.723Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Install Atlassian Teamwork Graph CLI": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.723Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Connect Antigravity to your ClickUp workspace — manage tasks, track time, and collaborate with your team without switching context.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install ClickUp": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Docusign": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Build, test, and debug Docusign integrations with developer skills for authentication, template-based signing, envelope status, and troubleshooting.": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Docusign": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Dropbox": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Connect Antigravity to Dropbox to search, inspect, summarize, share, collect uploads, organize folders, and clean up files with confirmation for write actions.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Dropbox": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Granola": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "The AI notepad for meetings. Connect to your meeting history and use your conversation context to get things done.": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Granola": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Install Linear": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "See more in Productivity & Project Management": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label）"
+    },
+    "See 4 more": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.724Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace"
+    },
+    "Cloudflare": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Build, deploy and manage apps on Cloudflare Workers, storage and AI, with platform skills and the Cloudflare API through one MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Cloudflare": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Netlify": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Build and deploy on Netlify: functions, edge functions, blobs, database, identity, forms, image CDN, caching, and AI Gateway, plus the Netlify MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Netlify": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Railway": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Deploy, configure, monitor, and troubleshoot apps, databases, and infrastructure on Railway from Antigravity with Railway's agent skill and hosted MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Railway": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Spacefast": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Turn an idea into a website, dashboard, report, or small web tool you can share. Build it in chat or bring your own work, and publish it with Spacefast.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Spacefast": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.725Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Vercel": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Build and deploy web apps and AI agents on Vercel with skills for Next.js, AI SDK, and cloud services, plus the official Vercel MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Vercel": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Wix": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Build Wix apps and headless sites, and manage Wix stores, bookings, CMS and more, with Wix CLI skills and the official Wix MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Wix": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "See more in Cloud Hosting & Deployment": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label）"
+    },
+    "See 1 more": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.726Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed"
+    },
+    "Arize AX": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Query Arize AX projects, traces, datasets, and experiments from Antigravity, with skills for tracing, evals, and prompt optimization.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Arize AX": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Auth0": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Add Auth0 authentication to any app: login, MFA, SSO, Organizations, RBAC, custom domains, and branding. Debug auth errors and migrate from other providers.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Auth0": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Base44": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Build and deploy Base44 full-stack apps: CLI project management, JavaScript/TypeScript SDK development, and production troubleshooting skills.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Base44": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Better Stack": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Investigate incidents, check who's on call, and query logs, metrics, traces, errors and RUM in Better Stack. Build dashboards and manage uptime monitors.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Better Stack": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Browserbase": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Give your agent a real browser: navigate, click, type, screenshot, and extract data from any site, locally or on Browserbase cloud browsers.": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Browserbase": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Clerk": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Add authentication and user management with Clerk. Skills for setup, frameworks, organizations, billing, webhooks, and testing, plus the Clerk MCP server.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Clerk": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "See more in Developer Tools": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label）"
+    },
+    "See more": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.727Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace"
+    },
+    "Bigin": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Manage your Bigin CRM from Antigravity: review pipelines, find contacts and deals, log calls, plan follow-ups, and email customers.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的功能开关或选项下方说明文字，解释开启或修改后的行为（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Bigin": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Databricks": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Databricks skills for the CLI, Apps, Lakebase, Model Serving, Lakeflow Jobs, Spark Declarative Pipelines, Declarative Automation Bundles (DABs), and classic-to-serverless migration.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Databricks": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Intercom": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Search Intercom conversations, contacts, and companies, spot support trends, and install the Intercom Messenger with secure identity verification.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Intercom": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Levels.fyi": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.728Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Salaries, jobs & career advice. Levels.fyi is your career companion to ensure you get paid fairly and find jobs you'll love.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Levels.fyi": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Semrush": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "SEO workflows on live Semrush data: keyword research, site audits, backlinks, competitor, traffic and market analytics, PPC, and AI brand visibility.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Semrush": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Install Stripe": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "See more in Business": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label）"
+    },
+    "See 6 more": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.729Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace"
+    },
+    "Looker": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Connect to your managed Looker MCP server to explore data, run saved Looks, build dashboards, and validate LookML.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Looker": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Build, test, and manage n8n workflows and Agents through your instance MCP server. Use official skills for node setup, credentials, and debugging.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install n8n": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Adspirer Marketing Analytics": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Read-only marketing analytics: report spend, conversions, CPA and ROAS across ad platforms, GA4 and Search Console. It never changes your accounts.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Adspirer Marketing Analytics": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Any.do": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Manage Any.do personal tasks, workspace boards and sections, subtasks, reminders, and connected calendar events from your agent.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Any.do": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Search European procurement data and manage your tender pipeline.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install cobrief": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Descrybe Legal Engine": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Research U.S. case law, statutes, regulations, and court rules. Find authorities, check quotations against opinions, and see how later courts cite a case.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Install Descrybe Legal Engine": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.730Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "See more in More Plugins": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:22.731Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace（属性 aria-label）"
+    },
+    "More actions for Outlook Mail": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:24.143Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "More actions for Swarm": {
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customization-card（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:17:24.144Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customization-card（属性 aria-label）"
+    },
+    "Search telemetry label references": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:13.215Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "You can change this in": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <div> · #voice-picker）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.779Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <div> · #voice-picker"
+    },
+    "Fola": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <div> · #voice-picker-name）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.779Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <div> · #voice-picker-name"
+    },
+    "Fola, voice 1 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-0（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-0（属性 aria-label）"
+    },
+    "Arlo, voice 2 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-1（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-1（属性 aria-label）"
+    },
+    "Cleo, voice 3 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-2（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-2（属性 aria-label）"
+    },
+    "Finn, voice 4 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-3（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-3（属性 aria-label）"
+    },
+    "Gero, voice 5 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-4（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-4（属性 aria-label）"
+    },
+    "Lora, voice 6 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-5（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-5（属性 aria-label）"
+    },
+    "Neno, voice 7 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-6（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-6（属性 aria-label）"
+    },
+    "Olin, voice 8 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-7（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-7（属性 aria-label）"
+    },
+    "Tari, voice 9 of 9": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-8（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.780Z",
+      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-8（属性 aria-label）"
+    },
+    "Search references via Git Bash": {
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面展示文本或辅助提示文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:31.948Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Git grep telemetry references": {
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:23:42.076Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Loading plugin...": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作进行中提示文案，任务完成后自动消失或切换（引擎实测捕获：左侧边栏导航区域 <div> · #plugin-detail）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:13.527Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #plugin-detail"
+    },
+    "Find last quarter's budget and share it with Alex": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #plugin-suggested-prompt-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:13.872Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-suggested-prompt-row"
+    },
+    "Move this week's design exports into the Launch folder": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #plugin-suggested-prompt-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:13.872Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-suggested-prompt-row"
+    },
+    "Download the Q3 report as a PDF": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #plugin-suggested-prompt-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:13.872Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-suggested-prompt-row"
+    },
+    "Summarize this design doc and list the open questions": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #plugin-suggested-prompt-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:19.307Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-suggested-prompt-row"
+    },
+    "Draft a launch announcement in a new doc from my notes": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #plugin-suggested-prompt-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:19.307Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-suggested-prompt-row"
+    },
+    "Reply to the open comments on my doc and resolve them": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #plugin-suggested-prompt-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:19.307Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-suggested-prompt-row"
+    },
+    "Filter skills and rules: All": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：左侧边栏导航区域 <button> · #skills-rules-filter（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.947Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #skills-rules-filter（属性 aria-label）"
+    },
+    "Comprehensive guide and reference for the Antigravity Customization System. Use to explain how customizations work, their loading priority, discovery mechanisms, and to guide the creation of skills, rules, plugins, hooks, and MCP servers.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.948Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
+    },
+    "More actions for agy-customizations": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.948Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for antigravity-guide": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.948Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for automation": {
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.948Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for conversations": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.949Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for generative_ui": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.949Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for mcp-app-development": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.949Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for migrate-agent-settings": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.949Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "Automatically migrate legacy workflows to modern skills across global and workspace configurations. Scans for existing workflows, creates target SKILL.md files, and safely archives old workflow files.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.949Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
+    },
+    "More actions for migrate-workflows": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.949Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.950Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
+    },
+    "More actions for permissioned-github": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.950Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for plugin": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.950Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for run-workflow": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.950Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "Global: Included by C:\\Users\\FloratinaSounds\\.gemini\\config\\skills.json": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.950Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for stageshow": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.950Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for swarm": {
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.951Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "ONLY for the native-swarm worker whose brief says it is the monitor. On a timer, it checks whether the whole swarm has stalled and calls on the one member who can unstick it. Coordinators and other workers: do not load this.": {
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.951Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
+    },
+    "More actions for swarm_monitor": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.951Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for swarm_pane": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.951Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "More actions for ui-plugin-navigation": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.951Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "See 1 more skills and rules": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:24.951Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
+    },
+    "15 tools enabled": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:59.456Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row"
+    },
+    "More actions for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:26:59.456Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable get_addon_status tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable disable_telemetry tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable get_scene_info tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable execute_blender_code tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable record_trajectory_feedback tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable look tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable generate_3d tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable generate_gaussian_world tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.423Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable search_assets tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable import_asset tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable search_mentions tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable open_viewport tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable viewport_latest tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable viewport_capture tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Disable viewport_pick tool for blender": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:03.424Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #mcp-server-row（属性 aria-label）"
+    },
+    "Global: Installed in C:\\Users\\FloratinaSounds\\.gemini\\GEMINI.md": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:45.272Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 aria-label）"
+    },
+    "Create with Prompt": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #sidecar-create-with-prompt）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:51.357Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #sidecar-create-with-prompt"
+    },
+    "Add automation": {
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #sidecar-new-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:27:51.357Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #sidecar-new-button（属性 aria-label）"
+    },
+    "Search Projects": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <input> · #project-selector-search（属性 placeholder））",
+      "uiRole": "输入框占位符",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.476Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <input> · #project-selector-search（属性 placeholder）"
+    },
+    "Floratina - Obsidian Vault": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.476Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title）"
+    },
+    "Nilesoft Shell": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.477Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title）"
+    },
+    "Refined Modals Obsidian": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.477Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title）"
+    },
+    "Refined Layout Obsidian": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.477Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title）"
+    },
+    "Obsidian2Anki - Obsidian Vault": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.477Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title）"
+    },
+    "Create a project on this computer or remotely.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：展开菜单或悬浮气泡 <span>（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T14:28:01.477Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span>（属性 title）"
     }
   },
   "dynamicRules": [

@@ -277,7 +277,7 @@
       : 'ag-tt-ok';
     const mainTpsDisplay = hasStepTps ? stepTps.toFixed(1) : '--';
     const speedSub = hasSessionAvgTps
-      ? '会话总计 ' + sessionAvgTps.toFixed(1) + ' t/s'
+      ? '会话均值 ' + sessionAvgTps.toFixed(1) + ' t/s'
       : hasStepTps
       ? '单步速度'
       : speedReason === 'short_timing'
@@ -285,7 +285,7 @@
       : speedReason === 'canceled'
       ? '已取消'
       : '暂无样本';
-    const hasSessionCache = parseFloat(sessionCacheRate) > 0;
+    const hasStepCache = parseFloat(lastCacheRate) > 0;
     const liveChipClass =
       lastErrorMsg && !compactingNow && !generatingPending && !pendingRetrying
         ? ' is-error'
@@ -514,13 +514,13 @@
       '<div class="ag-tt-bento-lbl">缓存命中</div>' +
       '<div class="ag-tt-bento-val-row">' +
       '<span class="ag-tt-bento-val' +
-      (hasSessionCache ? ' ag-tt-val-good' : '') +
+      (hasStepCache ? ' ag-tt-val-good' : '') +
       '">' +
-      sessionCacheRate +
+      lastCacheRate +
       '%</span>' +
       '</div>' +
-      '<div class="ag-tt-bento-sub">本次 ' +
-      lastCacheRate +
+      '<div class="ag-tt-bento-sub">会话累计 ' +
+      sessionCacheRate +
       '%</div>' +
       '</div>' +
       '</div>' +
