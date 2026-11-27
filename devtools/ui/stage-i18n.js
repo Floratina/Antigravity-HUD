@@ -1,0 +1,753 @@
+/* ============================================================================
+ * devtools/ui/stage-i18n.js — Full Chinese Localization Workbench
+ * Reads & writes `core/i18n.json` directly (not user/i18n.override.json),
+ * shows Chinese UI location & context notes, supports Skip ("不翻译"),
+ * live CDP window scanning, and live single-phrase translation testing.
+ * ============================================================================ */
+(function () {
+  var PAGE_SIZE = 60;
+
+  var state = {
+    loaded: false,
+    loading: false,
+    scanning: false,
+    entries: [],
+    dynamicRules: [],
+    locations: [],
+    stats: { totalStatic: 0, translated: 0, skipped: 0, untranslated: 0, caseChanged: 0, dynamicRules: 0, liveVisible: 0 },
+    pluginDirExists: false,
+    pluginSynced: false,
+    autoSync: localStorage.getItem('ag-studio-autosync') !== '0',
+    filterStatus: 'all',       // all | translated | skipped | case-changed | untranslated | dynamic | visible
+    filterLocation: '',
+    search: '',
+    page: 1,
+    testerOpen: false,
+    testerMode: 'text',
+    testerInput: ''
+  };
+
+  var searchTimer = 0;
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function syncTesterDictionary() {
+    if (!window.__AG_I18N_TESTER__) return;
+    var dict = {};
+    var skips = [];
+    for (var i = 0; i < state.entries.length; i++) {
+      var e = state.entries[i];
+      if (e.kind !== 'static') continue;
+      if (e.skipped) skips.push(e.key);
+      else if (e.value) dict[e.key] = e.value;
+    }
+    window.__AG_I18N_TESTER__.setData(dict, skips);
+    updateTesterOutput();
+  }
+
+  function updateTesterOutput() {
+    var outEl = document.getElementById('i18n-tester-out');
+    if (!outEl) return;
+    var input = state.testerInput;
+    if (!input.trim()) {
+      outEl.innerHTML = '<span style="color:var(--fg-3)">输入任意界面英文（例如 <code>Worked for 12s</code>、<code>Plan</code>、<code>Select model, current: Gemini</code>）测试真实引擎输出</span>';
+      return;
+    }
+    if (!window.__AG_I18N_TESTER__) {
+      outEl.textContent = '翻译试跑引擎加载中…';
+      return;
+    }
+    var res = window.__AG_I18N_TESTER__.test(input, state.testerMode);
+    var tone = res.kind === 'skip' ? 'warn' : res.matched ? 'ok' : 'err';
+    outEl.innerHTML =
+      '<span class="tag" data-tone="' + tone + '">' + escHtml(res.note) + '</span>' +
+      '<span>结果：<strong>' + escHtml(res.output) + '</strong></span>';
+  }
+
+  async function fetchList(silent) {
+    state.loading = true;
+    try {
+      var res = await fetch('/api/i18n/list');
+      var data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || '加载词典失败');
+      state.entries = data.entries || [];
+      state.dynamicRules = data.dynamicRules || [];
+      state.locations = data.locations || [];
+      state.stats = data.stats || state.stats;
+      state.pluginDirExists = Boolean(data.pluginDirExists);
+      state.pluginSynced = Boolean(data.pluginSynced);
+      state.loaded = true;
+      var navBadge = document.getElementById('nav-i18n-count');
+      if (navBadge) navBadge.textContent = String(state.stats.totalStatic + state.stats.untranslated + (state.stats.caseChanged || 0));
+      syncTesterDictionary();
+      render();
+      if (!silent && window.StudioApp) {
+        // quiet on initial load
+      }
+    } catch (err) {
+      if (window.StudioApp) window.StudioApp.showToast(err.message || '加载失败', 'err', 3200);
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  async function saveOps(ops, successMsg) {
+    try {
+      var res = await fetch('/api/i18n/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ops: ops, autoSync: state.autoSync })
+      });
+      var data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || '保存失败');
+      await fetchList(true);
+      if (window.StudioApp && successMsg) {
+        var extra = state.autoSync && data.sync && data.sync.ok ? '（已自动同步到插件）' : '';
+        window.StudioApp.showToast(successMsg + extra, 'ok', 2200);
+      }
+      return true;
+    } catch (err) {
+      if (window.StudioApp) window.StudioApp.showToast(err.message || '保存失败', 'err', 3200);
+      return false;
+    }
+  }
+
+  function getFilteredItems() {
+    var q = state.search.trim().toLowerCase();
+    var loc = state.filterLocation;
+
+    if (state.filterStatus === 'dynamic') {
+      return state.dynamicRules.filter(function (r) {
+        if (loc && r.location !== loc) return false;
+        if (!q) return true;
+        return (
+          (r.pattern || '').toLowerCase().indexOf(q) >= 0 ||
+          (r.exampleEn || '').toLowerCase().indexOf(q) >= 0 ||
+          (r.exampleZh || '').toLowerCase().indexOf(q) >= 0 ||
+          (r.location || '').toLowerCase().indexOf(q) >= 0 ||
+          (r.context || '').toLowerCase().indexOf(q) >= 0
+        );
+      });
+    }
+
+    return state.entries.filter(function (e) {
+      if (state.filterStatus === 'translated' && e.status !== 'translated') return false;
+      if (state.filterStatus === 'skipped' && e.status !== 'skipped') return false;
+      if (state.filterStatus === 'case-changed' && e.status !== 'case-changed') return false;
+      if (state.filterStatus === 'untranslated' && e.status !== 'untranslated') return false;
+      if (state.filterStatus === 'visible' && !e.liveSeen) return false;
+      if (loc && e.location !== loc) return false;
+      if (!q) return true;
+      return (
+        e.key.toLowerCase().indexOf(q) >= 0 ||
+        String(e.value || '').toLowerCase().indexOf(q) >= 0 ||
+        String(e.caseMatchKey || '').toLowerCase().indexOf(q) >= 0 ||
+        String(e.caseMatchVal || '').toLowerCase().indexOf(q) >= 0 ||
+        String(e.lastTranslation || '').toLowerCase().indexOf(q) >= 0 ||
+        String(e.location || '').toLowerCase().indexOf(q) >= 0 ||
+        String(e.context || '').toLowerCase().indexOf(q) >= 0
+      );
+    });
+  }
+
+  function ensureShellMounted() {
+    var root = document.getElementById('i18n-root');
+    if (!root || root.getAttribute('data-mounted') === '1') return;
+    root.setAttribute('data-mounted', '1');
+    root.innerHTML =
+      '<div class="i18n-toolbar">' +
+        '<div class="i18n-toolbar-row">' +
+          '<input type="search" class="i18n-search" id="i18n-search" placeholder="搜索英文原文、中文译文、出现位置或上下文说明…" />' +
+          '<select class="i18n-select" id="i18n-loc-select"><option value="">全部界面位置</option></select>' +
+          '<div class="i18n-toolbar-actions">' +
+            '<label class="inline-toggle" title="修改 core/i18n.json 后自动拷贝到本机运行中的插件目录，约 1 秒后生效">' +
+              '<button type="button" class="switch" role="switch" id="sw-i18n-autosync" aria-checked="true"><span class="switch-thumb"></span></button>' +
+              '<span>保存自动同步插件</span>' +
+            '</label>' +
+            '<button type="button" class="btn-subtle" id="btn-i18n-tester">单句翻译试跑</button>' +
+            '<button type="button" class="btn-subtle" id="btn-i18n-scan">扫描当前窗口</button>' +
+            '<button type="button" class="btn-subtle" id="btn-i18n-bundle" title="从 Antigravity 前端脚本一次性提取全部界面文案（含所有设置页、弹窗和菜单）">提取全部界面文本</button>' +
+            '<button type="button" class="btn-primary" id="btn-i18n-add">+ 新增词条</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="i18n-toolbar-row">' +
+          '<div class="seg" id="i18n-status-seg" role="group" aria-label="状态筛选"></div>' +
+          '<div class="i18n-toolbar-actions">' +
+            '<button type="button" class="btn-primary" id="btn-i18n-apply-case" style="display:none;">一键全部沿用原译文</button>' +
+            '<span class="stage-meta" id="i18n-sync-meta">直接读写 core/i18n.json</span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="i18n-tester" id="i18n-tester-bar">' +
+        '<input type="text" class="ctrl-input" style="max-width:340px;" id="i18n-tester-input" placeholder="输入英文原文测试真实翻译引擎结果…" />' +
+        '<div class="seg">' +
+          '<button type="button" class="seg-btn is-active" data-tester-mode="text">文本节点</button>' +
+          '<button type="button" class="seg-btn" data-tester-mode="attr">属性 (aria-label)</button>' +
+        '</div>' +
+        '<div class="i18n-tester-out" id="i18n-tester-out"></div>' +
+      '</div>' +
+
+      '<div class="i18n-table-wrap" id="i18n-table-wrap">' +
+        '<table class="i18n-table">' +
+          '<thead><tr>' +
+            '<th class="col-orig">英文原文</th>' +
+            '<th class="col-ctx">出现位置与上下文（中文描述）</th>' +
+            '<th class="col-zh">当前译文（直接写入 core/i18n.json）</th>' +
+            '<th class="col-act">不翻译 / 操作</th>' +
+          '</tr></thead>' +
+          '<tbody id="i18n-tbody"></tbody>' +
+        '</table>' +
+      '</div>' +
+
+      '<div class="i18n-footer">' +
+        '<span id="i18n-footer-info">正在加载词典…</span>' +
+        '<div class="pager">' +
+          '<button type="button" class="btn-ghost" id="btn-i18n-prev">上一页</button>' +
+          '<span id="i18n-page-label">1 / 1</span>' +
+          '<button type="button" class="btn-ghost" id="btn-i18n-next">下一页</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<!-- Modal: Add Entry / Edit Context -->' +
+      '<div class="modal-backdrop" id="i18n-modal">' +
+        '<div class="modal-box">' +
+          '<div class="modal-title" id="i18n-modal-title">新增本地化词条</div>' +
+          '<div class="field-blk">' +
+            '<label class="field-lbl">英文原文（精确匹配）</label>' +
+            '<input type="text" class="ctrl-input" id="m-orig" placeholder="例如：Open in Browser" />' +
+          '</div>' +
+          '<div class="field-blk">' +
+            '<label class="field-lbl">出现位置（模块分组）</label>' +
+            '<input type="text" class="ctrl-input" id="m-loc" list="m-loc-datalist" placeholder="例如：对话工作区与工具栏" />' +
+            '<datalist id="m-loc-datalist"></datalist>' +
+          '</div>' +
+          '<div class="field-blk">' +
+            '<label class="field-lbl">中文上下文说明</label>' +
+            '<textarea class="zh-editor" id="m-ctx" rows="2" placeholder="说明这条英文出现在什么位置、是什么控件或语境"></textarea>' +
+          '</div>' +
+          '<div class="field-blk" id="m-zh-wrap">' +
+            '<label class="field-lbl">中文译文（勾选下方“不翻译”时可留空）</label>' +
+            '<textarea class="zh-editor" id="m-zh" rows="2" placeholder="填写中文译文"></textarea>' +
+          '</div>' +
+          '<div class="ctrl-row" id="m-skip-wrap">' +
+            '<span class="ctrl-row-label">直接标记为不翻译（跳过）</span>' +
+            '<button type="button" class="switch" role="switch" aria-checked="false" id="m-skip"><span class="switch-thumb"></span></button>' +
+          '</div>' +
+          '<div class="modal-actions">' +
+            '<button type="button" class="btn-ghost" id="m-cancel">取消</button>' +
+            '<button type="button" class="btn-primary" id="m-submit">保存</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    // Bind persistent controls once
+    var searchEl = document.getElementById('i18n-search');
+    searchEl.addEventListener('input', function () {
+      if (searchTimer) clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        state.search = searchEl.value;
+        state.page = 1;
+        renderTableOnly();
+      }, 120);
+    });
+
+    var locSel = document.getElementById('i18n-loc-select');
+    locSel.addEventListener('change', function () {
+      state.filterLocation = locSel.value;
+      state.page = 1;
+      renderTableOnly();
+    });
+
+    var swAuto = document.getElementById('sw-i18n-autosync');
+    swAuto.setAttribute('aria-checked', state.autoSync ? 'true' : 'false');
+    swAuto.addEventListener('click', function () {
+      state.autoSync = !state.autoSync;
+      localStorage.setItem('ag-studio-autosync', state.autoSync ? '1' : '0');
+      swAuto.setAttribute('aria-checked', state.autoSync ? 'true' : 'false');
+    });
+
+    document.getElementById('btn-i18n-tester').addEventListener('click', function () {
+      state.testerOpen = !state.testerOpen;
+      var bar = document.getElementById('i18n-tester-bar');
+      if (bar) bar.classList.toggle('is-open', state.testerOpen);
+      updateTesterOutput();
+    });
+
+    var testerInput = document.getElementById('i18n-tester-input');
+    testerInput.addEventListener('input', function () {
+      state.testerInput = testerInput.value;
+      updateTesterOutput();
+    });
+    document.querySelectorAll('[data-tester-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.testerMode = btn.getAttribute('data-tester-mode');
+        document.querySelectorAll('[data-tester-mode]').forEach(function (b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+        updateTesterOutput();
+      });
+    });
+
+    var btnScan = document.getElementById('btn-i18n-scan');
+    btnScan.addEventListener('click', async function () {
+      if (state.scanning) return;
+      state.scanning = true;
+      btnScan.disabled = true;
+      btnScan.textContent = '扫描中…';
+      try {
+        var res = await fetch('/api/i18n/scan-live', { method: 'POST' });
+        var data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '窗口扫描失败');
+        await fetchList(true);
+        if (window.StudioApp) {
+          window.StudioApp.showToast(
+            '扫描完成：共抓到 ' + data.totalScanned + ' 条可见文本，匹配词典 ' + data.matchedExisting + ' 条，新发现未翻译 ' + data.newlyDiscovered + ' 条',
+            'ok',
+            4200
+          );
+        }
+        if (data.newlyDiscovered > 0) {
+          state.filterStatus = 'untranslated';
+          state.page = 1;
+          render();
+        }
+      } catch (err) {
+        if (window.StudioApp) window.StudioApp.showToast(err.message || '扫描失败', 'warn', 4200);
+      } finally {
+        state.scanning = false;
+        btnScan.disabled = false;
+        btnScan.textContent = '扫描当前窗口';
+      }
+    });
+
+    var btnBundle = document.getElementById('btn-i18n-bundle');
+    btnBundle.addEventListener('click', async function () {
+      if (state.scanning) return;
+      state.scanning = true;
+      btnBundle.disabled = true;
+      btnBundle.textContent = '全量提取中…';
+      try {
+        var res = await fetch('/api/i18n/scan-bundle', { method: 'POST' });
+        var data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '全量提取失败');
+        await fetchList(true);
+        if (window.StudioApp) {
+          window.StudioApp.showToast(
+            '提取完成：共分析 ' + data.totalExtracted + ' 条界面文本（已收录 ' + data.matchedExisting + ' · 大小写变更 ' + data.caseChangedCount + ' · 新增未翻译 ' + data.brandNewCount + '）',
+            'ok',
+            5000
+          );
+        }
+        if (data.caseChangedCount > 0) {
+          state.filterStatus = 'case-changed';
+          state.page = 1;
+          render();
+        } else if (data.brandNewCount > 0) {
+          state.filterStatus = 'untranslated';
+          state.page = 1;
+          render();
+        }
+      } catch (err) {
+        if (window.StudioApp) window.StudioApp.showToast(err.message || '提取失败', 'warn', 4200);
+      } finally {
+        state.scanning = false;
+        btnBundle.disabled = false;
+        btnBundle.textContent = '提取全部界面文本';
+      }
+    });
+
+    var btnApplyCase = document.getElementById('btn-i18n-apply-case');
+    btnApplyCase.addEventListener('click', async function () {
+      var list = state.entries.filter(function (e) { return e.status === 'case-changed' && e.caseMatchVal; });
+      if (!list.length) return;
+      btnApplyCase.disabled = true;
+      btnApplyCase.textContent = '正在写入…';
+      var ops = list.map(function (e) {
+        return { action: 'add', key: e.key, value: e.caseMatchVal, location: e.location, context: e.context };
+      });
+      await saveOps(ops, '已批量写入 ' + ops.length + ' 条大小写变更词条到 core/i18n.json');
+      btnApplyCase.disabled = false;
+    });
+
+    document.getElementById('btn-i18n-prev').addEventListener('click', function () {
+      if (state.page > 1) {
+        state.page--;
+        renderTableOnly();
+        document.getElementById('i18n-table-wrap').scrollTop = 0;
+      }
+    });
+    document.getElementById('btn-i18n-next').addEventListener('click', function () {
+      state.page++;
+      renderTableOnly();
+      document.getElementById('i18n-table-wrap').scrollTop = 0;
+    });
+
+    // Modal wiring (reused for Add Entry & Edit Context)
+    var modalMode = 'add';
+    var modalTargetKey = '';
+    var modalEl = document.getElementById('i18n-modal');
+    var mSkip = document.getElementById('m-skip');
+
+    function openModal(mode, item) {
+      modalMode = mode;
+      modalTargetKey = item ? item.key : '';
+      document.getElementById('i18n-modal-title').textContent = mode === 'meta' ? '编辑位置与中文上下文说明' : '新增本地化词条';
+      var origEl = document.getElementById('m-orig');
+      origEl.value = item ? item.key : '';
+      origEl.disabled = mode === 'meta';
+      document.getElementById('m-loc').value = item ? item.location || '' : '';
+      document.getElementById('m-ctx').value = item ? item.context || '' : '';
+      document.getElementById('m-zh').value = item && item.value ? item.value : '';
+      document.getElementById('m-zh-wrap').style.display = mode === 'meta' ? 'none' : 'flex';
+      document.getElementById('m-skip-wrap').style.display = mode === 'meta' ? 'none' : 'flex';
+      mSkip.setAttribute('aria-checked', 'false');
+      document.getElementById('m-zh').disabled = false;
+      modalEl.classList.add('is-open');
+    }
+
+    window.__ag_open_i18n_modal = openModal;
+
+    document.getElementById('btn-i18n-add').addEventListener('click', function () {
+      openModal('add', null);
+    });
+    mSkip.addEventListener('click', function () {
+      var next = mSkip.getAttribute('aria-checked') !== 'true';
+      mSkip.setAttribute('aria-checked', next ? 'true' : 'false');
+      document.getElementById('m-zh').disabled = next;
+    });
+    document.getElementById('m-cancel').addEventListener('click', function () {
+      modalEl.classList.remove('is-open');
+    });
+    modalEl.addEventListener('click', function (e) {
+      if (e.target === modalEl) modalEl.classList.remove('is-open');
+    });
+    document.getElementById('m-submit').addEventListener('click', async function () {
+      var orig = document.getElementById('m-orig').value.trim();
+      var loc = document.getElementById('m-loc').value.trim();
+      var ctx = document.getElementById('m-ctx').value.trim();
+      var zh = document.getElementById('m-zh').value.trim();
+      var wantSkip = mSkip.getAttribute('aria-checked') === 'true';
+
+      if (modalMode === 'meta') {
+        var ok1 = await saveOps([{ action: 'meta', key: modalTargetKey, location: loc, context: ctx }], '已更新上下文说明');
+        if (ok1) modalEl.classList.remove('is-open');
+        return;
+      }
+
+      if (!orig) {
+        if (window.StudioApp) window.StudioApp.showToast('请先填写英文原文', 'warn', 2400);
+        return;
+      }
+      if (!wantSkip && !zh) {
+        if (window.StudioApp) window.StudioApp.showToast('请填写中文译文，或勾选“标记为不翻译”', 'warn', 2400);
+        return;
+      }
+      var op = wantSkip
+        ? { action: 'skip', key: orig, location: loc, context: ctx }
+        : { action: 'add', key: orig, value: zh, location: loc, context: ctx };
+      var ok2 = await saveOps([op], wantSkip ? '已新增并标记为跳过' : '已新增词条并写入 core/i18n.json');
+      if (ok2) modalEl.classList.remove('is-open');
+    });
+  }
+
+  function render() {
+    ensureShellMounted();
+    var st = state.stats;
+
+    // Status filter pills
+    var seg = document.getElementById('i18n-status-seg');
+    var caseCount = st.caseChanged || 0;
+    var tabs = [
+      { id: 'all', label: '全部 (' + (st.totalStatic + st.untranslated + caseCount) + ')' },
+      { id: 'case-changed', label: '大小写变更 (' + caseCount + ')' },
+      { id: 'untranslated', label: '未翻译 (' + st.untranslated + ')' },
+      { id: 'translated', label: '已翻译 (' + st.translated + ')' },
+      { id: 'skipped', label: '已跳过 (' + st.skipped + ')' },
+      { id: 'visible', label: '当前窗口可见 (' + st.liveVisible + ')' },
+      { id: 'dynamic', label: '动态规则 (' + st.dynamicRules + ')' }
+    ];
+    seg.innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="seg-btn' + (state.filterStatus === t.id ? ' is-active' : '') + '" data-i18n-status="' + t.id + '">' + t.label + '</button>';
+    }).join('');
+    seg.querySelectorAll('[data-i18n-status]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.filterStatus = btn.getAttribute('data-i18n-status');
+        state.page = 1;
+        render();
+      });
+    });
+
+    var btnApplyCase = document.getElementById('btn-i18n-apply-case');
+    if (btnApplyCase) {
+      if (state.filterStatus === 'case-changed' && caseCount > 0) {
+        btnApplyCase.style.display = 'inline-flex';
+        btnApplyCase.textContent = '一键全部沿用原译文 (' + caseCount + ' 条)';
+      } else {
+        btnApplyCase.style.display = 'none';
+      }
+    }
+
+    // Locations dropdown & datalist
+    var locSel = document.getElementById('i18n-loc-select');
+    var locOpts = '<option value="">全部界面位置 (' + state.locations.length + ')</option>' +
+      state.locations.map(function (loc) {
+        return '<option value="' + escHtml(loc) + '"' + (state.filterLocation === loc ? ' selected' : '') + '>' + escHtml(loc) + '</option>';
+      }).join('');
+    locSel.innerHTML = locOpts;
+
+    var dl = document.getElementById('m-loc-datalist');
+    if (dl) {
+      dl.innerHTML = state.locations.map(function (loc) { return '<option value="' + escHtml(loc) + '"></option>'; }).join('');
+    }
+
+    var syncMeta = document.getElementById('i18n-sync-meta');
+    if (syncMeta) {
+      syncMeta.textContent = state.pluginDirExists
+        ? (state.pluginSynced ? '主词典与运行插件已同步 · core/i18n.json' : '主词典有未同步改动 · 可点右上角「同步到插件」')
+        : '直接读写 core/i18n.json';
+    }
+
+    renderTableOnly();
+  }
+
+  function renderTableOnly() {
+    var tbody = document.getElementById('i18n-tbody');
+    if (!tbody) return;
+
+    var items = getFilteredItems();
+    var total = items.length;
+    var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (state.page > totalPages) state.page = totalPages;
+    var start = (state.page - 1) * PAGE_SIZE;
+    var slice = items.slice(start, start + PAGE_SIZE);
+
+    document.getElementById('i18n-page-label').textContent = state.page + ' / ' + totalPages;
+    document.getElementById('btn-i18n-prev').disabled = state.page <= 1;
+    document.getElementById('btn-i18n-next').disabled = state.page >= totalPages;
+    document.getElementById('i18n-footer-info').textContent =
+      '当前筛选共 ' + total + ' 条（显示第 ' + (total === 0 ? 0 : start + 1) + '–' + (start + slice.length) + ' 条）';
+
+    if (slice.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="4" style="padding:36px 18px;text-align:center;color:var(--fg-3);">' +
+          (state.filterStatus === 'untranslated'
+            ? '暂无未收录的新英文文案，可点击上方「扫描当前窗口」从 Antigravity 实时采集。'
+            : state.filterStatus === 'visible'
+            ? '尚未执行窗口扫描，请点击上方「扫描当前窗口」查看当前屏幕中的词条。'
+            : '没有符合当前筛选条件的词条。') +
+        '</td></tr>';
+      return;
+    }
+
+    // Special read-only view for dynamic regex / contextual disambiguation rules
+    if (state.filterStatus === 'dynamic') {
+      tbody.innerHTML = slice.map(function (r) {
+        var kindTag = r.kind === 'contextual'
+          ? '<span class="tag" data-tone="accent">上下文消歧</span>'
+          : '<span class="tag" data-tone="warn">动态正则模板</span>';
+        return (
+          '<tr>' +
+            '<td><div class="orig-text">' + escHtml(r.pattern) + '</div>' +
+              '<div class="orig-meta-row">' + kindTag + '<span class="tag">示例：' + escHtml(r.exampleEn) + '</span></div></td>' +
+            '<td><div class="ctx-loc">' + escHtml(r.location) + '</div><div class="ctx-desc">' + escHtml(r.context) + '</div></td>' +
+            '<td><div style="font-size:12.5px;color:var(--fg);">' + escHtml(r.exampleZh) + '</div>' +
+              '<div class="zh-sub"><span>定义于 core/runtime/60-i18n-engine.js</span></div></td>' +
+            '<td><button type="button" class="btn-subtle" data-try-rule="' + escHtml(r.exampleEn) + '">试跑示例</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+      tbody.querySelectorAll('[data-try-rule]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.testerOpen = true;
+          state.testerInput = btn.getAttribute('data-try-rule') || '';
+          document.getElementById('i18n-tester-bar').classList.add('is-open');
+          document.getElementById('i18n-tester-input').value = state.testerInput;
+          updateTesterOutput();
+        });
+      });
+      return;
+    }
+
+    // Standard editable static & discovered entries
+    tbody.innerHTML = slice.map(function (item, idx) {
+      var rows = item.key.length > 52 || String(item.value || '').length > 42 ? 2 : 1;
+      var tags = [];
+      if (item.status === 'case-changed') tags.push('<span class="tag" data-tone="err">大小写变更</span>');
+      if (item.status === 'untranslated') tags.push('<span class="tag" data-tone="warn">未翻译 · 新发现</span>');
+      if (item.status === 'skipped') tags.push('<span class="tag" data-tone="accent">已跳过</span>');
+      if (item.liveSeen) tags.push('<span class="tag" data-tone="ok">窗口可见</span>');
+      if (item.uiRole && item.status !== 'case-changed') tags.push('<span class="tag">' + escHtml(item.uiRole) + '</span>');
+
+      var placeholderText = item.skipped
+        ? (item.lastTranslation ? '已标记跳过（原译文已备份：' + item.lastTranslation + '）' : '已标记为不翻译（保持英文原文）')
+        : item.status === 'case-changed' && item.caseMatchVal
+        ? '建议沿用原译文：' + item.caseMatchVal
+        : '输入中文译文，失焦或按 Ctrl+Enter 自动写入 core/i18n.json';
+
+      return (
+        '<tr class="' + (item.skipped ? 'is-skipped' : '') + '" data-row-idx="' + idx + '">' +
+          '<td>' +
+            '<div class="orig-text">' + escHtml(item.key) + '</div>' +
+            '<div class="orig-meta-row">' +
+              tags.join('') +
+              '<button type="button" class="mini-link" data-copy-idx="' + idx + '">复制原文</button>' +
+            '</div>' +
+          '</td>' +
+          '<td>' +
+            '<div class="ctx-loc"><span>' + escHtml(item.location) + '</span>' +
+              '<button type="button" class="mini-link" data-edit-meta="' + idx + '">编辑说明</button>' +
+            '</div>' +
+            '<div class="ctx-desc">' + escHtml(item.context) + '</div>' +
+            (item.liveDomContext ? '<div class="ctx-dom">实测位置：' + escHtml(item.liveDomContext) + '</div>' : '') +
+          '</td>' +
+          '<td>' +
+            '<textarea class="zh-editor" rows="' + rows + '" data-zh-idx="' + idx + '"' +
+              (item.skipped ? ' disabled' : '') +
+              ' placeholder="' + escHtml(placeholderText) + '">' + escHtml(item.skipped ? '' : (item.value || '')) + '</textarea>' +
+            (item.skipped || item.status === 'untranslated' || item.status === 'case-changed'
+              ? '<div class="zh-sub"><span data-save-hint="' + idx + '">' +
+                  (item.skipped
+                    ? (item.lastTranslation ? '原译文已暂存，取消跳过即可恢复' : '保持英文原文显示')
+                    : item.status === 'case-changed'
+                    ? '原词条「' + escHtml(item.caseMatchKey) + '」已有译文'
+                    : '尚未收录进 core/i18n.json') +
+                '</span>' +
+                (item.status === 'case-changed' && item.caseMatchVal
+                  ? '<button type="button" class="mini-link" data-use-case="' + idx + '" style="color:var(--accent);">沿用「' + escHtml(item.caseMatchVal) + '」</button>'
+                  : '') +
+                '</div>'
+              : '<div class="zh-sub" style="min-height:0;"><button type="button" class="mini-link" data-save-btn="' + idx + '" style="display:none;color:var(--accent);">保存修改 (Ctrl+Enter)</button></div>') +
+          '</td>' +
+          '<td>' +
+            '<div class="act-cell">' +
+              '<label class="skip-toggle-row">' +
+                '<button type="button" class="switch" role="switch" aria-checked="' + (item.skipped ? 'true' : 'false') + '" data-skip-idx="' + idx + '"><span class="switch-thumb"></span></button>' +
+                '<span>不翻译</span>' +
+              '</label>' +
+              (item.kind === 'discovered'
+                ? '<button type="button" class="mini-link" data-drop-idx="' + idx + '">忽略此条</button>'
+                : '') +
+            '</div>' +
+          '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    // Wire row interactions cleanly
+    tbody.querySelectorAll('[data-copy-idx]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var it = slice[Number(btn.getAttribute('data-copy-idx'))];
+        if (!it) return;
+        navigator.clipboard && navigator.clipboard.writeText(it.key);
+        if (window.StudioApp) window.StudioApp.showToast('已复制原文', 'info', 1400);
+      });
+    });
+
+    tbody.querySelectorAll('[data-edit-meta]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var it = slice[Number(btn.getAttribute('data-edit-meta'))];
+        if (it && window.__ag_open_i18n_modal) window.__ag_open_i18n_modal('meta', it);
+      });
+    });
+
+    tbody.querySelectorAll('[data-zh-idx]').forEach(function (ta) {
+      var idx = Number(ta.getAttribute('data-zh-idx'));
+      var it = slice[idx];
+      if (!it) return;
+      var saveBtn = tbody.querySelector('[data-save-btn="' + idx + '"]');
+
+      var commitEdit = async function () {
+        var nextVal = ta.value.trim();
+        var prevVal = String(it.value || '').trim();
+        if (!nextVal || nextVal === prevVal) {
+          if (saveBtn) saveBtn.style.display = 'none';
+          return;
+        }
+        await saveOps([{ action: it.kind === 'discovered' ? 'add' : 'update', key: it.key, value: nextVal }], '已保存到 core/i18n.json');
+      };
+
+      ta.addEventListener('input', function () {
+        var changed = ta.value.trim() !== String(it.value || '').trim();
+        if (saveBtn) saveBtn.style.display = changed ? 'inline' : 'none';
+      });
+      ta.addEventListener('blur', function () {
+        commitEdit();
+      });
+      ta.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          commitEdit();
+        }
+      });
+      if (saveBtn) {
+        saveBtn.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          commitEdit();
+        });
+      }
+    });
+
+    tbody.querySelectorAll('[data-skip-idx]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var it = slice[Number(btn.getAttribute('data-skip-idx'))];
+        if (!it) return;
+        if (it.skipped) {
+          await saveOps([{ action: 'unskip', key: it.key }], '已取消跳过并恢复译文');
+        } else {
+          await saveOps([{ action: 'skip', key: it.key }], '已标记为不翻译（跳过）');
+        }
+      });
+    });
+
+    tbody.querySelectorAll('[data-use-case]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var it = slice[Number(btn.getAttribute('data-use-case'))];
+        if (!it || !it.caseMatchVal) return;
+        await saveOps(
+          [{ action: 'add', key: it.key, value: it.caseMatchVal, location: it.location, context: it.context }],
+          '已沿用原译文并写入 core/i18n.json'
+        );
+      });
+    });
+
+    tbody.querySelectorAll('[data-drop-idx]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var it = slice[Number(btn.getAttribute('data-drop-idx'))];
+        if (!it) return;
+        await saveOps([{ action: 'delete-discovered', key: it.key }], '已忽略该采集条目');
+      });
+    });
+  }
+
+  window.StageI18n = {
+    init: function () {
+      ensureShellMounted();
+      fetchList(true);
+    },
+    ensureLoaded: function () {
+      if (!state.loaded && !state.loading) fetchList(true);
+    },
+    refresh: function (silent) {
+      fetchList(Boolean(silent));
+    },
+    markSynced: function () {
+      state.pluginSynced = true;
+      var syncMeta = document.getElementById('i18n-sync-meta');
+      if (syncMeta) syncMeta.textContent = '主词典与运行插件已同步 · core/i18n.json';
+    },
+    reloadTester: function () {
+      var s = document.createElement('script');
+      s.src = '/live/i18n-tester.js?t=' + Date.now();
+      s.onload = function () { syncTesterDictionary(); };
+      document.body.appendChild(s);
+    }
+  };
+})();

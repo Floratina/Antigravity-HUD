@@ -569,6 +569,9 @@ impl CdpManager {
                 if let Ok(dict_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_dict_json) {
                     payload["i18nDict"] = dict_val;
                 }
+                if let Ok(skip_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_skip_json) {
+                    payload["i18nSkip"] = skip_val;
+                }
             }
             let payload_json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
             Some(format!(

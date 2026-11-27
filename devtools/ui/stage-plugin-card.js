@@ -1,0 +1,119 @@
+/* ============================================================================
+ * devtools/ui/stage-plugin-card.js — Native Plugin Detail Settings Card Lab
+ * Renders real `#ag-hud-plugin-card` from `core/runtime/70-hud-settings-ui.js`
+ * ============================================================================ */
+(function () {
+  var cfg = {
+    backend: 'rust-sidecar',
+    version: '2.0.0',
+    telemetryCacheMode: 'session',
+    sshHostsCount: 0,
+    modules: {
+      i18n: true,
+      metrics: true,
+      sshRemote: false,
+      deadlockHealer: true,
+      zoomShortcuts: true,
+      customCss: true,
+      customJs: true
+    }
+  };
+
+  var ready = false;
+
+  function postState() {
+    if (!ready) return;
+    var frame = document.getElementById('frame-plugin-card');
+    if (!frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({
+      type: 'studio-apply-state',
+      state: Object.assign({ theme: window.StudioApp ? window.StudioApp.getTheme() : 'light' }, cfg)
+    }, '*');
+  }
+
+  function renderControls() {
+    var root = document.getElementById('controls-plugin-card');
+    if (!root) return;
+
+    root.innerHTML =
+      '<div class="ctrl-sec">' +
+        '<div class="ctrl-sec-title"><span>运行环境模拟</span></div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">后台引擎标识</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.backend === 'rust-sidecar' ? ' is-active' : '') + '" data-pc-backend="rust-sidecar">Rust Sidecar</button>' +
+            '<button type="button" class="seg-btn' + (cfg.backend === 'node-daemon' ? ' is-active' : '') + '" data-pc-backend="node-daemon">本地守护</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">已配置 SSH 主机数</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.sshHostsCount === 0 ? ' is-active' : '') + '" data-pc-ssh="0">0 台</button>' +
+            '<button type="button" class="seg-btn' + (cfg.sshHostsCount === 3 ? ' is-active' : '') + '" data-pc-ssh="3">3 台</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="ctrl-sec">' +
+        '<div class="ctrl-sec-title"><span>卡片当前配置态（双向联动）</span></div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">缓存命中口径</span>' +
+          '<span class="ctrl-row-val">' + (cfg.telemetryCacheMode === 'step' ? '单步调用' : '会话累计') + '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">中文界面本地化</span>' +
+          '<span class="ctrl-row-val">' + (cfg.modules.i18n ? '开启' : '关闭') + '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">实时状态与 Token 仪表盘</span>' +
+          '<span class="ctrl-row-val">' + (cfg.modules.metrics ? '开启' : '关闭') + '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">SSH 远程会话统计</span>' +
+          '<span class="ctrl-row-val">' + (cfg.modules.sshRemote ? '开启' : '关闭') + '</span>' +
+        '</div>' +
+        '<p class="ctrl-note">可以直接在左侧卡片里点击任意开关或分段按钮，配置变更会通过模拟回调回传到此处，不会改动你真实的 user/config.json。</p>' +
+      '</div>';
+
+    root.querySelectorAll('[data-pc-backend]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.backend = btn.getAttribute('data-pc-backend');
+        renderControls();
+        postState();
+      });
+    });
+    root.querySelectorAll('[data-pc-ssh]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.sshHostsCount = Number(btn.getAttribute('data-pc-ssh')) || 0;
+        renderControls();
+        postState();
+      });
+    });
+  }
+
+  window.StagePluginCard = {
+    init: function () {
+      renderControls();
+      var btnRel = document.getElementById('btn-reload-plugin-card');
+      if (btnRel) btnRel.addEventListener('click', function () { window.StagePluginCard.reloadFrame(); });
+    },
+    onReady: function () { ready = true; postState(); },
+    onThemeChange: function () { postState(); },
+    onConfigPatch: function (patch) {
+      if (!patch || typeof patch !== 'object') return;
+      if (patch.telemetryCacheMode) cfg.telemetryCacheMode = patch.telemetryCacheMode;
+      if (patch.modules) Object.assign(cfg.modules, patch.modules);
+      renderControls();
+    },
+    sync: function () { postState(); },
+    hotCss: function () {
+      var frame = document.getElementById('frame-plugin-card');
+      if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'studio-hot-css' }, '*');
+    },
+    reloadFrame: function () {
+      ready = false;
+      var frame = document.getElementById('frame-plugin-card');
+      if (frame) frame.src = '/live/plugin-card-stage.html?t=' + Date.now();
+    }
+  };
+})();

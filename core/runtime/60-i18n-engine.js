@@ -12,8 +12,10 @@
   }
 
   let DICT = Object.assign(Object.create(null), boot.i18nDict || {});
+  let SKIP_EXACT = new Set(Array.isArray(boot.i18nSkip) ? boot.i18nSkip.map((s) => String(s)) : []);
   window.__ag_i18n_dict = DICT;
-  let i18nHasDict = Object.keys(DICT).length > 0;
+  window.__ag_i18n_skip = SKIP_EXACT;
+  let i18nHasDict = Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
 
   let scanBodyFn = null;
   const I18N_OBS_OPTS = {
@@ -362,6 +364,7 @@
       if (!raw) return null;
       const trimmed = raw.trim();
       if (!trimmed) return null;
+      if (SKIP_EXACT.has(trimmed)) return null;
 
       // 1. 无原型静态词典 O(1) 精确匹配 + 上下文消歧（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
       let replacement = resolveContextualDictTranslation(trimmed, contextEl, DICT[trimmed]);
@@ -635,6 +638,7 @@
     }
 
     function resolveAttrTranslation(atrim, el) {
+      if (SKIP_EXACT.has(atrim)) return null;
       if (typeof DICT[atrim] === 'string') return resolveContextualDictTranslation(atrim, el, DICT[atrim]);
       const mModel = atrim.match(RE_ARIA_MODEL);
       if (mModel) {
@@ -851,7 +855,7 @@
       }
     }
 
-    function startI18nEngine(optionalDict) {
+    function startI18nEngine(optionalDict, optionalSkip) {
       if (optionalDict && typeof optionalDict === 'object') {
         const keys = Object.keys(optionalDict);
         if (keys.length > 0) {
@@ -859,6 +863,11 @@
           window.__ag_i18n_dict = DICT;
           i18nHasDict = true;
         }
+      }
+      if (Array.isArray(optionalSkip)) {
+        SKIP_EXACT = new Set(optionalSkip.map((s) => String(s)));
+        window.__ag_i18n_skip = SKIP_EXACT;
+        if (SKIP_EXACT.size > 0) i18nHasDict = true;
       }
       stopI18nEngine(false);
       if (!i18nHasDict) return false;
@@ -909,9 +918,9 @@
       return i18nHasDict;
     };
 
-    window.__ag_set_i18n_enabled = function (enabled, optionalDict) {
+    window.__ag_set_i18n_enabled = function (enabled, optionalDict, optionalSkip) {
       if (enabled) {
-        return startI18nEngine(optionalDict);
+        return startI18nEngine(optionalDict, optionalSkip);
       }
       stopI18nEngine(true);
       return true;

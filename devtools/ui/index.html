@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Antigravity HUD · Dev Studio</title>
+  <link rel="stylesheet" href="/studio.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-title">Antigravity HUD</span>
+      <span class="brand-tag">Dev Studio</span>
+    </div>
+
+    <nav class="topbar-tabs" role="tablist" aria-label="调试视图切换">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="composer">输入框浮窗</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="turn">消息末尾浮窗</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="aux">右侧边栏</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="plugin-card">插件设置卡</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="i18n">
+        中文本地化
+        <span class="tab-count" id="nav-i18n-count">…</span>
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="sse-pill" id="sse-status" data-state="connecting" title="前端源码发生修改时自动刷新预览">
+        <span class="sse-dot"></span>
+        <span id="sse-text">热刷新连接中</span>
+      </span>
+
+      <div class="seg" role="group" aria-label="全局外观主题">
+        <button type="button" class="seg-btn is-active" data-theme-btn="light">浅色</button>
+        <button type="button" class="seg-btn" data-theme-btn="dark">深色</button>
+      </div>
+
+      <button type="button" class="btn-subtle" id="btn-sync-all" title="将开发目录的 core/ 与 user/custom.css 同步到本机已安装的插件目录">
+        同步到插件
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Tab 1: Composer Pill & L1/L2 Popover -->
+    <section class="tab-panel is-active" id="panel-composer" data-panel="composer">
+      <div class="split-layout">
+        <div class="stage-pane">
+          <div class="stage-bar">
+            <div class="stage-bar-left">
+              <span class="stage-label">输入框底栏与两级浮窗</span>
+              <span class="stage-meta" id="composer-state-badge">就绪</span>
+            </div>
+            <div class="stage-bar-right">
+              <div class="seg" role="group" aria-label="输入框宽度">
+                <button type="button" class="seg-btn" data-composer-width="360">窄栏 360px</button>
+                <button type="button" class="seg-btn is-active" data-composer-width="640">常规 640px</button>
+                <button type="button" class="seg-btn" data-composer-width="860">宽栏 860px</button>
+              </div>
+              <button type="button" class="btn-ghost" id="btn-reload-composer">重载画框</button>
+            </div>
+          </div>
+          <div class="stage-frame-wrap">
+            <iframe id="frame-composer" class="stage-iframe" src="/live/composer-stage.html" title="输入框浮窗预览"></iframe>
+          </div>
+        </div>
+        <aside class="inspector-pane" id="controls-composer"></aside>
+      </div>
+    </section>
+
+    <!-- Tab 2: Turn Metrics & Hover Breakdown Card -->
+    <section class="tab-panel" id="panel-turn" data-panel="turn">
+      <div class="split-layout">
+        <div class="stage-pane">
+          <div class="stage-bar">
+            <div class="stage-bar-left">
+              <span class="stage-label">消息末尾统计条与悬浮详情卡</span>
+              <span class="stage-meta" id="turn-state-badge">标准单步</span>
+            </div>
+            <div class="stage-bar-right">
+              <button type="button" class="btn-ghost" id="btn-reload-turn">重载画框</button>
+            </div>
+          </div>
+          <div class="stage-frame-wrap">
+            <iframe id="frame-turn" class="stage-iframe" src="/live/turn-stage.html" title="消息末尾浮窗预览"></iframe>
+          </div>
+        </div>
+        <aside class="inspector-pane" id="controls-turn"></aside>
+      </div>
+    </section>
+
+    <!-- Tab 3: Right Aux Pane (rust-daemon/src/web_ui.rs) -->
+    <section class="tab-panel" id="panel-aux" data-panel="aux">
+      <div class="split-layout">
+        <div class="stage-pane">
+          <div class="stage-bar">
+            <div class="stage-bar-left">
+              <span class="stage-label">右侧边栏 · 重启并启用 HUD</span>
+              <span class="stage-meta">直接读取 rust-daemon/src/web_ui.rs</span>
+            </div>
+            <div class="stage-bar-right">
+              <div class="seg" role="group" aria-label="侧边栏宽度">
+                <button type="button" class="seg-btn" data-aux-width="320">320px</button>
+                <button type="button" class="seg-btn is-active" data-aux-width="380">380px</button>
+                <button type="button" class="seg-btn" data-aux-width="440">440px</button>
+              </div>
+              <button type="button" class="btn-ghost" id="btn-reload-aux">重载画框</button>
+            </div>
+          </div>
+          <div class="stage-frame-wrap is-centered">
+            <div class="aux-shell" id="aux-shell" style="width: 380px;">
+              <iframe id="frame-aux" class="stage-iframe" src="/live/aux-pane" title="右侧边栏预览"></iframe>
+            </div>
+          </div>
+        </div>
+        <aside class="inspector-pane" id="controls-aux"></aside>
+      </div>
+    </section>
+
+    <!-- Tab 4: Native Plugin Detail Card -->
+    <section class="tab-panel" id="panel-plugin-card" data-panel="plugin-card">
+      <div class="split-layout">
+        <div class="stage-pane">
+          <div class="stage-bar">
+            <div class="stage-bar-left">
+              <span class="stage-label">原生插件详情页设置卡片</span>
+              <span class="stage-meta">直接读取 core/runtime/70-hud-settings-ui.js</span>
+            </div>
+            <div class="stage-bar-right">
+              <button type="button" class="btn-ghost" id="btn-reload-plugin-card">重载画框</button>
+            </div>
+          </div>
+          <div class="stage-frame-wrap">
+            <iframe id="frame-plugin-card" class="stage-iframe" src="/live/plugin-card-stage.html" title="插件设置卡预览"></iframe>
+          </div>
+        </div>
+        <aside class="inspector-pane" id="controls-plugin-card"></aside>
+      </div>
+    </section>
+
+    <!-- Tab 5: Chinese Localization Workbench -->
+    <section class="tab-panel" id="panel-i18n" data-panel="i18n">
+      <div class="i18n-layout" id="i18n-root"></div>
+    </section>
+  </main>
+
+  <div class="studio-toast-wrap" aria-live="polite" aria-atomic="true">
+    <div class="studio-toast" id="studio-toast" data-show="0" data-tone="info"></div>
+  </div>
+
+  <script src="/live/i18n-tester.js"></script>
+  <script src="/stage-composer.js"></script>
+  <script src="/stage-turn.js"></script>
+  <script src="/stage-aux-pane.js"></script>
+  <script src="/stage-plugin-card.js"></script>
+  <script src="/stage-i18n.js"></script>
+  <script src="/studio-app.js"></script>
+</body>
+</html>

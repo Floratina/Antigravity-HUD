@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -472,24 +472,57 @@ fn read_text_safe(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_default()
 }
 
-fn normalize_override_dict(raw_val: &Value) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    let Some(obj) = raw_val.as_object() else {
-        return out;
-    };
-    let source = obj
-        .get("exact")
-        .and_then(|v| v.as_object())
-        .unwrap_or(obj);
-    for (k, v) in source {
-        if k.starts_with('_') {
-            continue;
-        }
-        if let Some(s) = v.as_str() {
-            out.insert(k.clone(), s.to_string());
+fn load_i18n_dictionary_and_skips(
+    base_val: &Value,
+    override_val: Option<&Value>,
+) -> (BTreeMap<String, String>, BTreeSet<String>) {
+    let mut dict = BTreeMap::new();
+    let mut skips = BTreeSet::new();
+
+    if let Some(obj) = base_val.as_object() {
+        for (k, v) in obj {
+            if k.starts_with('_') {
+                continue;
+            }
+            if v.is_null() {
+                skips.insert(k.clone());
+            } else if let Some(s) = v.as_str() {
+                if s == k {
+                    skips.insert(k.clone());
+                } else {
+                    dict.insert(k.clone(), s.to_string());
+                }
+            }
         }
     }
-    out
+
+    if let Some(ov_raw) = override_val {
+        if let Some(obj) = ov_raw.as_object() {
+            let source = obj
+                .get("exact")
+                .and_then(|v| v.as_object())
+                .unwrap_or(obj);
+            for (k, v) in source {
+                if k.starts_with('_') {
+                    continue;
+                }
+                if v.is_null() {
+                    dict.remove(k);
+                    skips.insert(k.clone());
+                } else if let Some(s) = v.as_str() {
+                    if s == k {
+                        dict.remove(k);
+                        skips.insert(k.clone());
+                    } else {
+                        skips.remove(k);
+                        dict.insert(k.clone(), s.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    (dict, skips)
 }
 
 pub struct BundleController {
@@ -504,6 +537,7 @@ pub struct BundleController {
     pub cached_patch_version: String,
     pub cached_base_css: String,
     pub cached_i18n_dict_json: String,
+    pub cached_i18n_skip_json: String,
     pub active_config: ActiveConfig,
 }
 
@@ -525,6 +559,7 @@ impl BundleController {
             cached_patch_version: String::new(),
             cached_base_css: String::new(),
             cached_i18n_dict_json: "{}".to_string(),
+            cached_i18n_skip_json: "[]".to_string(),
             active_config: ActiveConfig::default(),
         }
     }
@@ -781,23 +816,18 @@ impl BundleController {
             String::new()
         };
 
-        let mut merged_dict: BTreeMap<String, String> = BTreeMap::new();
-        if modules.i18n {
+        let (merged_dict, skipped_keys) = if modules.i18n {
             let base_val = read_json_safe(&self.core_dir.join("i18n.json"));
-            if let Some(obj) = base_val.as_object() {
-                for (k, v) in obj {
-                    if let Some(s) = v.as_str() {
-                        merged_dict.insert(k.clone(), s.to_string());
-                    }
-                }
-            }
-            if !self.cli.safe_mode {
-                let ov_val = read_json_safe(&self.user_dir.join("i18n.override.json"));
-                for (k, v) in normalize_override_dict(&ov_val) {
-                    merged_dict.insert(k, v);
-                }
-            }
-        }
+            let ov_val = if !self.cli.safe_mode {
+                Some(read_json_safe(&self.user_dir.join("i18n.override.json")))
+            } else {
+                None
+            };
+            load_i18n_dictionary_and_skips(&base_val, ov_val.as_ref())
+        } else {
+            (BTreeMap::new(), BTreeSet::new())
+        };
+        let skip_vec: Vec<String> = skipped_keys.into_iter().collect();
 
         let custom_js = if !self.cli.safe_mode && modules.custom_js {
             read_text_safe(&self.user_dir.join("custom.js"))
@@ -812,6 +842,7 @@ impl BundleController {
             .join("\n");
 
         let dict_json = serde_json::to_string(&merged_dict).unwrap_or_else(|_| "{}".to_string());
+        let skip_json = serde_json::to_string(&skip_vec).unwrap_or_else(|_| "[]".to_string());
         let meta_json = serde_json::to_string(&json!({
             "telemetryCacheMode": telemetry_cache_mode,
             "modules": modules,
@@ -826,6 +857,7 @@ impl BundleController {
         hasher.update(base_css.as_bytes());
         hasher.update(custom_css.as_bytes());
         hasher.update(dict_json.as_bytes());
+        hasher.update(skip_json.as_bytes());
         hasher.update(custom_js.as_bytes());
         hasher.update(meta_json.as_bytes());
         let digest = hasher.finalize();
@@ -866,6 +898,7 @@ impl BundleController {
             "customCss": custom_css,
             "themeVars": theme_vars,
             "i18nDict": merged_dict,
+            "i18nSkip": skip_vec,
             "modules": modules,
             "selectors": selectors,
             "userConfig": {
@@ -899,6 +932,7 @@ impl BundleController {
         self.cached_inject_script = inject_script;
         self.cached_base_css = base_css;
         self.cached_i18n_dict_json = dict_json;
+        self.cached_i18n_skip_json = skip_json;
         self.cached_sig = sig;
         true
     }
@@ -921,5 +955,30 @@ mod tests {
             extract_jsonc_number_property(raw, "remote-debugging-port"),
             Some(9333)
         );
+    }
+
+    #[test]
+    fn test_i18n_null_and_identity_skip_with_overrides() {
+        let base = json!({
+            "_comment": "ignore me",
+            "Settings": "系统设置",
+            "Worktree": "Worktree",
+            "Plan": null,
+            "Cancel": "取消"
+        });
+        let ov = json!({
+            "_comment": "user overrides",
+            "Plan": "规划",
+            "Cancel": null
+        });
+        let (dict, skips) = load_i18n_dictionary_and_skips(&base, Some(&ov));
+        assert_eq!(dict.get("Settings").map(String::as_str), Some("系统设置"));
+        assert_eq!(dict.get("Plan").map(String::as_str), Some("规划"));
+        assert!(!dict.contains_key("Worktree"));
+        assert!(!dict.contains_key("Cancel"));
+        assert!(!dict.contains_key("_comment"));
+        assert!(skips.contains("Worktree"));
+        assert!(skips.contains("Cancel"));
+        assert!(!skips.contains("Plan"));
     }
 }

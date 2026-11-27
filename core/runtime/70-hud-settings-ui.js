@@ -101,13 +101,14 @@
         cfgUpdate.i18nDict && typeof cfgUpdate.i18nDict === 'object' && Object.keys(cfgUpdate.i18nDict).length > 0
           ? cfgUpdate.i18nDict
           : null;
+      const incomingSkip = Array.isArray(cfgUpdate.i18nSkip) ? cfgUpdate.i18nSkip : null;
       if (nextI18n !== prevI18n) {
         try {
-          window.__ag_set_i18n_enabled(nextI18n, incomingDict);
+          window.__ag_set_i18n_enabled(nextI18n, incomingDict, incomingSkip);
         } catch (e) {}
-      } else if (nextI18n && incomingDict && (!hadI18nDict || !window.__ag_i18n_observer)) {
+      } else if (nextI18n && (incomingDict || incomingSkip) && (!hadI18nDict || !window.__ag_i18n_observer)) {
         try {
-          window.__ag_set_i18n_enabled(true, incomingDict);
+          window.__ag_set_i18n_enabled(true, incomingDict, incomingSkip);
         } catch (e) {}
       }
     }
