@@ -14,11 +14,12 @@
     entries: [],
     dynamicRules: [],
     locations: [],
-    stats: { totalStatic: 0, translated: 0, skipped: 0, untranslated: 0, caseChanged: 0, dynamicRules: 0, liveVisible: 0 },
+    stats: { totalStatic: 0, translated: 0, skipped: 0, untranslated: 0, caseChanged: 0, dynamicRules: 0, liveVisible: 0, serverDynamic: 0 },
+    baseline: { exists: false, count: 0, updatedAt: '' },
     pluginDirExists: false,
     pluginSynced: false,
     autoSync: localStorage.getItem('ag-studio-autosync') !== '0',
-    filterStatus: 'all',       // all | translated | skipped | case-changed | untranslated | dynamic | visible
+    filterStatus: 'all',       // all | translated | skipped | case-changed | untranslated | server-dynamic | dynamic | visible
     filterLocation: '',
     search: '',
     page: 1,
@@ -81,6 +82,7 @@
       state.dynamicRules = data.dynamicRules || [];
       state.locations = data.locations || [];
       state.stats = data.stats || state.stats;
+      state.baseline = data.baseline || { exists: false, count: 0, updatedAt: '' };
       state.pluginDirExists = Boolean(data.pluginDirExists);
       state.pluginSynced = Boolean(data.pluginSynced);
       state.loaded = true;
@@ -142,6 +144,7 @@
       if (state.filterStatus === 'skipped' && e.status !== 'skipped') return false;
       if (state.filterStatus === 'case-changed' && e.status !== 'case-changed') return false;
       if (state.filterStatus === 'untranslated' && e.status !== 'untranslated') return false;
+      if (state.filterStatus === 'server-dynamic' && e.source !== 'server-model') return false;
       if (state.filterStatus === 'visible' && !e.liveSeen) return false;
       if (loc && e.location !== loc) return false;
       if (!q) return true;
@@ -172,8 +175,9 @@
               '<span>保存自动同步插件</span>' +
             '</label>' +
             '<button type="button" class="btn-subtle" id="btn-i18n-tester">单句翻译试跑</button>' +
-            '<button type="button" class="btn-subtle" id="btn-i18n-scan">扫描当前窗口</button>' +
-            '<button type="button" class="btn-subtle" id="btn-i18n-bundle" title="从 Antigravity 前端脚本一次性提取全部界面文案（含所有设置页、弹窗和菜单）">提取全部界面文本</button>' +
+            '<button type="button" class="btn-subtle" id="btn-i18n-scan" title="直接读取 60-i18n-engine.js 静默捕获的真实可见未翻译词条，并校验服务端在线模型动态说明">同步窗口漏翻池</button>' +
+            '<button type="button" class="btn-subtle" id="btn-i18n-bundle" title="结合汉化引擎与版本基线对比 /main.js，仅嗅探客户端升级后新增的公开界面文案">嗅探新版增量</button>' +
+            '<button type="button" class="btn-ghost" id="btn-i18n-baseline" title="将当前客户端源码词集保存为已知基线，后续升级仅提示新增差异词条">更新基线</button>' +
             '<button type="button" class="btn-primary" id="btn-i18n-add">+ 新增词条</button>' +
           '</div>' +
         '</div>' +
@@ -301,17 +305,18 @@
       if (state.scanning) return;
       state.scanning = true;
       btnScan.disabled = true;
-      btnScan.textContent = '扫描中…';
+      btnScan.textContent = '同步中…';
       try {
         var res = await fetch('/api/i18n/scan-live', { method: 'POST' });
         var data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || '窗口扫描失败');
+        if (!res.ok || !data.ok) throw new Error(data.error || '同步漏翻池失败');
         await fetchList(true);
         if (window.StudioApp) {
+          var dynHint = data.serverDynamicNew > 0 ? '（含服务端动态文案 ' + data.serverDynamicNew + ' 条）' : '';
           window.StudioApp.showToast(
-            '扫描完成：共抓到 ' + data.totalScanned + ' 条可见文本，匹配词典 ' + data.matchedExisting + ' 条，新发现未翻译 ' + data.newlyDiscovered + ' 条',
+            '已同步汉化引擎漏翻池：可见已收录 ' + data.matchedExisting + ' 条 · 校验在线模型文案 ' + (data.serverModelCheckedCount || 0) + ' 条 · 新发现未翻译 ' + data.newlyDiscovered + ' 条' + dynHint,
             'ok',
-            4200
+            4600
           );
         }
         if (data.newlyDiscovered > 0) {
@@ -320,11 +325,11 @@
           render();
         }
       } catch (err) {
-        if (window.StudioApp) window.StudioApp.showToast(err.message || '扫描失败', 'warn', 4200);
+        if (window.StudioApp) window.StudioApp.showToast(err.message || '同步失败', 'warn', 4200);
       } finally {
         state.scanning = false;
         btnScan.disabled = false;
-        btnScan.textContent = '扫描当前窗口';
+        btnScan.textContent = '同步窗口漏翻池';
       }
     });
 
@@ -333,17 +338,26 @@
       if (state.scanning) return;
       state.scanning = true;
       btnBundle.disabled = true;
-      btnBundle.textContent = '全量提取中…';
+      btnBundle.textContent = '增量嗅探中…';
       try {
-        var res = await fetch('/api/i18n/scan-bundle', { method: 'POST' });
+        var res = await fetch('/api/i18n/scan-bundle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
         var data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || '全量提取失败');
+        if (!res.ok || !data.ok) throw new Error(data.error || '增量嗅探失败');
         await fetchList(true);
         if (window.StudioApp) {
+          var baseNote = data.usedBaseline
+            ? ' · 基线已过滤旧词 ' + (data.skippedByBaseline || 0) + ' 条'
+            : data.autoCreatedBaseline
+            ? ' · 已自动建立首次版本基线'
+            : '';
           window.StudioApp.showToast(
-            '提取完成：共分析 ' + data.totalExtracted + ' 条界面文本（已收录 ' + data.matchedExisting + ' · 大小写变更 ' + data.caseChangedCount + ' · 新增未翻译 ' + data.brandNewCount + '）',
+            '嗅探完成：公开候选 ' + data.totalExtracted + ' 条（引擎已覆盖 ' + data.matchedExisting + ' 条' + baseNote + ' · 大小写变更 ' + data.caseChangedCount + ' · 新增未翻译 ' + data.brandNewCount + '）',
             'ok',
-            5000
+            5200
           );
         }
         if (data.caseChangedCount > 0) {
@@ -356,11 +370,42 @@
           render();
         }
       } catch (err) {
-        if (window.StudioApp) window.StudioApp.showToast(err.message || '提取失败', 'warn', 4200);
+        if (window.StudioApp) window.StudioApp.showToast(err.message || '嗅探失败', 'warn', 4200);
       } finally {
         state.scanning = false;
         btnBundle.disabled = false;
-        btnBundle.textContent = '提取全部界面文本';
+        btnBundle.textContent = '嗅探新版增量';
+      }
+    });
+
+    var btnBaseline = document.getElementById('btn-i18n-baseline');
+    btnBaseline.addEventListener('click', async function () {
+      if (state.scanning) return;
+      state.scanning = true;
+      btnBaseline.disabled = true;
+      btnBaseline.textContent = '保存中…';
+      try {
+        var res = await fetch('/api/i18n/scan-bundle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ saveAsBaselineOnly: true })
+        });
+        var data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '更新基线失败');
+        await fetchList(true);
+        if (window.StudioApp) {
+          window.StudioApp.showToast(
+            '已将当前客户端 ' + data.baselineCount + ' 条公开词集设为基线，后续升级只会提示新增词条',
+            'ok',
+            4400
+          );
+        }
+      } catch (err) {
+        if (window.StudioApp) window.StudioApp.showToast(err.message || '更新基线失败', 'warn', 4200);
+      } finally {
+        state.scanning = false;
+        btnBaseline.disabled = false;
+        btnBaseline.textContent = '更新基线';
       }
     });
 
@@ -465,10 +510,12 @@
     // Status filter pills
     var seg = document.getElementById('i18n-status-seg');
     var caseCount = st.caseChanged || 0;
+    var serverDynCount = st.serverDynamic || 0;
     var tabs = [
       { id: 'all', label: '全部 (' + (st.totalStatic + st.untranslated + caseCount) + ')' },
-      { id: 'case-changed', label: '大小写变更 (' + caseCount + ')' },
       { id: 'untranslated', label: '未翻译 (' + st.untranslated + ')' },
+      { id: 'case-changed', label: '大小写变更 (' + caseCount + ')' },
+      { id: 'server-dynamic', label: '服务端动态 (' + serverDynCount + ')' },
       { id: 'translated', label: '已翻译 (' + st.translated + ')' },
       { id: 'skipped', label: '已跳过 (' + st.skipped + ')' },
       { id: 'visible', label: '当前窗口可见 (' + st.liveVisible + ')' },
@@ -510,9 +557,10 @@
 
     var syncMeta = document.getElementById('i18n-sync-meta');
     if (syncMeta) {
+      var baseTxt = state.baseline && state.baseline.exists ? ' · 已设基线 (' + state.baseline.count + ')' : '';
       syncMeta.textContent = state.pluginDirExists
-        ? (state.pluginSynced ? '主词典与运行插件已同步 · core/i18n.json' : '主词典有未同步改动 · 可点右上角「同步到插件」')
-        : '直接读写 core/i18n.json';
+        ? (state.pluginSynced ? '主词典与运行插件已同步 · core/i18n.json' + baseTxt : '主词典有未同步改动 · 可点右上角「同步到插件」' + baseTxt)
+        : '直接读写 core/i18n.json' + baseTxt;
     }
 
     renderTableOnly();
@@ -539,9 +587,11 @@
       tbody.innerHTML =
         '<tr><td colspan="4" style="padding:36px 18px;text-align:center;color:var(--fg-3);">' +
           (state.filterStatus === 'untranslated'
-            ? '暂无未收录的新英文文案，可点击上方「扫描当前窗口」从 Antigravity 实时采集。'
+            ? '暂无未收录的新英文文案，可点击上方「同步窗口漏翻池」从汉化引擎实时采集。'
+            : state.filterStatus === 'server-dynamic'
+            ? '暂无单独标记的服务端动态新文案（常规下线日期与分流文案已由动态规则自动覆盖）。'
             : state.filterStatus === 'visible'
-            ? '尚未执行窗口扫描，请点击上方「扫描当前窗口」查看当前屏幕中的词条。'
+            ? '尚未同步可见状态，请点击上方「同步窗口漏翻池」查看当前屏幕中的词条。'
             : '没有符合当前筛选条件的词条。') +
         '</td></tr>';
       return;
@@ -582,6 +632,7 @@
       var tags = [];
       if (item.status === 'case-changed') tags.push('<span class="tag" data-tone="err">大小写变更</span>');
       if (item.status === 'untranslated') tags.push('<span class="tag" data-tone="warn">未翻译 · 新发现</span>');
+      if (item.source === 'server-model') tags.push('<span class="tag" data-tone="accent">服务端动态</span>');
       if (item.status === 'skipped') tags.push('<span class="tag" data-tone="accent">已跳过</span>');
       if (item.liveSeen) tags.push('<span class="tag" data-tone="ok">窗口可见</span>');
       if (item.uiRole && item.status !== 'case-changed') tags.push('<span class="tag">' + escHtml(item.uiRole) + '</span>');

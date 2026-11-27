@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T11:18:03.017Z",
+  "generatedAt": "2026-11-27T12:19:06.604Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -69,7 +69,7 @@
       "lastTranslation": "CLI 项目",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "No conversations yet": {
@@ -139,7 +139,7 @@
       "lastTranslation": "审阅",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Subagents": {
@@ -279,7 +279,7 @@
       "lastTranslation": "正在运行",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Completed": {
@@ -2802,26 +2802,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Regroup Google3 Chats": {
-      "location": "系统设置 · 权限与安全",
-      "context": "位于「系统设置 · 权限与安全」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "重新归组 Google3 对话",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Google3 chats will be regrouped into their workspaces in the sidebar.": {
-      "location": "侧边栏与对话列表",
-      "context": "位于「侧边栏与对话列表」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "Google3 对话将按所属工作区重新归组至侧边栏。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Feedback Type": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
@@ -3103,8 +3083,8 @@
       "liveDomContext": ""
     },
     "Ask anything, @ to mention, / for actions": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "问问 Gemini，@ 引用内容，/ 调用指令",
       "edited": false,
@@ -3472,7 +3452,7 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Include Jetski Default Customizations": {
+    "Include Antigravity Default Customizations": {
       "location": "系统设置 · 权限与安全",
       "context": "位于「系统设置 · 权限与安全」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
@@ -3912,7 +3892,7 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Show a floating notification card when background conversations need your input. Answer questions, approve commands, and grant permissions without leaving your current conversation. Share feedback at go/inline-actions-feedback.": {
+    "Show a floating notification card when background conversations need your input. Answer questions, approve commands, and grant permissions without leaving your current conversation.": {
       "location": "系统设置 · 权限与安全",
       "context": "位于「系统设置 · 权限与安全」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
@@ -4139,7 +4119,7 @@
       "lastTranslation": "返回",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Configure link opening and built-in browser preferences": {
@@ -4496,7 +4476,7 @@
       "location": "项目管理与工作区",
       "context": "位于「项目管理与工作区」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
-      "lastTranslation": "未关联项目",
+      "lastTranslation": "不在项目内工作",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -4506,7 +4486,7 @@
       "location": "项目管理与工作区",
       "context": "位于「项目管理与工作区」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
-      "lastTranslation": "未关联项目",
+      "lastTranslation": "不在项目内工作",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -4792,11 +4772,11 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "The voice Jetski speaks with.": {
+    "The voice Antigravity speaks with.": {
       "location": "系统设置 · 语音与听写",
       "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "语音播报使用的音色。",
+      "lastTranslation": "Antigravity 语音播报使用的音色。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -4807,16 +4787,6 @@
       "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "未设置",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "How loud Jetski's voice is.": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "语音播报的音量大小。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5759,7 +5729,7 @@
       "lastTranslation": "已编辑",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Edited file and artifact": {
@@ -5877,16 +5847,6 @@
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "全部工作区",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Google3 Configuration": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Google3 配置",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -6013,8 +5973,8 @@
       "liveDomContext": ""
     },
     "Settings for conversations outside of projects.": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "未归入项目的独立对话设置。",
       "edited": false,
@@ -6033,8 +5993,8 @@
       "liveDomContext": ""
     },
     "Failed to load subagents": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的异常报错、限制说明或不可逆操作提醒文案",
       "uiRole": "错误 / 警告提示",
       "lastTranslation": "无法加载子智能体",
       "edited": false,
@@ -7159,7 +7119,7 @@
       "lastTranslation": "在外部浏览器中打开",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Open in Built-in Browser": {
@@ -7803,8 +7763,8 @@
       "liveDomContext": ""
     },
     "Clear Search": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的操作按钮、右键菜单或下拉选项文案",
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "清除搜索",
       "edited": false,
@@ -7813,8 +7773,8 @@
       "liveDomContext": ""
     },
     "Open Search": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的操作按钮、右键菜单或下拉选项文案",
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "打开搜索",
       "edited": false,
@@ -7823,8 +7783,8 @@
       "liveDomContext": ""
     },
     "No results": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的空列表或未配置状态占位说明",
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "无匹配结果",
       "edited": false,
@@ -7833,8 +7793,8 @@
       "liveDomContext": ""
     },
     "No matching results": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的空列表或未配置状态占位说明",
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "无匹配结果",
       "edited": false,
@@ -7959,7 +7919,7 @@
       "lastTranslation": "预览",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Side Question": {
@@ -8009,7 +7969,7 @@
       "lastTranslation": "网址（如 http://localhost:8080）",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 placeholder）"
     },
     "Address bar": {
@@ -8019,7 +7979,7 @@
       "lastTranslation": "地址栏",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Reload": {
@@ -8029,7 +7989,7 @@
       "lastTranslation": "重新加载",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Go Back": {
@@ -8239,7 +8199,7 @@
       "lastTranslation": "滚动到底部",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Start Voice mode": {
@@ -8493,8 +8453,8 @@
       "liveDomContext": ""
     },
     "Ask anything, @ for context, / for commands": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的界面说明、引导提示或弹窗正文文案",
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "问问 Gemini，@ 引用上下文，/ 调用命令",
       "edited": false,
@@ -8503,8 +8463,8 @@
       "liveDomContext": ""
     },
     "Ask anything": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "问问 Gemini",
       "edited": false,
@@ -8529,7 +8489,7 @@
       "lastTranslation": "消息输入框",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "No Model Selected": {
@@ -8559,7 +8519,7 @@
       "lastTranslation": "已运行",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Created": {
@@ -8569,7 +8529,7 @@
       "lastTranslation": "已创建",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Searched": {
@@ -8609,7 +8569,7 @@
       "lastTranslation": "智能体回复",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Agent working": {
@@ -8619,7 +8579,7 @@
       "lastTranslation": "智能体正在处理",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Chat Layout": {
@@ -8633,8 +8593,8 @@
       "liveDomContext": ""
     },
     "Accessibility": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "辅助功能",
       "edited": false,
@@ -10303,8 +10263,8 @@
       "liveDomContext": ""
     },
     "Download files": {
-      "location": "系统设置 · 快捷键",
-      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案",
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "文件下载",
       "edited": false,
@@ -10869,7 +10829,7 @@
       "lastTranslation": "下载",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Show in folder": {
@@ -10929,7 +10889,7 @@
       "lastTranslation": "选取页面元素并批注",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Add screenshot to conversation": {
@@ -10939,7 +10899,7 @@
       "lastTranslation": "将截图添加到对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "View site information": {
@@ -10949,7 +10909,7 @@
       "lastTranslation": "查看站点信息",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Cancel (⌃C)": {
@@ -10999,7 +10959,7 @@
       "lastTranslation": "已无更早消息",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Search tasks...": {
@@ -11133,8 +11093,8 @@
       "liveDomContext": ""
     },
     "Ask anything, @ to mention": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "问问 Gemini，@ 引用内容",
       "edited": false,
@@ -12103,8 +12063,8 @@
       "liveDomContext": ""
     },
     "Open in Tab": {
-      "location": "自动化任务与日程",
-      "context": "位于「自动化任务与日程」的操作按钮、右键菜单或下拉选项文案",
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "在新标签页中打开",
       "edited": false,
@@ -12113,8 +12073,8 @@
       "liveDomContext": ""
     },
     "Open side-by-side view": {
-      "location": "自动化任务与日程",
-      "context": "位于「自动化任务与日程」的操作按钮、右键菜单或下拉选项文案",
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "以并排视图打开",
       "edited": false,
@@ -12123,8 +12083,8 @@
       "liveDomContext": ""
     },
     "Remove from Split": {
-      "location": "自动化任务与日程",
-      "context": "位于「自动化任务与日程」的操作按钮、右键菜单或下拉选项文案",
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "退出拆分视图",
       "edited": false,
@@ -12739,7 +12699,7 @@
       "lastTranslation": "蜂群协作",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 title）"
     },
     "Swarm views": {
@@ -13203,8 +13163,8 @@
       "liveDomContext": ""
     },
     "Hide inactive": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案",
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "隐藏非活跃成员",
       "edited": false,
@@ -13213,8 +13173,8 @@
       "liveDomContext": ""
     },
     "Hide killed and inactive members from the graph": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "在关系图中隐藏已结束与未发言的成员",
       "edited": false,
@@ -13223,8 +13183,8 @@
       "liveDomContext": ""
     },
     "Expand @all": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案",
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "展开 @all 连线",
       "edited": false,
@@ -13233,8 +13193,8 @@
       "liveDomContext": ""
     },
     "Draw @all as an edge to every member": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "将 @all 广播绘制为指向每位成员的连线",
       "edited": false,
@@ -14413,8 +14373,8 @@
       "liveDomContext": ""
     },
     "No files or folders found": {
-      "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的空列表或未配置状态占位说明",
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "未找到文件或文件夹",
       "edited": false,
@@ -14423,8 +14383,8 @@
       "liveDomContext": ""
     },
     "No matching files": {
-      "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的空列表或未配置状态占位说明",
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "无匹配文件",
       "edited": false,
@@ -14433,8 +14393,8 @@
       "liveDomContext": ""
     },
     "Filter files": {
-      "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的界面标题、设置项名称、标签页或选项文案",
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "筛选文件",
       "edited": false,
@@ -15042,61 +15002,11 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Carbon that may offload routine steps to Hydrogen. Same Carbon-level quality, fewer tokens used.": {
-      "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "可将常规步骤分流至 Hydrogen 处理的 Carbon 模型，在保持同级质量的同时降低 Token 消耗。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Argon that may offload routine steps to Hydrogen. Same Argon-level quality, fewer tokens used.": {
-      "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "可将常规步骤分流至 Hydrogen 处理的 Argon 模型，在保持同级质量的同时降低 Token 消耗。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "GPT-OSS will be removed from Antigravity on November 18, 2026.": {
-      "location": "系统设置 · 模型与配额",
-      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "GPT-OSS 将于 2026 年 11 月 18 日从 Antigravity 下线。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Custom models are only supported on Linux machines.": {
       "location": "蜂群、子代理与后台任务",
       "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "自定义模型仅支持 Linux 主机。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Gemini 4 Carbon Weekly Limit": {
-      "location": "系统设置 · 模型与配额",
-      "context": "位于「系统设置 · 模型与配额」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "Gemini 4 Carbon 每周限额",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Gemini 4 Hydrogen Weekly Limit": {
-      "location": "系统设置 · 模型与配额",
-      "context": "位于「系统设置 · 模型与配额」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "Gemini 4 Hydrogen 每周限额",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -15703,8 +15613,8 @@
       "liveDomContext": ""
     },
     "Mark Read": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的操作按钮、右键菜单或下拉选项文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "标为已读",
       "edited": false,
@@ -15723,8 +15633,8 @@
       "liveDomContext": ""
     },
     "Sort Projects": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "项目排序",
       "edited": false,
@@ -15733,8 +15643,8 @@
       "liveDomContext": ""
     },
     "Sort Workspaces": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "工作区排序",
       "edited": false,
@@ -15743,8 +15653,8 @@
       "liveDomContext": ""
     },
     "Copy code": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的操作按钮、右键菜单或下拉选项文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "复制代码",
       "edited": false,
@@ -15753,8 +15663,8 @@
       "liveDomContext": ""
     },
     "Copy error messages": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的操作按钮、右键菜单或下拉选项文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "复制错误信息",
       "edited": false,
@@ -15763,8 +15673,8 @@
       "liveDomContext": ""
     },
     "Copied": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的状态标签或操作完成后的轻提示（Toast）文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的状态标签或操作完成后的轻提示（Toast）文案",
       "uiRole": "状态标签 / 反馈",
       "lastTranslation": "已复制",
       "edited": false,
@@ -15887,16 +15797,6 @@
       "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "本地检出",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "New Fig Workspace": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "新建 Fig 工作区",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -16633,8 +16533,8 @@
       "liveDomContext": ""
     },
     "Antigravity Interactive HTML": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "Antigravity 交互式网页",
       "edited": false,
@@ -16643,8 +16543,8 @@
       "liveDomContext": ""
     },
     "Inline Widget": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "内联组件",
       "edited": false,
@@ -16673,8 +16573,8 @@
       "liveDomContext": ""
     },
     "Filter rows": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "筛选行",
       "edited": false,
@@ -16683,8 +16583,8 @@
       "liveDomContext": ""
     },
     "Filter rows...": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的输入框占位提示（placeholder），引导用户输入或检索内容",
       "uiRole": "输入框占位符",
       "lastTranslation": "筛选行...",
       "edited": false,
@@ -16693,8 +16593,8 @@
       "liveDomContext": ""
     },
     "Clear row filter": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的操作按钮、右键菜单或下拉选项文案",
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "清除行筛选",
       "edited": false,
@@ -17633,8 +17533,8 @@
       "liveDomContext": ""
     },
     "Set up authentication": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "配置身份验证",
       "edited": false,
@@ -17643,8 +17543,8 @@
       "liveDomContext": ""
     },
     "Go to Accounts": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "前往帐户页",
       "edited": false,
@@ -17663,8 +17563,8 @@
       "liveDomContext": ""
     },
     "Search Google Drive": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "搜索 Google Drive",
       "edited": false,
@@ -17683,8 +17583,8 @@
       "liveDomContext": ""
     },
     "Last 7 days": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "最近 7 天",
       "edited": false,
@@ -17693,8 +17593,8 @@
       "liveDomContext": ""
     },
     "Show Details": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "查看详情",
       "edited": false,
@@ -18959,7 +18859,7 @@
       "lastTranslation": "打开此项目的新建对话界面",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Edits the conversation title": {
@@ -18969,7 +18869,7 @@
       "lastTranslation": "编辑当前对话标题",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Started from the main conversation": {
@@ -19027,26 +18927,6 @@
       "context": "支线提问顶部时间来源说明前缀",
       "uiRole": "前缀文案",
       "lastTranslation": "发起于",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Open in Cider": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
-      "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "在 Cider 中打开",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Open in Code Search": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
-      "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "在代码搜索中打开",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -19142,16 +19022,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Refresh gcert Credentials": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
-      "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "刷新 gcert 凭据",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Standalone": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
@@ -19242,26 +19112,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Buganizer": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "ADEX": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Google Docs": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
@@ -19293,16 +19143,6 @@
       "liveDomContext": ""
     },
     "Google Drive": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Critique": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
@@ -19762,7 +19602,7 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Include Jetski default customizations": {
+    "Include Antigravity default customizations": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
@@ -19807,56 +19647,6 @@
       "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "新建工作区默认版本控制",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Default Cog repository": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "默认 Cog 仓库",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Git-on-Borg repository used when creating a new Cog workspace from your initial prompt (e.g., chromium/chromium/src or android/platform/superproject).": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "根据首条消息创建 Cog 工作区时使用的仓库路径（如 chromium/chromium/src）。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "e.g., chromium/chromium/src": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "如 chromium/chromium/src",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Default Cog branch / ref": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "默认 Cog 分支或引用",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Optional branch or ref used when creating a new Cog workspace (defaults to main if unset).": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "创建 Cog 工作区时使用的分支或引用，未设置时默认为 main。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -20062,56 +19852,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Logs each telemetry event to the browser's DevTools console as it fires, with the click or key that caused it. Stays on across reloads until you turn it off.": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "触发遥测事件时在开发者控制台实时打印日志及触发来源，重载窗口后仍保持开启直至手动关闭。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Turn on a flag you don't have": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "手动开启实验标记",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Custom flag to turn on": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "要开启的自定义标记名称",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Search flags": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "搜索实验标记",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "No matching flags": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的空列表或未配置状态占位说明",
-      "uiRole": "空状态提示",
-      "lastTranslation": "无匹配的实验标记",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Auto (detected)": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
@@ -20152,221 +19892,11 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Electron (Desktop)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Electron（桌面端）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Electron (Gemini App)": {
-      "location": "系统设置 · 模型与配额",
-      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Electron（Gemini 应用）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Electron (Android Desktop)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Electron（Android 桌面端）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (desktop)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（桌面）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (desktop, PWA)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（桌面 PWA）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (desktop, remote control)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（桌面远程控制）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (desktop, remote control, PWA)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "网页端（桌面远程控制 PWA）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (desktop, remote agents)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（桌面远程智能体）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (desktop, remote agents, PWA)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "网页端（桌面远程智能体 PWA）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (mobile)": {
-      "location": "系统设置 · 常规与外观",
-      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（移动设备）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (mobile, PWA)": {
-      "location": "系统设置 · 常规与外观",
-      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（移动设备 PWA）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (mobile, remote control)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（移动远程控制）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (mobile, remote control, PWA)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "网页端（移动远程控制 PWA）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (mobile, remote agents)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "网页端（移动远程智能体）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Web (mobile, remote agents, PWA)": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "网页端（移动远程智能体 PWA）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Extension": {
       "location": "自定义、插件与市场",
       "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "扩展程序",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Extension (Cider)": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "扩展程序（Cider）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Extension (VS Code)": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "扩展程序（VS Code）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Extension (Antigravity IDE)": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "扩展程序（Antigravity IDE）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Extension (Visual Studio)": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "扩展程序（Visual Studio）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Extension (Eclipse)": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "扩展程序（Eclipse）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Google (internal)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Google（内部员工）",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -20392,26 +19922,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Override feature environment": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "覆盖特性判定环境",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "When enabled, the values below replace the auto-detected OS, host, and user type used for feature gating.": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的功能开关或选项下方说明文字，解释开启或修改后的行为",
-      "uiRole": "设置说明文字",
-      "lastTranslation": "开启后将以所选操作系统、宿主与用户类型替代自动检测结果来判定功能开关。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Operating system": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
@@ -20422,161 +19932,11 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Simulate running on a different OS.": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "模拟其他操作系统环境。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Host environment": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "宿主环境",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Simulate a different host (Electron, desktop or mobile Web, Extension, remote control, or installed PWA).": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "模拟桌面客户端、网页端、编辑器扩展、远程控制或 PWA 等宿主形态。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "User type": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "用户类型",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Simulate a different user cohort (Google, External, Enterprise).": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "模拟内部员工、外部用户或企业版等不同用户群体。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Default (Mendel)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "默认（Mendel）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Whatever the voice-engine-addr flag serves you.": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "采用 voice-engine-addr 参数指定的默认语音服务。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "ELMO Composite": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Run Jetski Live on the ELMO composite voice actor.": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "使用 ELMO 合成语音模型提供实时语音。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Custom…": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "自定义…",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Type a voice variant name, such as rev27.": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "自定义音色变体名称（如 rev27）。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Voice engine address": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "语音引擎地址",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Workspace URI query parameter": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "工作区 URI 参数",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Sets the `workspaceUri` URL parameter and reloads, repointing the active workspace. Pick a folder from an existing project or enter a custom URI (e.g. file:///path/to/workspace).": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的功能开关或选项下方说明文字，解释开启或修改后的行为",
-      "uiRole": "设置说明文字",
-      "lastTranslation": "修改地址栏 workspaceUri 参数并重新加载窗口以切换当前活动工作区。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Select or enter a workspace URI": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
-      "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "工作区文件夹或自定义 URI",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Workspace URI to switch to": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "目标工作区 URI",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -20837,16 +20197,6 @@
       "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "管理钩子",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "CitC workspace type": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "CitC 工作区类型",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -21272,16 +20622,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "view_file read_resource write_to_file replace_file_content multi_replace_file_content sed_file notebook_edit": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Active": {
       "location": "通用按钮、状态与弹窗",
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
@@ -21372,16 +20712,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Could not create Cog workspace": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
-      "uiRole": "错误 / 警告提示",
-      "lastTranslation": "无法创建 Cog 工作区",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Gemini Flash Next": {
       "location": "系统设置 · 模型与配额",
       "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案",
@@ -21427,16 +20757,6 @@
       "context": "位于「项目管理与工作区」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "相对于父工作区的实际更改",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Typing your corp password here may trigger a Password Alert reset.": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "在此处输入企业密码可能会触发安全警报并强制重置密码。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -22022,36 +21342,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "CitC Workspace": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "CitC 工作区",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Cog Workspace": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Cog 工作区",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "ABFS Workspace (Alpha)": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "ABFS 工作区（Alpha）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "SSH Host…": {
       "location": "远程控制、SSH 与 WSL",
       "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
@@ -22122,16 +21412,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Failed to create CitC clone workspace": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
-      "uiRole": "错误 / 警告提示",
-      "lastTranslation": "无法创建 CitC 克隆工作区",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "No branches": {
       "location": "Worktree、分支与 Git",
       "context": "位于「Worktree、分支与 Git」的空列表或未配置状态占位说明",
@@ -22157,16 +21437,6 @@
       "context": "位于「系统设置 · 模型与配额」的功能开关或选项下方说明文字，解释开启或修改后的行为",
       "uiRole": "设置说明文字",
       "lastTranslation": "模型在作答前投入深度推理的程度；提高档位可提升复杂问题准确度，但响应更慢且消耗更多配额。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "CitC Clone": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "CitC 克隆",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -22307,16 +21577,6 @@
       "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "已从插件市场移除，卸载前仍可在本地继续使用。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Google3": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -22942,26 +22202,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Match when the principal belongs to the specified MDB group.": {
-      "location": "侧边栏与对话列表",
-      "context": "位于「侧边栏与对话列表」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "操作主体属于指定 MDB 群组时匹配。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Match when the principal equals any listed username or belongs to any listed mdb/ group.": {
-      "location": "侧边栏与对话列表",
-      "context": "位于「侧边栏与对话列表」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "操作主体与所列用户名一致或属于所列 mdb/ 群组时匹配。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Ignore events triggered by the automation owner to avoid self-trigger loops.": {
       "location": "自动化任务与日程",
       "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案",
@@ -22972,121 +22212,11 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Ignore events emitted by automated review or robot accounts (groupagent-*).": {
-      "location": "代码审查、Diff 与文件变更",
-      "context": "位于「代码审查、Diff 与文件变更」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "忽略自动审阅或机器人帐户 (groupagent-*) 产生的事件。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "has_path_prefix(modified_files, ...)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Match when any modified file path starts with the given depot prefix.": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "任一修改文件的路径包含指定仓库前缀时匹配。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "has_push_def_prefix(push_def, ...)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Match when push_def equals or is a child of the given PushDef prefix.": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "push_def 等于或隶属于指定 PushDef 前缀时匹配。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "has_subcomponent(component_id, ...)": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Match when the issue component equals or is under the given Buganizer component ID.": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "问题所属组件等于或隶属于指定 Buganizer 组件 ID 时匹配。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Matches this automation's active identity.": {
       "location": "自动化任务与日程",
       "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "与当前自动化任务的执行身份一致时匹配。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Available CEL field tokens and helpers": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "可用的 CEL 字段标识与辅助函数",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Self-watch target presets": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "关注自身动态的目标预设",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Indexed CEL helper functions": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "已索引的 CEL 辅助函数",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Available CEL helper functions": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "可用的 CEL 辅助函数",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -23357,16 +22487,6 @@
       "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "如 main,dev 或 *",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "e.g. jetski or *": {
-      "location": "通用按钮、状态与弹窗",
-      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "如 jetski 或 *",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -24392,16 +23512,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Run in a new jj workspace or Fig share": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "在新建 jj 工作区或 Fig 共享副本中运行",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Run in a new git worktree": {
       "location": "Worktree、分支与 Git",
       "context": "位于「Worktree、分支与 Git」的操作按钮、右键菜单或下拉选项文案",
@@ -25003,8 +24113,8 @@
       "liveDomContext": ""
     },
     "Not Found": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "未找到页面",
       "edited": false,
@@ -25023,8 +24133,8 @@
       "liveDomContext": ""
     },
     "Your connection is not private": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "此连接不是私密连接",
       "edited": false,
@@ -25033,8 +24143,8 @@
       "liveDomContext": ""
     },
     "Attackers might be trying to steal your information from": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "攻击者可能正试图窃取您在该站点的信息：",
       "edited": false,
@@ -25043,8 +24153,8 @@
       "liveDomContext": ""
     },
     "Back to safety": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "返回安全页面",
       "edited": false,
@@ -25053,8 +24163,8 @@
       "liveDomContext": ""
     },
     "Searching…": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的输入框占位提示（placeholder），引导用户输入或检索内容",
       "uiRole": "输入框占位符",
       "lastTranslation": "正在搜索…",
       "edited": false,
@@ -25063,8 +24173,8 @@
       "liveDomContext": ""
     },
     "to exit": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "退出",
       "edited": false,
@@ -25073,8 +24183,8 @@
       "liveDomContext": ""
     },
     "No compatible devices found.": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "未找到兼容设备。",
       "edited": false,
@@ -25083,8 +24193,8 @@
       "liveDomContext": ""
     },
     "Certificate details": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "证书详情",
       "edited": false,
@@ -25093,8 +24203,8 @@
       "liveDomContext": ""
     },
     "Issued to": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "颁发给",
       "edited": false,
@@ -25103,8 +24213,8 @@
       "liveDomContext": ""
     },
     "Issued by": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "颁发者",
       "edited": false,
@@ -25113,8 +24223,8 @@
       "liveDomContext": ""
     },
     "Valid until": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "有效期至",
       "edited": false,
@@ -25123,8 +24233,8 @@
       "liveDomContext": ""
     },
     "Protocol": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "协议",
       "edited": false,
@@ -25153,8 +24263,8 @@
       "liveDomContext": ""
     },
     "1 Draft": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "1 份草稿",
       "edited": false,
@@ -25163,8 +24273,8 @@
       "liveDomContext": ""
     },
     "Loading preview…": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作进行中提示文案，任务完成后自动消失或切换",
       "uiRole": "加载 / 进度状态",
       "lastTranslation": "正在加载预览…",
       "edited": false,
@@ -25173,8 +24283,8 @@
       "liveDomContext": ""
     },
     "Available for": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "适用于",
       "edited": false,
@@ -25203,8 +24313,8 @@
       "liveDomContext": ""
     },
     "Choose Region": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "选择区域",
       "edited": false,
@@ -25213,8 +24323,8 @@
       "liveDomContext": ""
     },
     "Select License": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "选择许可证",
       "edited": false,
@@ -25263,8 +24373,8 @@
       "liveDomContext": ""
     },
     "Other License": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "其他许可证",
       "edited": false,
@@ -25273,8 +24383,8 @@
       "liveDomContext": ""
     },
     "Loading licenses...": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作进行中提示文案，任务完成后自动消失或切换",
       "uiRole": "加载 / 进度状态",
       "lastTranslation": "正在加载许可证...",
       "edited": false,
@@ -25323,8 +24433,8 @@
       "liveDomContext": ""
     },
     "Validate": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "验证",
       "edited": false,
@@ -25333,8 +24443,8 @@
       "liveDomContext": ""
     },
     "Saving…": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作进行中提示文案，任务完成后自动消失或切换",
       "uiRole": "加载 / 进度状态",
       "lastTranslation": "正在保存…",
       "edited": false,
@@ -25343,8 +24453,8 @@
       "liveDomContext": ""
     },
     "Saved": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "已保存",
       "edited": false,
@@ -25413,8 +24523,8 @@
       "liveDomContext": ""
     },
     "No sites match “": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "无匹配站点：“",
       "edited": false,
@@ -25433,8 +24543,8 @@
       "liveDomContext": ""
     },
     "These allowed domain rules are set by your organization's administrator and cannot be removed.": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "这些允许访问的域名规则由组织管理员统一设定，无法手动移除。",
       "edited": false,
@@ -25443,8 +24553,8 @@
       "liveDomContext": ""
     },
     "Google Chrome": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "",
       "edited": false,
@@ -25453,8 +24563,8 @@
       "liveDomContext": ""
     },
     "Custom Flags": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "自定义实验标记",
       "edited": false,
@@ -25463,8 +24573,8 @@
       "liveDomContext": ""
     },
     "Not referenced by any feature (": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "未被任何功能引用（",
       "edited": false,
@@ -25473,8 +24583,8 @@
       "liveDomContext": ""
     },
     "Feature Environment Override": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "特性环境覆盖",
       "edited": false,
@@ -25503,8 +24613,8 @@
       "liveDomContext": ""
     },
     "Current parameter:": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "当前参数：",
       "edited": false,
@@ -25523,8 +24633,8 @@
       "liveDomContext": ""
     },
     "Please describe the feature you'd like to see. The more detailed the requirements, the easier it will be for our team to incorporate your ideas. Some helpful information includes:": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "详细的需求说明有助于团队评估与采纳建议，可补充以下信息：",
       "edited": false,
@@ -25533,8 +24643,8 @@
       "liveDomContext": ""
     },
     "What you would like to see to address this gap in your workflow": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "期望新增的功能体验或改进方式",
       "edited": false,
@@ -25543,8 +24653,8 @@
       "liveDomContext": ""
     },
     "How this feature would help you and other users": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "该功能对实际工作流程的帮助",
       "edited": false,
@@ -25583,8 +24693,8 @@
       "liveDomContext": ""
     },
     "Whether it never connects or is intermittent/flaky": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "始终无法连接，或连接时断时续",
       "edited": false,
@@ -25603,8 +24713,8 @@
       "liveDomContext": ""
     },
     "Ask questions, report issues, and discuss features": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "提问交流、反馈问题与探讨新功能",
       "edited": false,
@@ -25623,8 +24733,8 @@
       "liveDomContext": ""
     },
     "Attaching logs requires an email address": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "附加诊断日志时需填写电子邮箱",
       "edited": false,
@@ -25653,8 +24763,8 @@
       "liveDomContext": ""
     },
     "For Antigravity Business consumption options, see": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "Antigravity 商业版计费方案详见",
       "edited": false,
@@ -25663,8 +24773,8 @@
       "liveDomContext": ""
     },
     "Nothing is running right now": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
       "lastTranslation": "当前没有正在运行的任务",
       "edited": false,
@@ -25673,8 +24783,8 @@
       "liveDomContext": ""
     },
     "Select all in": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "全选：",
       "edited": false,
@@ -25683,8 +24793,8 @@
       "liveDomContext": ""
     },
     "Select": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "选择",
       "edited": false,
@@ -25693,8 +24803,8 @@
       "liveDomContext": ""
     },
     "Stopping…": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作进行中提示文案，任务完成后自动消失或切换",
       "uiRole": "加载 / 进度状态",
       "lastTranslation": "正在停止…",
       "edited": false,
@@ -25713,8 +24823,8 @@
       "liveDomContext": ""
     },
     "Inspect live bindings or record custom key chords filtered to": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "查看当前生效的快捷键或录制自定义组合键，筛选范围：",
       "edited": false,
@@ -25743,8 +24853,8 @@
       "liveDomContext": ""
     },
     "Use": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "使用",
       "edited": false,
@@ -25753,8 +24863,8 @@
       "liveDomContext": ""
     },
     "New": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "新增",
       "edited": false,
@@ -25773,8 +24883,8 @@
       "liveDomContext": ""
     },
     "Revoke all": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "全部撤销",
       "edited": false,
@@ -25783,8 +24893,8 @@
       "liveDomContext": ""
     },
     "Allowed by you": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "已由用户允许",
       "edited": false,
@@ -25823,8 +24933,8 @@
       "liveDomContext": ""
     },
     "Modified in": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "修改位置：",
       "edited": false,
@@ -25863,8 +24973,8 @@
       "liveDomContext": ""
     },
     "There are currently no Build with": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "location": "通用按钮、状态与弹窗",
+      "context": "位于「通用按钮、状态与弹窗」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
       "lastTranslation": "当前暂无可用的 Build with",
       "edited": false,
@@ -26077,16 +25187,6 @@
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "即将永久删除",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "This": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -26537,16 +25637,6 @@
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "所属轮次",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Don't enter corp passwords": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "不可输入企业密码",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -27192,36 +26282,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Password Prompt Blocked": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "已拦截密码输入提示",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Entering your corp password in the web terminal triggers a Chrome Password Alert (Watchword) forced password reset, so this prompt was automatically cancelled.": {
-      "location": "终端与命令执行",
-      "context": "位于「终端与命令执行」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "在网页终端输入企业密码会触发安全警报并强制重置密码，系统已自动取消本次输入请求。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "For corp passwords (such as": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "涉及企业密码验证时（例如",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "No active terminals. Click + to create one.": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
@@ -27832,16 +26892,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Google3 projects are being deprecated. Select a CitC workspace instead.": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "Google3 项目即将停用，可改选 CitC 工作区继续使用。",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Change VCS in General settings, under Advanced": {
       "location": "系统设置 · 常规与外观",
       "context": "位于「系统设置 · 常规与外观」的界面说明、引导提示或弹窗正文文案",
@@ -27952,16 +27002,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "on your cloudtop server": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "（位于 Cloudtop 主机）",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "Navigate to": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
@@ -28002,26 +27042,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Google3 projects are deprecated": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Google3 项目已停用",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Previous chats live under a deprecated Google3 Project": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "历史对话归属于已停用的 Google3 项目",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "learn more": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
@@ -28037,16 +27057,6 @@
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "继续对话",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Select CitC workspace": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
-      "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "选择 CitC 工作区",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -28337,16 +27347,6 @@
       "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
       "lastTranslation": "当前实例未启用远程控制，开启位置：",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Jetski": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -28817,16 +27817,6 @@
       "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
       "lastTranslation": "返回",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "An": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -29462,16 +28452,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Fig share": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "Fig 共享副本",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "JJ worktree": {
       "location": "Worktree、分支与 Git",
       "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
@@ -29889,7 +28869,7 @@
       "lastTranslation": "路径导航",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Featured": {
@@ -29992,56 +28972,6 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "!h-auto min-h-7 py-1": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "sticky left-0": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "pl-3 pt-0.5": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "group-hover/option:bg-foreground group-hover/option:text-background group-focus-visible/option:bg-foreground group-focus-visible/option:text-background group-focus-within/option:bg-foreground group-focus-within/option:text-background": {
-      "location": "侧边栏与对话列表",
-      "context": "位于「侧边栏与对话列表」的界面展示文本或辅助提示文案",
-      "uiRole": "界面文案",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "max-h-40 overflow-hidden": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "",
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
     "For most deep reasoning and complex problems": {
       "location": "系统设置 · 模型与配额",
       "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
@@ -30072,11 +29002,11 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "The original Gemini 4 model for advanced workflows. Leaving on Nov 30.": {
+    "The original Gemini 4 model for advanced workflows.": {
       "location": "系统设置 · 模型与配额",
       "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "面向高阶工作流的初代 Gemini 4 模型，将于 11 月 30 日下线。",
+      "lastTranslation": "面向高阶工作流的初代 Gemini 4 模型。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -30092,31 +29022,61 @@
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Neon that may offload routine steps to Hydrogen. Same Neon-level quality, fewer tokens used.": {
+    "Use Hydrogen for better quality with lower quota usage.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "改用 Hydrogen 可兼得更高质量与更低配额消耗。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "In progress": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
-      "uiRole": "提示说明文案",
-      "lastTranslation": "可将常规步骤分流至 Hydrogen 处理的 Neon 模型，在保持同级质量的同时降低 Token 消耗。",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "进行中",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "Use Hydrogen for better quality with lower quota usage. Leaving on Nov 30.": {
-      "location": "系统设置 · 模型与配额",
-      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+    "Press Enter to send, Shift+Enter for a new line.": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "将于 11 月 30 日下线，改用 Hydrogen 可兼得更高质量与更低配额消耗。",
+      "lastTranslation": "按 Enter 发送，按 Shift+Enter 换行。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
       "liveDomContext": ""
     },
-    "GPT-OSS will be removed from Antigravity on November 30, 2026.": {
-      "location": "系统设置 · 模型与配额",
-      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+    "Press Ctrl+Enter to send, Enter for a new line.": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "GPT-OSS 将于 2026 年 11 月 30 日从 Antigravity 下线。",
+      "lastTranslation": "按 Ctrl+Enter 发送，按 Enter 换行。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Antigravity": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": true,
+      "liveDomContext": ""
+    },
+    "Enter": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -30434,6 +29394,36 @@
       "exampleZh": "已删除 3 条录音 (12.4 MB)",
       "location": "系统设置 · 语音与听写",
       "context": "通话录音批量删除确认、文件夹打包中提示与项目永久删除确认文案"
+    },
+    {
+      "id": "re-server-leaving-compose",
+      "kind": "regex",
+      "sourceKey": "",
+      "pattern": "(?:<基础模型说明>\\s+)?(?:Leaving|Retiring|Deprecated|Removing) on <Month Day[, Year]>\\.?",
+      "exampleEn": "Use Hydrogen for better quality with lower quota usage. Leaving on Nov 30.",
+      "exampleZh": "改用 Hydrogen 可兼得更高质量与更低配额消耗，将于 11 月 30 日下线。",
+      "location": "系统设置 · 模型与配额",
+      "context": "服务端动态下发的模型下线日期短句，支持单独出现或自动与前半句已收录简介拼装"
+    },
+    {
+      "id": "re-server-will-be-removed",
+      "kind": "regex",
+      "sourceKey": "",
+      "pattern": "^(.+?)\\s+will be (?:removed|retired|deprecated)(?:\\s+from Antigravity)?\\s+on\\s+<Date>\\.?$",
+      "exampleEn": "GPT-OSS will be removed from Antigravity on November 30, 2026.",
+      "exampleZh": "GPT-OSS 将于 2026 年 11 月 30 日从 Antigravity 下线。",
+      "location": "系统设置 · 模型与配额",
+      "context": "服务端动态下发的模型或特性排期下线横幅通知（日期或模型名称变更时自动适配）"
+    },
+    {
+      "id": "re-server-model-offload",
+      "kind": "regex",
+      "sourceKey": "",
+      "pattern": "^<ModelA> that may offload routine steps to <ModelB>\\. Same <ModelA>-level quality, fewer tokens used\\.?$",
+      "exampleEn": "Neon that may offload routine steps to Hydrogen. Same Neon-level quality, fewer tokens used.",
+      "exampleZh": "可将常规步骤分流至 Hydrogen 处理的 Neon 模型，在保持同级质量的同时降低 Token 消耗。",
+      "location": "系统设置 · 模型与配额",
+      "context": "服务端动态下发的跨模型常规步骤分流说明（模型代号轮换时自动适配）"
     }
   ]
 }

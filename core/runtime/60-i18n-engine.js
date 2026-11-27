@@ -127,6 +127,8 @@
       nov: 11,
       dec: 12
     };
+    const RE_EN_MONTH_NAME =
+      /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
     // 客户端 main.js ($Q 权限编辑器) 在 onBlur 中硬编码判断 relatedTarget.getAttribute("aria-label") === "Cancel"
     const SKIP_ARIA_LABEL_VALUES = new Set(['Cancel']);
 
@@ -157,6 +159,7 @@
     const RE_WORKED_FOR_UPDATES = /^Worked for\s+([<0-9smhd\s]+?)\s*·\s*(\d+)\s+updates?$/i;
     const RE_WORKED_FOR = /^Worked for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
     const RE_THOUGHT_FOR = /^Thought for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
+    const RE_THINKING_FOR = /^Thinking\s+for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
     const RE_RUNNING_FOR = /^Running\s+for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
     const RE_EPHEMERAL_SUMMARY =
       /^(Explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|Ran\s+(?:\d+\s+)?commands?|Edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?)(?:,\s*(explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|ran\s+(?:\d+\s+)?commands?|edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?))*$/i;
@@ -234,11 +237,32 @@
     const RE_ARIA_PERM_FIXED = /^(?:Permission mode|Agent permissions preset):\s*([^,(]+?)(?:\s*(?:,\s*(.+?)|\(([^)]+)\)))?$/i;
     const RE_ARIA_TURN = /^(?:Conversation turn\s+(\d+)\s+by\s+(User|Agent|Assistant)|Turn\s+(\d+)\s+of\s+(\d+))$/i;
     const RE_ARIA_LOAD_OLDER = /^(?:Load\s+(\d+)\s+older\s+turns?.*|Load older messages,\s*showing\s+(\d+)\s+of\s+(\d+))$/i;
+    const RE_ARIA_NO_MORE_OLDER = /^No\s+more\s+older\s+messages,\s*showing\s+(\d+)\s+of\s+(\d+)$/i;
+    const RE_ARIA_STEP_PLAN = /^Plan,\s*(\d+)\s+of\s+(\d+)\s+steps?\s+done$/i;
     const RE_YOUR_PLAN = /^Your Plan:\s*([^\r\n]{1,80})$/;
     const RE_AVAILABLE_AI_CREDITS = /^Available AI Credits:\s*([^\r\n]{1,40})$/i;
     const RE_EXITED_CODE_ONLY = /^Exited with code\s+(-?\d+)(\.)?$/i;
     const RE_SUMMARY_EXITED_CODE = /^([^\r\n]{1,220}?)\s*·\s*Exited with code\s+(-?\d+)$/;
     const RE_STARTED_SIDE_QUOTE = /^Started\s+(from|during)\s+[“"](.+)[”"]$/;
+    const RE_LEAVING_ON_DATE =
+      /^(?:Leaving|Retiring|Deprecated|Removing)\s+on\s+([A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?)(\.)?$/i;
+    const RE_WILL_BE_REMOVED_ON =
+      /^([^\r\n]{1,90}?)\s+will\s+be\s+(?:removed|retired|deprecated)(?:\s+from\s+(Antigravity))?\s+on\s+([A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?)(\.)?$/i;
+    const RE_MODEL_OFFLOAD_DESC =
+      /^([A-Za-z0-9 .+-]{1,48}?)\s+that\s+may\s+offload\s+routine\s+steps\s+to\s+([A-Za-z0-9 .+-]{1,48}?)\.\s*Same\s+([A-Za-z0-9 .+-]{1,48}?)-level\s+quality,\s*fewer\s+tokens\s+used(\.)?$/i;
+    const RE_COMPOUND_LEAVING_TAIL =
+      /^([^\r\n]{4,220}?\.)\s+((?:Leaving|Retiring|Deprecated|Removing)\s+on\s+[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?\.?)$/i;
+
+    function formatEnDateZh(rawDate) {
+      const s = String(rawDate || '').trim().replace(/\.$/, '');
+      const m = s.match(/^([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(\d{4}))?$/);
+      if (!m || !RE_EN_MONTH_NAME.test(m[1])) return null;
+      const monthNum = MONTH_SHORT_MAP[m[1].slice(0, 3).toLowerCase()];
+      if (!monthNum) return null;
+      const dayNum = Number(m[2]);
+      if (!dayNum || dayNum > 31) return null;
+      return m[3] ? m[3] + ' 年 ' + monthNum + ' 月 ' + dayNum + ' 日' : monthNum + ' 月 ' + dayNum + ' 日';
+    }
 
     function formatCompactDurationZh(str) {
       const s = String(str || '').trim();
@@ -452,6 +476,7 @@
         }
       } else if (firstUpper === 'T') {
         if (RE_THOUGHT_FOR.test(trimmed)) return raw.replace(RE_THOUGHT_FOR, '已思考 $1');
+        if (RE_THINKING_FOR.test(trimmed)) return raw.replace(RE_THINKING_FOR, '正在思考 $1');
         if (RE_DELETE_RECORDINGS_CONFIRM.test(trimmed)) {
           return raw.replace(
             RE_DELETE_RECORDINGS_CONFIRM,
@@ -563,6 +588,54 @@
         }
       }
 
+      // 4. 服务端动态下发的时效性文案（模型排期下线、分流说明与复合日期尾句拼装）
+      if ((firstUpper === 'L' || firstUpper === 'R' || firstUpper === 'D') && trimmed.length < 64) {
+        const mLeave = trimmed.match(RE_LEAVING_ON_DATE);
+        if (mLeave) {
+          const dateZh = formatEnDateZh(mLeave[1]);
+          if (dateZh) {
+            return raw.replace(trimmed, () => '将于 ' + dateZh + '下线' + (mLeave[2] ? '。' : ''));
+          }
+        }
+      }
+      if (trimmed.length < 180 && /will\s+be\s+(?:removed|retired|deprecated)\b/i.test(trimmed)) {
+        const mRem = trimmed.match(RE_WILL_BE_REMOVED_ON);
+        if (mRem) {
+          const dateZh = formatEnDateZh(mRem[3]);
+          if (dateZh) {
+            const fromPart = mRem[2] ? '从 ' + mRem[2] + ' ' : '';
+            const out = mRem[1].trim() + ' 将于 ' + dateZh + fromPart + '下线' + (mRem[4] ? '。' : '');
+            return raw.replace(trimmed, () => out);
+          }
+        }
+      }
+      if (trimmed.length < 220 && trimmed.includes('offload routine steps to')) {
+        const mOff = trimmed.match(RE_MODEL_OFFLOAD_DESC);
+        if (mOff && mOff[1].trim().toLowerCase() === mOff[3].trim().toLowerCase()) {
+          const out =
+            '可将常规步骤分流至 ' +
+            mOff[2].trim() +
+            ' 处理的 ' +
+            mOff[1].trim() +
+            ' 模型，在保持同级质量的同时降低 Token 消耗' +
+            (mOff[4] ? '。' : '');
+          return raw.replace(trimmed, () => out);
+        }
+      }
+      if (trimmed.length < 280 && /\.\s+(?:Leaving|Retiring|Deprecated|Removing)\s+on\s+/i.test(trimmed)) {
+        const mComp = trimmed.match(RE_COMPOUND_LEAVING_TAIL);
+        if (mComp) {
+          const tailZh = computeTextTranslation(mComp[2], contextEl);
+          if (tailZh) {
+            const headZh = computeTextTranslation(mComp[1], contextEl);
+            if (headZh) {
+              const cleanHead = headZh.trim().replace(/[。.]+$/, '');
+              return raw.replace(trimmed, () => cleanHead + '，' + tailZh.trim());
+            }
+          }
+        }
+      }
+
       const lastCh = trimmed.charCodeAt(trimmed.length - 1);
       if (lastCh === 116 || lastCh === 84) {
         const mModLim = trimmed.match(RE_MODEL_NAMED_LIMIT);
@@ -574,6 +647,409 @@
 
       return null;
     }
+
+    // ============================================================================
+    // 原生未命中静默收集器（直接复用汉化引擎判定出口，过滤隐藏节点与动态用户数据）
+    // ============================================================================
+    const COLLECTOR_MAX_SEEN = 2500;
+    const COLLECTOR_MAX_ITEMS = 600;
+      const COLLECTOR_DYNAMIC_DATA_SELECTOR =
+      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid="settings-nav-item-Account"], [data-testid="agent-response"], [data-testid="artifact-card-header"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .monaco-editor, .xterm, [data-markdown-root]';
+    const RE_COLLECT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+    const RE_COLLECT_URL_OR_PATH =
+      /^(https?:\/\/|mailto:|file:\/\/|vscode-|plugin:|data:|[A-Za-z]:\\|\/[\w.@~-]+\/|~\/|\.\.?\/)/i;
+    const RE_COLLECT_FILENAME =
+      /^[\w.-]+\.(js|mjs|cjs|ts|tsx|jsx|json|md|rs|py|go|css|html|toml|yaml|yml|sh|ps1|cmd|exe|dll|db|sqlite|png|svg|jpg|webp|pdf|lock)$/i;
+    const RE_COLLECT_NON_WORD = /^[\d.,:%+\-–—/*=()<>[\]|·•\s]+$/;
+    const RE_COLLECT_VER_OR_UNIT =
+      /^(?:v?\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?|\d+(?:\.\d+)?\s*(?:B|KB|MB|GB|TB|ms|s|sec|m|min|h|hr|d|w|mo|y|px|%|tok\/s|t\/s))$/i;
+    const RE_COLLECT_SHORTCUT =
+      /^(?:(?:(?:Ctrl|Cmd|Command|Shift|Alt|Option|Meta|Win|Super|⌘|⌃|⌥|⇧)\s*(?:\+|\s)\s*)+[A-Za-z0-9F]+|[⌘⌃⌥⇧]+[A-Za-z0-9]+)$/i;
+    const RE_COLLECT_MODEL_PROPER_NAME =
+      /^(?:Gemini|Claude|GPT|Llama|Mistral|DeepSeek|Qwen|Gemma|o[134])\s+[A-Za-z0-9 .+-]+(?:\s*\((?:High|Medium|Low|Extra|Thinking|Fast|Preview|Experimental|Alpha|Beta)\))?$/i;
+    const RE_COLLECT_TAILWIND_LIST =
+      /^(?:!?[a-z0-9-]+(?:\/[a-z0-9-]+)?(?::[a-z0-9-/[\].%!]+)*\s+)+!?[a-z0-9-]+(?:\/[a-z0-9-]+)?(?::[a-z0-9-/[\].%!]+)*$/;
+    const RE_COLLECT_INTERNAL_NOISE =
+      /\b(google3|buganizer|critique|adex|elmo\s+composite|jetski|cider|citc|gcert|watchword|push_def|pushdef|git-on-borg|cog\s+workspace|cog\s+repository|fig\s+workspace|fig\s+share|abfs\s+workspace|corp\s+password|go\/[a-z0-9-]+)\b/i;
+
+    const collectorSeen = new Set();
+    const collectorItems = new Map();
+    const knownServerModelLabels = new Set();
+
+    function looksLikeCollectibleUiEnglish(trimmed) {
+      if (!trimmed || trimmed.length < 2 || trimmed.length > 260) return false;
+      if (/[\r\n\t]/.test(trimmed)) return false;
+      if (!RE_HAS_ALPHA.test(trimmed)) return false;
+      if (RE_HAS_CJK.test(trimmed)) return false;
+      if (SKIP_EXACT.has(trimmed)) return false;
+      if (knownServerModelLabels.has(trimmed)) return false;
+      if (RE_COLLECT_UUID.test(trimmed)) return false;
+      if (RE_COLLECT_URL_OR_PATH.test(trimmed)) return false;
+      if (RE_COLLECT_FILENAME.test(trimmed)) return false;
+      if (RE_COLLECT_NON_WORD.test(trimmed)) return false;
+      if (RE_COLLECT_VER_OR_UNIT.test(trimmed)) return false;
+      if (RE_COLLECT_SHORTCUT.test(trimmed)) return false;
+      if (RE_COLLECT_INTERNAL_NOISE.test(trimmed)) return false;
+      if (RE_COLLECT_MODEL_PROPER_NAME.test(trimmed) && !/\b(limit|will\s+be|leaving|offload|quota|credits?)\b/i.test(trimmed)) {
+        return false;
+      }
+      if (!/\s/.test(trimmed)) {
+        // 单一词元：排除全小写标识符、camelCase、snake_case、路径与特殊符号词元
+        if (/^[a-z]/.test(trimmed) || /[a-z][A-Z]/.test(trimmed) || /[_/:\\@#=$]/.test(trimmed)) {
+          return false;
+        }
+      } else if (
+        RE_COLLECT_TAILWIND_LIST.test(trimmed) &&
+        /(?:^|\s)(?:!?h-|!?w-|min-h-|max-h-|p-|px-|py-|pt-|pb-|pl-|pr-|m-|mx-|my-|gap-|bg-|text-|border-|rounded|flex|grid|items-|justify-|sticky|overflow-|group-hover\/|focus-visible:)/.test(
+          trimmed
+        )
+      ) {
+        return false;
+      }
+      return true;
+    }
+
+    function isElementVisibleForCollector(el) {
+      if (!el || el.nodeType !== 1 || !el.isConnected) return false;
+      if (el.closest('[hidden], [aria-hidden="true"], [data-ag-i18n-ignore]')) return false;
+      if (el.closest(COLLECTOR_DYNAMIC_DATA_SELECTOR)) return false;
+      if (typeof el.checkVisibility === 'function') {
+        try {
+          if (!el.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true })) return false;
+        } catch (e) {}
+      }
+      return true;
+    }
+
+    function describeCollectorLandmark(el, attrName) {
+      if (!el || !el.closest) {
+        return { location: '对话工作区与工具栏', uiRole: '界面文案', domContext: '主窗口界面元素' };
+      }
+      const suffix = attrName ? '（属性 ' + attrName + '）' : '';
+      const tag = el.tagName ? el.tagName.toLowerCase() : 'span';
+      const testIdEl = el.closest('[data-testid]');
+      const testIdHint = testIdEl ? ' · #' + testIdEl.getAttribute('data-testid') : '';
+      const uiRole =
+        attrName === 'placeholder'
+          ? '输入框占位符'
+          : attrName === 'title' || attrName === 'aria-label'
+          ? '悬浮/无障碍提示'
+          : el.closest('button, [role="button"], [role="menuitem"], [role="option"]')
+          ? '按钮 / 菜单项'
+          : el.closest('h1, h2, h3, h4, [role="heading"], [role="tab"]')
+          ? '标题 / 标签'
+          : '界面文案';
+
+      const dialog = el.closest('[role="dialog"]');
+      if (dialog) {
+        const h = dialog.querySelector('h1, h2, h3, [role="heading"]');
+        const hNode = h && h.firstChild;
+        const rawTitle = h
+          ? String((hNode && origTextMap.get(hNode)?.origRaw) || h.textContent || '')
+              .trim()
+              .slice(0, 40)
+          : '';
+        const loc = /permission|sandbox|allowlist/i.test(rawTitle)
+          ? '系统设置 · 权限与安全'
+          : /model|quota|usage/i.test(rawTitle)
+          ? '系统设置 · 模型与配额'
+          : /voice|dictation|audio/i.test(rawTitle)
+          ? '系统设置 · 语音与听写'
+          : /shortcut|keybinding/i.test(rawTitle)
+          ? '系统设置 · 快捷键'
+          : /browser/i.test(rawTitle)
+          ? '系统设置 · 内置浏览器与数据'
+          : /setting|general|appearance|account/i.test(rawTitle)
+          ? '系统设置 · 常规与外观'
+          : '通用按钮、状态与弹窗';
+        return {
+          location: loc,
+          uiRole,
+          domContext: '弹出对话框' + (rawTitle ? '「' + rawTitle + '」' : '') + '内的 <' + tag + '>' + testIdHint + suffix
+        };
+      }
+      if (el.closest('[data-testid="side-question-tab-content"]')) {
+        return { location: '支线提问（旁路）', uiRole, domContext: '右侧支线提问面板 <' + tag + '>' + testIdHint + suffix };
+      }
+      if (el.closest('[id="antigravity.agentSidePanelInputBox"]')) {
+        return { location: '对话工作区与工具栏', uiRole, domContext: '输入框与底部工具栏 <' + tag + '>' + testIdHint + suffix };
+      }
+      if (el.closest('aside, nav, [data-testid*="sidebar"]')) {
+        return { location: '侧边栏与对话列表', uiRole, domContext: '左侧边栏导航区域 <' + tag + '>' + testIdHint + suffix };
+      }
+      if (el.closest('[role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]')) {
+        return { location: '通用按钮、状态与弹窗', uiRole, domContext: '展开菜单或悬浮气泡 <' + tag + '>' + testIdHint + suffix };
+      }
+      if (el.closest('header')) {
+        return { location: '对话工作区与工具栏', uiRole, domContext: '顶部标题栏 <' + tag + '>' + testIdHint + suffix };
+      }
+      return { location: '对话工作区与工具栏', uiRole, domContext: '主界面 <' + tag + '>' + testIdHint + suffix };
+    }
+
+    function normalizeMissedKeyAndNote(trimmed) {
+      if (trimmed.length < 280 && /\.\s+(?:Leaving|Retiring|Deprecated|Removing)\s+on\s+/i.test(trimmed)) {
+        const mComp = trimmed.match(RE_COMPOUND_LEAVING_TAIL);
+        if (mComp && computeTextTranslation(mComp[2], null)) {
+          return {
+            key: mComp[1].trim(),
+            extraNote: '（原句含动态时效尾句「' + mComp[2].trim() + '」，仅需收录前半句基础说明即可自动拼装）'
+          };
+        }
+      }
+      return { key: trimmed, extraNote: '' };
+    }
+
+    function recordMissedDomCandidate(rawStr, el, attrName) {
+      if (!rawStr || !el) return;
+      const trimmed = String(rawStr).trim();
+      if (!trimmed) return;
+      const seenKey = (attrName ? attrName + ':' : 'T:') + trimmed;
+      if (collectorSeen.has(seenKey)) return;
+      if (collectorSeen.size >= COLLECTOR_MAX_SEEN) return;
+      collectorSeen.add(seenKey);
+
+      if (!isElementVisibleForCollector(el)) return;
+      const norm = normalizeMissedKeyAndNote(trimmed);
+      const targetKey = norm.key;
+      if (collectorItems.has(targetKey)) return;
+      if (typeof DICT[targetKey] === 'string' || SKIP_EXACT.has(targetKey)) return;
+      if (!looksLikeCollectibleUiEnglish(targetKey)) return;
+      if (collectorItems.size >= COLLECTOR_MAX_ITEMS) return;
+
+      const lm = describeCollectorLandmark(el, attrName);
+      collectorItems.set(targetKey, {
+        key: targetKey,
+        location: lm.location,
+        uiRole: lm.uiRole,
+        domContext: lm.domContext + norm.extraNote,
+        source: 'dom-engine',
+        firstSeenAt: new Date().toISOString()
+      });
+    }
+
+    function probeServerModelsIntoCollector() {
+      let checkedCount = 0;
+      try {
+        const rootEl = document.getElementById('root') || (document.body && document.body.firstElementChild);
+        const fk =
+          rootEl &&
+          Object.keys(rootEl).find((k) => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$'));
+        const rootFiber = fk ? rootEl[fk] : null;
+        if (!rootFiber) return 0;
+
+        const seenModelStr = new Set();
+        const candidates = [];
+        const collectConfigs = (arr) => {
+          if (!Array.isArray(arr) || arr.length === 0 || arr.length > 80) return;
+          if (!arr[0] || typeof arr[0] !== 'object' || !('tagTitle' in arr[0] || 'tagDescription' in arr[0])) return;
+          for (let i = 0; i < arr.length; i++) {
+            const item = arr[i];
+            if (!item || typeof item !== 'object') continue;
+            const lbl = String(item.label || item.displayName || '').trim();
+            if (lbl) {
+              knownServerModelLabels.add(lbl);
+              if (collectorItems.has(lbl)) collectorItems.delete(lbl);
+            }
+            const tt = String(item.tagTitle || '').trim();
+            const td = String(item.tagDescription || '').trim();
+            if (tt && !seenModelStr.has('T:' + tt)) {
+              seenModelStr.add('T:' + tt);
+              candidates.push({ raw: tt, role: '服务端模型徽章', model: lbl });
+            }
+            if (td && !seenModelStr.has('D:' + td)) {
+              seenModelStr.add('D:' + td);
+              candidates.push({ raw: td, role: '服务端模型说明', model: lbl });
+            }
+            if (Array.isArray(item.contextWindowOptions)) {
+              for (let j = 0; j < item.contextWindowOptions.length; j++) {
+                const opt = item.contextWindowOptions[j];
+                const od = String((opt && opt.description) || '').trim();
+                if (od && !seenModelStr.has('C:' + od)) {
+                  seenModelStr.add('C:' + od);
+                  candidates.push({ raw: od, role: '服务端上下文说明', model: lbl });
+                }
+              }
+            }
+          }
+        };
+
+        const q = [rootFiber];
+        let steps = 0;
+        while (q.length > 0 && steps < 4000) {
+          steps++;
+          const f = q.shift();
+          if (!f) continue;
+          if (f.memoizedProps && typeof f.memoizedProps === 'object') {
+            const pKeys = Object.keys(f.memoizedProps);
+            for (let i = 0; i < pKeys.length; i++) {
+              const v = f.memoizedProps[pKeys[i]];
+              if (!v || typeof v !== 'object') continue;
+              if (Array.isArray(v)) collectConfigs(v);
+              else {
+                if (v.models) collectConfigs(v.models);
+                if (v.clientModelConfigs) collectConfigs(v.clientModelConfigs);
+                if (v.modelConfigs) collectConfigs(v.modelConfigs);
+                if (v.userStatus && v.userStatus.cascadeModelConfigData) {
+                  collectConfigs(v.userStatus.cascadeModelConfigData.clientModelConfigs);
+                }
+              }
+            }
+          }
+          if (f.memoizedState) {
+            let s = f.memoizedState;
+            let sc = 0;
+            while (s && sc < 15) {
+              sc++;
+              const v = s.memoizedState;
+              if (v && typeof v === 'object') {
+                if (Array.isArray(v)) collectConfigs(v);
+                else {
+                  if (v.clientModelConfigs) collectConfigs(v.clientModelConfigs);
+                  if (v.cascadeModelConfigData) collectConfigs(v.cascadeModelConfigData.clientModelConfigs);
+                  if (v.userStatus && v.userStatus.cascadeModelConfigData) {
+                    collectConfigs(v.userStatus.cascadeModelConfigData.clientModelConfigs);
+                  }
+                }
+              }
+              s = s.next;
+            }
+          }
+          if (f.child) q.push(f.child);
+          if (f.sibling) q.push(f.sibling);
+        }
+
+        for (let i = 0; i < candidates.length; i++) {
+          const c = candidates[i];
+          checkedCount++;
+          if (SKIP_EXACT.has(c.raw)) continue;
+          if (computeTextTranslation(c.raw, null) !== null) continue;
+          const norm = normalizeMissedKeyAndNote(c.raw);
+          const targetKey = norm.key;
+          if (SKIP_EXACT.has(targetKey) || typeof DICT[targetKey] === 'string') continue;
+          if (!looksLikeCollectibleUiEnglish(targetKey)) continue;
+          collectorItems.set(targetKey, {
+            key: targetKey,
+            location: '系统设置 · 模型与配额',
+            uiRole: c.role,
+            domContext:
+              '服务端动态下发配置' + (c.model ? '（关联模型：' + c.model + '）' : '') + norm.extraNote,
+            source: 'server-model',
+            firstSeenAt: (collectorItems.get(targetKey) && collectorItems.get(targetKey).firstSeenAt) || new Date().toISOString()
+          });
+        }
+      } catch (e) {}
+      return checkedCount;
+    }
+
+    function scanVisibleAndMissedNow() {
+      const visibleDictKeys = new Set();
+      if (document.body) {
+        const walker = document.createTreeWalker(
+          document.body,
+          NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+          {
+            acceptNode(node) {
+              if (node.nodeType === 1) {
+                if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
+                  if (
+                    (node.tagName === 'INPUT' || node.tagName === 'TEXTAREA') &&
+                    canTranslateElementAttrs(node) &&
+                    isElementVisibleForCollector(node)
+                  ) {
+                    for (const attr of ['title', 'placeholder', 'aria-label']) {
+                      const orig = node.getAttribute('data-ag-orig-' + attr) || node.getAttribute(attr);
+                      if (!orig) continue;
+                      const t = orig.trim();
+                      if (!t) continue;
+                      if (Object.prototype.hasOwnProperty.call(DICT, t) || SKIP_EXACT.has(t)) {
+                        visibleDictKeys.add(t);
+                      } else if (
+                        !(attr === 'aria-label' && SKIP_ARIA_LABEL_VALUES.has(t)) &&
+                        resolveAttrTranslation(t, node) === null
+                      ) {
+                        recordMissedDomCandidate(t, node, attr);
+                      }
+                    }
+                  }
+                  return NodeFilter.FILTER_REJECT;
+                }
+                if (isElementVisibleForCollector(node)) {
+                  for (const attr of ['title', 'placeholder', 'aria-label']) {
+                    const orig = node.getAttribute('data-ag-orig-' + attr) || node.getAttribute(attr);
+                    if (!orig) continue;
+                    const t = orig.trim();
+                    if (!t) continue;
+                    if (Object.prototype.hasOwnProperty.call(DICT, t) || SKIP_EXACT.has(t)) {
+                      visibleDictKeys.add(t);
+                    } else if (
+                      !(attr === 'aria-label' && SKIP_ARIA_LABEL_VALUES.has(t)) &&
+                      resolveAttrTranslation(t, node) === null
+                    ) {
+                      recordMissedDomCandidate(t, node, attr);
+                    }
+                  }
+                }
+                return NodeFilter.FILTER_SKIP;
+              }
+              return NodeFilter.FILTER_ACCEPT;
+            }
+          }
+        );
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          const el = node.parentElement;
+          if (!el) continue;
+          const rec = origTextMap.get(node);
+          const origRaw = rec ? rec.origRaw : node.nodeValue;
+          if (!origRaw) continue;
+          const t = origRaw.trim();
+          if (!t) continue;
+          if (Object.prototype.hasOwnProperty.call(DICT, t) || SKIP_EXACT.has(t)) {
+            if (isElementVisibleForCollector(el)) visibleDictKeys.add(t);
+          } else if (!rec && computeTextTranslation(origRaw, el) === null) {
+            recordMissedDomCandidate(origRaw, el, '');
+          }
+        }
+      }
+      const serverModelCheckedCount = probeServerModelsIntoCollector();
+      return {
+        patchVersion: window.__ag_patch_version || PATCH_VERSION,
+        missed: Array.from(collectorItems.values()),
+        visibleKeys: Array.from(visibleDictKeys),
+        serverModelCheckedCount
+      };
+    }
+
+    function pruneResolvedCollectorItems() {
+      collectorSeen.clear();
+      for (const k of Array.from(collectorItems.keys())) {
+        if (
+          Object.prototype.hasOwnProperty.call(DICT, k) ||
+          SKIP_EXACT.has(k) ||
+          computeTextTranslation(k, null) !== null
+        ) {
+          collectorItems.delete(k);
+        }
+      }
+    }
+
+    window.__ag_i18n_collector = {
+      getMissed: function () {
+        return Array.from(collectorItems.values());
+      },
+      scanNow: scanVisibleAndMissedNow,
+      clear: function (keys) {
+        if (!Array.isArray(keys)) {
+          collectorItems.clear();
+          collectorSeen.clear();
+          return;
+        }
+        for (let i = 0; i < keys.length; i++) {
+          const k = String(keys[i] || '').trim();
+          if (k) collectorItems.delete(k);
+        }
+      }
+    };
 
     function translateTextNode(node) {
       const currentVal = node.nodeValue;
@@ -592,9 +1068,12 @@
         if (node.nodeValue !== nextVal) {
           node.nodeValue = nextVal;
         }
-      } else if (rec && rec.lastVal === currentVal) {
-        node.nodeValue = origRaw;
-        origTextMap.delete(node);
+      } else {
+        if (rec && rec.lastVal === currentVal) {
+          node.nodeValue = origRaw;
+          origTextMap.delete(node);
+        }
+        recordMissedDomCandidate(origRaw, node.parentElement, '');
       }
     }
 
@@ -638,6 +1117,9 @@
         if (savedOrig !== null) el.removeAttribute(origDataAttr);
         if (savedLast !== null) el.removeAttribute(lastDataAttr);
         el[verProp] = activeVer;
+        if (!shouldSkipAttr) {
+          recordMissedDomCandidate(trimmed, el, attrName);
+        }
       }
     }
 
@@ -686,6 +1168,14 @@
           return '加载更早的消息（当前显示 ' + mOlder[2] + ' / ' + mOlder[3] + '）';
         }
         return '加载更早的 ' + mOlder[1] + ' 轮对话';
+      }
+      const mNoOlder = atrim.match(RE_ARIA_NO_MORE_OLDER);
+      if (mNoOlder) {
+        return '已无更早消息（当前显示 ' + mNoOlder[1] + ' / ' + mNoOlder[2] + '）';
+      }
+      const mStepPlan = atrim.match(RE_ARIA_STEP_PLAN);
+      if (mStepPlan) {
+        return '计划：已完成 ' + mStepPlan[1] + ' / ' + mStepPlan[2] + ' 步';
       }
       const mBranch = atrim.match(RE_ARIA_BRANCH);
       if (mBranch) {
@@ -873,6 +1363,7 @@
         window.__ag_i18n_skip = SKIP_EXACT;
         if (SKIP_EXACT.size > 0) i18nHasDict = true;
       }
+      pruneResolvedCollectorItems();
       stopI18nEngine(false);
       if (!i18nHasDict) return false;
       window.__ag_i18n_observer = new MutationObserver((mutations) => {

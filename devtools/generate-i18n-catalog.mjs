@@ -582,6 +582,36 @@ const DYNAMIC_RULES = [
     exampleZh: '已删除 3 条录音 (12.4 MB)',
     location: '系统设置 · 语音与听写',
     context: '通话录音批量删除确认、文件夹打包中提示与项目永久删除确认文案'
+  },
+  {
+    id: 're-server-leaving-compose',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '(?:<基础模型说明>\\s+)?(?:Leaving|Retiring|Deprecated|Removing) on <Month Day[, Year]>\\.?',
+    exampleEn: 'Use Hydrogen for better quality with lower quota usage. Leaving on Nov 30.',
+    exampleZh: '改用 Hydrogen 可兼得更高质量与更低配额消耗，将于 11 月 30 日下线。',
+    location: '系统设置 · 模型与配额',
+    context: '服务端动态下发的模型下线日期短句，支持单独出现或自动与前半句已收录简介拼装'
+  },
+  {
+    id: 're-server-will-be-removed',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '^(.+?)\\s+will be (?:removed|retired|deprecated)(?:\\s+from Antigravity)?\\s+on\\s+<Date>\\.?$',
+    exampleEn: 'GPT-OSS will be removed from Antigravity on November 30, 2026.',
+    exampleZh: 'GPT-OSS 将于 2026 年 11 月 30 日从 Antigravity 下线。',
+    location: '系统设置 · 模型与配额',
+    context: '服务端动态下发的模型或特性排期下线横幅通知（日期或模型名称变更时自动适配）'
+  },
+  {
+    id: 're-server-model-offload',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '^<ModelA> that may offload routine steps to <ModelB>\\. Same <ModelA>-level quality, fewer tokens used\\.?$',
+    exampleEn: 'Neon that may offload routine steps to Hydrogen. Same Neon-level quality, fewer tokens used.',
+    exampleZh: '可将常规步骤分流至 Hydrogen 处理的 Neon 模型，在保持同级质量的同时降低 Token 消耗。',
+    location: '系统设置 · 模型与配额',
+    context: '服务端动态下发的跨模型常规步骤分流说明（模型代号轮换时自动适配）'
   }
 ];
 

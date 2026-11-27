@@ -279,6 +279,7 @@
     window.__ag_metrics_by_cid = {};
     window.__ag_zoom_keydown_fn = null;
     window.__ag_settings_click_fn = null;
+    window.__ag_i18n_collector = null;
     window.__ag_body_ready = false;
     window.__ag_sidecar_connected = false;
     applyThemeVars({});

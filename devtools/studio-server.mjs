@@ -14,6 +14,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { buildCatalog, classifyLocation, detectUiRoleAndContext } from './generate-i18n-catalog.mjs';
 
@@ -23,6 +24,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const UI_DIR = path.join(__dirname, 'ui');
 const I18N_PATH = path.join(ROOT_DIR, 'core', 'i18n.json');
 const CATALOG_PATH = path.join(__dirname, 'i18n-catalog.json');
+const BUNDLE_BASELINE_PATH = path.join(__dirname, 'i18n-bundle-baseline.json');
 const PID_PATH = path.join(__dirname, '.studio.pid');
 const WEB_UI_RS_PATH = path.join(ROOT_DIR, 'rust-daemon', 'src', 'web_ui.rs');
 const PLUGIN_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'agy-hud');
@@ -1041,6 +1043,63 @@ function buildAuxPaneLiveHtml() {
 let ignoreOwnI18nWriteUntil = 0;
 let activeBoundPort = 0;
 
+// Server-side headless instance of real `core/runtime/60-i18n-engine.js` so Dev Studio
+// uses the exact same translation, dynamic regex, and compound-sentence rules as the browser.
+let cachedServerEngineSig = '';
+let cachedServerEngineTester = null;
+
+function getServerSideI18nEngine(rawDict) {
+  const part60Path = path.join(ROOT_DIR, 'core', 'runtime', '60-i18n-engine.js');
+  let mtime = 0;
+  try {
+    mtime = fs.statSync(part60Path).mtimeMs;
+  } catch {}
+  const dictKeys = Object.keys(rawDict || {});
+  const sig = `${mtime}:${dictKeys.length}`;
+
+  if (!cachedServerEngineTester || cachedServerEngineSig !== sig) {
+    const code = buildI18nTesterRuntimeJs();
+    const sandbox = {
+      window: {},
+      document: { body: null, documentElement: { removeAttribute() {}, setAttribute() {} } },
+      NodeFilter: { SHOW_ELEMENT: 1, SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 },
+      MutationObserver: function () { this.observe = function () {}; this.disconnect = function () {}; },
+      WeakMap,
+      Set,
+      Map,
+      Object,
+      Array,
+      String,
+      Number,
+      Boolean,
+      RegExp,
+      Date,
+      Math,
+      JSON,
+      requestAnimationFrame: () => 0,
+      cancelAnimationFrame: () => {},
+      setTimeout: () => 0,
+      clearTimeout: () => {}
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(code, sandbox, { timeout: 1500 });
+    cachedServerEngineTester = sandbox.__AG_I18N_TESTER__ || null;
+    cachedServerEngineSig = sig;
+  }
+
+  if (cachedServerEngineTester) {
+    const cleanDict = {};
+    const skips = [];
+    for (const [k, v] of Object.entries(rawDict || {})) {
+      if (k.startsWith('_')) continue;
+      if (v === null || v === k) skips.push(k);
+      else if (typeof v === 'string') cleanDict[k] = v;
+    }
+    cachedServerEngineTester.setData(cleanDict, skips);
+  }
+  return cachedServerEngineTester;
+}
+
 function ensureCatalogReady() {
   if (!fs.existsSync(CATALOG_PATH)) {
     return buildCatalog({ silent: true });
@@ -1058,12 +1117,14 @@ function ensureCatalogReady() {
 function getMergedI18nPayload() {
   const rawDict = readJsonSafe(I18N_PATH, {});
   const catalog = ensureCatalogReady();
+  const engine = getServerSideI18nEngine(rawDict);
   const entries = [];
   const locationsSet = new Set();
 
   let translatedCount = 0;
   let skippedCount = 0;
   let visibleCount = 0;
+  let serverDynamicCount = 0;
 
   for (const [key, val] of Object.entries(rawDict)) {
     if (key.startsWith('_')) continue;
@@ -1081,6 +1142,7 @@ function getMergedI18nPayload() {
     if (skipped) skippedCount++;
     else translatedCount++;
     if (meta.liveSeen) visibleCount++;
+    if (meta.source === 'server-model') serverDynamicCount++;
     locationsSet.add(meta.location);
 
     entries.push({
@@ -1092,6 +1154,7 @@ function getMergedI18nPayload() {
       location: meta.location,
       context: meta.context,
       uiRole: meta.uiRole || '界面文案',
+      source: meta.source || 'dict',
       lastTranslation: meta.lastTranslation || (!skipped ? String(val) : ''),
       liveSeen: Boolean(meta.liveSeen),
       liveDomContext: meta.liveDomContext || '',
@@ -1099,7 +1162,7 @@ function getMergedI18nPayload() {
     });
   }
 
-  // Append newly discovered untranslated strings (from live window & full UI bundle scans)
+  // Append newly discovered untranslated strings (auto-pruning any entry now handled by dict or dynamic engine rules)
   const lowerDict = new Map();
   for (const [k, v] of Object.entries(rawDict)) {
     if (k.startsWith('_') || typeof v !== 'string' || v === k || !v.trim()) continue;
@@ -1110,11 +1173,28 @@ function getMergedI18nPayload() {
   const discovered = catalog.discovered || {};
   let untranslatedCount = 0;
   let caseChangedCount = 0;
+  let prunedStaleDiscovered = false;
+
   for (const [key, meta] of Object.entries(discovered)) {
-    if (Object.prototype.hasOwnProperty.call(rawDict, key)) continue;
+    if (Object.prototype.hasOwnProperty.call(rawDict, key)) {
+      delete discovered[key];
+      prunedStaleDiscovered = true;
+      continue;
+    }
+    if (engine) {
+      const checkText = engine.test(key, 'text');
+      const checkAttr = !checkText.matched ? engine.test(key, 'attr') : checkText;
+      if (checkText.matched || checkAttr.matched) {
+        delete discovered[key];
+        prunedStaleDiscovered = true;
+        continue;
+      }
+    }
+
     const caseHit = lowerDict.get(key.toLowerCase()) || null;
     if (caseHit) caseChangedCount++;
     else untranslatedCount++;
+    if (meta.source === 'server-model') serverDynamicCount++;
     const loc = meta.location || classifyLocation(key, '');
     locationsSet.add(loc);
     entries.push({
@@ -1127,11 +1207,17 @@ function getMergedI18nPayload() {
       location: loc,
       context: meta.context || detectUiRoleAndContext(key, '', loc).context,
       uiRole: meta.uiRole || '实时采集',
+      source: meta.source || 'discovered',
       lastTranslation: caseHit ? caseHit.val : '',
       liveSeen: Boolean(meta.liveSeen),
       liveDomContext: meta.liveDomContext || '',
       kind: 'discovered'
     });
+  }
+
+  if (prunedStaleDiscovered) {
+    catalog.generatedAt = new Date().toISOString();
+    atomicWriteUtf8(CATALOG_PATH, JSON.stringify(catalog, null, 2) + '\n');
   }
 
   const dynamicRules = Array.isArray(catalog.dynamicRules) ? catalog.dynamicRules : [];
@@ -1145,6 +1231,12 @@ function getMergedI18nPayload() {
     } catch {}
   }
 
+  const baseline = readJsonSafe(BUNDLE_BASELINE_PATH, null);
+  const baselineInfo =
+    baseline && Array.isArray(baseline.knownKeys)
+      ? { exists: true, count: baseline.knownKeys.length, updatedAt: baseline.updatedAt || '' }
+      : { exists: false, count: 0, updatedAt: '' };
+
   return {
     ok: true,
     stats: {
@@ -1154,8 +1246,10 @@ function getMergedI18nPayload() {
       untranslated: untranslatedCount,
       caseChanged: caseChangedCount,
       dynamicRules: dynamicRules.length,
-      liveVisible: visibleCount
+      liveVisible: visibleCount,
+      serverDynamic: serverDynamicCount
     },
+    baseline: baselineInfo,
     locations: Array.from(locationsSet).sort((a, b) => a.localeCompare(b, 'zh-CN')),
     pluginDirExists: fs.existsSync(PLUGIN_DIR),
     pluginSynced,
@@ -1316,6 +1410,21 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
     syncRes = syncCoreAssetsToPlugin({ i18nOnly: true });
   }
 
+  // Best-effort clear of resolved keys from the live Antigravity window collector pool
+  const resolvedKeys = ops
+    .filter((o) => o && (o.action === 'add' || o.action === 'update' || o.action === 'skip' || o.action === 'delete-discovered'))
+    .map((o) => String(o.key || '').trim())
+    .filter(Boolean);
+  if (resolvedKeys.length > 0) {
+    findWorkbenchCdpTarget()
+      .then((t) => {
+        if (!t.ok) return;
+        const expr = `window.__ag_i18n_collector && window.__ag_i18n_collector.clear(${JSON.stringify(resolvedKeys)})`;
+        return runCdpEval(t.pageTarget.webSocketDebuggerUrl, expr, { timeoutMs: 1500 });
+      })
+      .catch(() => {});
+  }
+
   return { ok: true, dictChanged, catChanged, sync: syncRes };
 }
 
@@ -1433,105 +1542,46 @@ function runCdpEval(wsUrl, expression, { awaitPromise = false, timeoutMs = 8000 
   });
 }
 
+// Engine-native CDP collector sync: reads directly from `window.__ag_i18n_collector.scanNow()`
+// inside `core/runtime/60-i18n-engine.js` (silently accumulated DOM misses + live server-model configs).
 async function scanLiveAntigravityWindow() {
   const foundTarget = await findWorkbenchCdpTarget();
   if (!foundTarget.ok) return foundTarget;
   const { port, pageTarget } = foundTarget;
 
-  const evalExpr = `(() => {
-    const EXCLUDE = 'code, pre, kbd, samp, style, script, noscript, [data-ag-i18n-ignore], #ag-hud-plugin-card, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics';
-    const origMap = window.__ag_orig_text_map;
-    const found = new Map();
-
-    function describeLandmark(el) {
-      if (!el || !el.closest) return { loc: '对话工作区与工具栏', desc: '主窗口界面元素' };
-      const dialog = el.closest('[role="dialog"]');
-      if (dialog) {
-        const h = dialog.querySelector('h1, h2, h3, [role="heading"]');
-        const title = h ? String((origMap && h.firstChild && origMap.get(h.firstChild)?.origRaw) || h.textContent || '').trim().slice(0, 40) : '';
-        return {
-          loc: /setting|permission|model|shortcut|voice|browser|account/i.test(title) ? '系统设置 · 常规与外观' : '通用按钮、状态与弹窗',
-          desc: '弹出对话框' + (title ? '「' + title + '」' : '') + '内的' + el.tagName.toLowerCase() + '元素'
-        };
-      }
-      if (el.closest('[data-testid="side-question-tab-content"]')) {
-        return { loc: '支线提问（旁路）', desc: '右侧支线提问面板内的界面文案' };
-      }
-      if (el.closest('#antigravity\\\\.agentSidePanelInputBox')) {
-        return { loc: '对话工作区与工具栏', desc: '对话输入框与底部工具栏控件' };
-      }
-      if (el.closest('aside, nav, [data-testid*="sidebar"]')) {
-        return { loc: '侧边栏与对话列表', desc: '左侧边栏导航与对话管理区域' };
-      }
-      if (el.closest('header')) {
-        return { loc: '对话工作区与工具栏', desc: '顶部标题栏或操作工具栏' };
-      }
-      if (el.closest('[role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]')) {
-        return { loc: '通用按钮、状态与弹窗', desc: '下拉菜单或弹出气泡中的选项文案' };
-      }
-      const role = el.getAttribute && (el.getAttribute('role') || el.tagName.toLowerCase());
-      return { loc: '对话工作区与工具栏', desc: '主界面 ' + (role || '文本') + ' 元素' };
+  const invokeCollectorExpr = `(() => {
+    if (window.__ag_i18n_collector && typeof window.__ag_i18n_collector.scanNow === 'function') {
+      return { ready: true, data: window.__ag_i18n_collector.scanNow() };
     }
-
-    function looksLikeUiEnglish(s) {
-      if (!s || s.length > 260) return false;
-      if (!/[A-Za-z]/.test(s)) return false;
-      if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)) return false;
-      if (/^(https?:\\/\\/|file:\\/\\/|[A-Za-z]:\\\\|\\/[\\w.-]+\\/)/i.test(s)) return false;
-      if (/^[\\d.,:%+\\-/\\s]+$/.test(s)) return false;
-      if (/^\\d+\\s*(s|m|h|d|w|mo|y)$/i.test(s)) return false;
-      if (/^(Conversation:|Started |Thought for |Worked for |Running for |Turn \\d+ of \\d+|See all \\(\\d+\\)|Load older messages)/i.test(s)) return false;
-      if (/^[\\u4e00-\\u9fa5]/.test(s) && !/[A-Za-z]{3,}/.test(s)) return false;
-      return true;
-    }
-
-    function addItem(raw, el, attrName, alreadyTranslated) {
-      const s = String(raw || '').trim();
-      if (!looksLikeUiEnglish(s)) return;
-      if (!found.has(s)) {
-        const lm = describeLandmark(el);
-        const suffix = attrName ? '（属性 ' + attrName + '）' : '';
-        found.set(s, { key: s, location: lm.loc, domContext: lm.desc + suffix, alreadyTranslated: Boolean(alreadyTranslated) });
-      }
-    }
-
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        if (node.nodeType === 1) {
-          if (node.matches && node.matches(EXCLUDE + ', [data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="breadcrumb-segment"]')) return NodeFilter.FILTER_REJECT;
-          for (const attr of ['title', 'placeholder', 'aria-label']) {
-            const origAttr = node.getAttribute('data-ag-orig-' + attr);
-            const curVal = node.getAttribute(attr);
-            if (origAttr) addItem(origAttr, node, attr, true);
-            else if (curVal && !/[\\u4e00-\\u9fa5]/.test(curVal)) addItem(curVal, node, attr, false);
-          }
-          return NodeFilter.FILTER_SKIP;
-        }
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      const rec = origMap && typeof origMap.get === 'function' ? origMap.get(node) : null;
-      const orig = rec && rec.origRaw ? rec.origRaw : node.nodeValue;
-      if (rec) {
-        addItem(orig, node.parentElement, '', true);
-      } else if (orig && !/[\\u4e00-\\u9fa5]/.test(orig)) {
-        addItem(orig, node.parentElement, '', false);
-      }
-    }
-    return Array.from(found.values());
+    return { ready: false };
   })()`;
 
-  let scanned;
+  let res;
   try {
-    scanned = await runCdpEval(pageTarget.webSocketDebuggerUrl, evalExpr, { timeoutMs: 6000 });
-    if (!Array.isArray(scanned)) scanned = [];
+    res = await runCdpEval(pageTarget.webSocketDebuggerUrl, invokeCollectorExpr, { timeoutMs: 5000 });
+    // If the live window still has an older runtime script before collector was added, auto-sync core/ and wait for Sidecar hot-reload
+    if ((!res || !res.ready) && fs.existsSync(PLUGIN_DIR)) {
+      syncCoreAssetsToPlugin({ i18nOnly: false });
+      await new Promise((r) => setTimeout(r, 1350));
+      res = await runCdpEval(pageTarget.webSocketDebuggerUrl, invokeCollectorExpr, { timeoutMs: 5000 });
+    }
   } catch (err) {
     return { ok: false, error: err.message };
   }
 
+  if (!res || !res.ready || !res.data) {
+    return {
+      ok: false,
+      error: '当前 Antigravity 窗口尚未挂载新版汉化收集器，请确认插件已启用并点击右上角「同步到插件」。'
+    };
+  }
+
+  const missedList = Array.isArray(res.data.missed) ? res.data.missed : [];
+  const visibleKeys = Array.isArray(res.data.visibleKeys) ? res.data.visibleKeys : [];
+  const serverModelCheckedCount = Number(res.data.serverModelCheckedCount) || 0;
+
   const rawDict = readJsonSafe(I18N_PATH, {});
+  const engine = getServerSideI18nEngine(rawDict);
   const catalog = ensureCatalogReady();
   if (!catalog.entries) catalog.entries = {};
   if (!catalog.discovered) catalog.discovered = {};
@@ -1541,30 +1591,51 @@ async function scanLiveAntigravityWindow() {
   }
 
   let matchedExisting = 0;
-  let newlyDiscovered = 0;
-
-  for (const item of scanned) {
-    const k = String(item.key || '').trim();
-    if (!k) continue;
-    if (Object.prototype.hasOwnProperty.call(rawDict, k)) {
-      matchedExisting++;
-      if (catalog.entries[k]) {
-        catalog.entries[k].liveSeen = true;
-        if (item.domContext) catalog.entries[k].liveDomContext = item.domContext;
-      }
-    } else if (!item.alreadyTranslated) {
-      if (!catalog.discovered[k]) newlyDiscovered++;
-      const loc = classifyLocation(k, '') || item.location || '对话工作区与工具栏';
-      const detail = detectUiRoleAndContext(k, '', loc);
-      catalog.discovered[k] = {
-        location: loc,
-        context: `${detail.context}（当前窗口实测：${item.domContext || '界面可见文案'}）`,
-        uiRole: detail.uiRole || '实时采集',
-        liveSeen: true,
-        firstSeenAt: (catalog.discovered[k] && catalog.discovered[k].firstSeenAt) || new Date().toISOString(),
-        liveDomContext: item.domContext || ''
-      };
+  for (const vk of visibleKeys) {
+    const k = String(vk || '').trim();
+    if (!k || !Object.prototype.hasOwnProperty.call(rawDict, k)) continue;
+    matchedExisting++;
+    if (catalog.entries[k]) {
+      catalog.entries[k].liveSeen = true;
     }
+  }
+
+  let newlyDiscovered = 0;
+  let serverDynamicNew = 0;
+
+  for (const item of missedList) {
+    const k = String((item && item.key) || '').trim();
+    if (!k) continue;
+    if (Object.prototype.hasOwnProperty.call(rawDict, k)) continue;
+    if (engine) {
+      const tCheck = engine.test(k, 'text');
+      const aCheck = !tCheck.matched ? engine.test(k, 'attr') : tCheck;
+      if (tCheck.matched || aCheck.matched) continue;
+    }
+
+    const isServerModel = item.source === 'server-model';
+    if (!catalog.discovered[k]) {
+      newlyDiscovered++;
+      if (isServerModel) serverDynamicNew++;
+    }
+    const prev = catalog.discovered[k];
+    const loc = isServerModel
+      ? '系统设置 · 模型与配额'
+      : (prev && prev.edited && prev.location) || classifyLocation(k, '') || item.location || '对话工作区与工具栏';
+    const detail = detectUiRoleAndContext(k, '', loc);
+    const contextDesc = isServerModel
+      ? `由 Google 服务端动态下发（有时效性，可能随排期更新或下线）；${item.domContext || '模型配置说明'}`
+      : `${detail.context}（引擎实测捕获：${item.domContext || '界面可见文案'}）`;
+
+    catalog.discovered[k] = {
+      location: loc,
+      context: prev && prev.edited && prev.context ? prev.context : contextDesc,
+      uiRole: item.uiRole || detail.uiRole || '实时采集',
+      source: isServerModel ? 'server-model' : 'dom-engine',
+      liveSeen: !isServerModel,
+      firstSeenAt: (prev && prev.firstSeenAt) || item.firstSeenAt || new Date().toISOString(),
+      liveDomContext: item.domContext || ''
+    };
   }
 
   catalog.generatedAt = new Date().toISOString();
@@ -1573,14 +1644,41 @@ async function scanLiveAntigravityWindow() {
   return {
     ok: true,
     port,
-    totalScanned: scanned.length,
+    totalScanned: visibleKeys.length + missedList.length,
     matchedExisting,
-    newlyDiscovered
+    poolTotal: missedList.length,
+    newlyDiscovered,
+    serverDynamicNew,
+    serverModelCheckedCount
   };
 }
 
-// Read-only full UI string extraction from Antigravity's loaded renderer bundle (/main.js)
-async function scanAntigravityUiBundle() {
+// Strict internal/CSS noise filters shared by the incremental bundle diff scanner
+const BUNDLE_INTERNAL_TEXT_RE =
+  /\b(google3|buganizer|critique|adex|elmo|jetski|cider|citc|gcert|watchword|push_def|pushdef|git-on-borg|cog\s+(?:workspace|repository|branch)|fig\s+(?:workspace|share)|abfs\s+workspace|corp\s+password|cloudtop|mdb\s+group|mdb\/|groupagent-|cel\s+(?:field|helper)|voice-engine-addr|workspaceUri|Override feature environment|Simulate a different (?:host|user cohort)|Simulate running on a different OS|Turn on a flag you don't have|Custom flag to turn on|Search flags|No matching flags|Logs each telemetry event|Open in Code Search|chromium\/chromium|Default \(Mendel\)|Type a voice variant name|Electron \((?:Desktop|Gemini App|Android Desktop)\)|Web \((?:desktop|mobile)|Extension \((?:Cider|VS Code|Antigravity IDE|Visual Studio|Eclipse)\)|Google \(internal\)|go\/[a-z0-9-]+)\b/i;
+
+const BUNDLE_INTERNAL_SNIPPET_RE =
+  /\b(isInternal\s*&&|Google3|CitC|Buganizer|ELMO\s+Composite|voice-engine-addr|Override feature environment|Turn on a flag you don't have|has_push_def_prefix|has_subcomponent)\b/;
+
+const BUNDLE_SINGLE_STOPWORD_SET = new Set([
+  'This', 'An', 'The', 'Of', 'In', 'To', 'By', 'Or', 'And', 'For', 'With', 'From', 'As', 'At', 'On', 'Is', 'Be'
+]);
+
+const BUNDLE_TAILWIND_TOKEN_RE =
+  /^(?:!?(?:h|w|min-h|min-w|max-h|max-w|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|space-x|space-y|rounded|text|bg|border|ring|leading|tracking|opacity|z|top|bottom|left|right|inset|col|row|order|aspect|basis|grow|shrink|duration|delay|scale|rotate|translate)-[a-z0-9./[\]%!-]+|flex|inline-flex|grid|block|inline-block|hidden|sticky|fixed|absolute|relative|overflow-[a-z-]+|items-[a-z-]+|justify-[a-z-]+|self-[a-z-]+|cursor-[a-z-]+|select-[a-z-]+|whitespace-[a-z-]+|truncate|antialiased|transition(?:-[a-z-]+)?|(?:hover|focus|active|disabled|dark|group-hover|group-focus-visible|group-focus-within|focus-visible|focus-within|data-\[[^\]]+\])(?:\/[a-z0-9_-]+)?:[a-z0-9-:/.[\]%!]+)$/;
+
+function isBundleTailwindClassString(str) {
+  const parts = String(str || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return false;
+  let twHits = 0;
+  for (const tok of parts) {
+    if (BUNDLE_TAILWIND_TOKEN_RE.test(tok)) twHits++;
+  }
+  return twHits >= 2 || (parts.length === 1 && twHits === 1 && /[-:/!]/.test(parts[0]));
+}
+
+// Incremental version-diff extraction from `/main.js` filtered through real `60-i18n-engine.js` + `i18n-bundle-baseline.json`
+async function scanAntigravityUiBundle({ saveAsBaselineOnly = false, ignoreBaseline = false } = {}) {
   const foundTarget = await findWorkbenchCdpTarget();
   if (!foundTarget.ok) return foundTarget;
   const { port, pageTarget } = foundTarget;
@@ -1599,7 +1697,7 @@ async function scanAntigravityUiBundle() {
       }
     }
 
-    function looksLikeUiText(str) {
+    function looksLikeBasicUiCandidate(str) {
       if (!str || str.length < 2 || str.length > 240) return false;
       if (!/[A-Za-z]/.test(str)) return false;
       if (/[\\r\\n\\t]/.test(str)) return false;
@@ -1608,29 +1706,28 @@ async function scanAntigravityUiBundle() {
       if (/^[A-Z0-9_]+$/.test(str) && str.length > 5) return false;
       if (/^[a-z]+[A-Z][A-Za-z0-9]*$/.test(str)) return false;
       if (/[{}\\[\\]<>\\\\;=]/.test(str)) return false;
-      if (/^(text-|bg-|border-|flex|grid|w-|h-|p-|px-|py-|m-|mx-|my-|gap-|rounded|items-|justify-|overflow-|shadow-|ring-|hover:|focus:|dark:|font-|leading-|tracking-|cursor-|select-|transition|duration-|animate-|opacity-|z-|inset-|top-|bottom-|left-|right-|space-)/.test(str)) return false;
       if (/\\b(Worker RPC|JSON-serializable|isolated script worker|Uint8Array|ArrayBuffer|protobuf|gRPC|InvalidStateError|AbortError|TypeError|SyntaxError|ReferenceError|RangeError|application\\/json|text\\/plain|text\\/html|image\\/png)\\b/i.test(str)) return false;
       if (!/^[A-Z0-9("+']/.test(str) && !/\\s/.test(str)) return false;
       if (/^[\\d.,:%+\\-/\\s]+$/.test(str)) return false;
-      if (!/\\s/.test(str) && /[a-z][A-Z]/.test(str) && !/^(GitHub|macOS|iOS|iPhone|iPad|JavaScript|TypeScript|OneDrive|PowerShell|DevTools|YouTube|LinkedIn|OpenAI|ChatGPT|DeepMind|Antigravity|Worktrees?|WebSocket|OAuth|GraphQL|PostgreSQL|MySQL|SQLite|Wi-Fi|BestOfN)$/.test(str)) return false;
+      if (!/\\s/.test(str) && /[a-z][A-Z]/.test(str)) return false;
       if (!/\\s/.test(str) && /[-_./:]/.test(str) && !/^(Auto-Resolve|Best-of-N|Built-in|Non-Workspace|Wi-Fi|Read-Only|Pre-Tool|Post-Tool|5-hour|Sub-Agent|Multi-Agent)$/i.test(str)) return false;
       return true;
     }
 
     function record(str, prop, idx) {
-      if (!looksLikeUiText(str)) return;
+      if (!looksLikeBasicUiCandidate(str)) return;
       if (found.has(str)) return;
-      const start = Math.max(0, idx - 240);
-      const end = Math.min(code.length, idx + 240);
+      const start = Math.max(0, idx - 220);
+      const end = Math.min(code.length, idx + 220);
       const snip = code.slice(start, end);
       const testIdM = snip.match(/data-testid["']?\\s*:\\s*["']([^"']+)["']/);
       const nearM = snip.match(/(?:title|label|heading)\\s*:\\s*"([A-Z][^"\\\\]{2,48})"/);
       const nearTitle = nearM && nearM[1] !== str ? nearM[1] : '';
-      found.set(str, { key: str, prop, testId: testIdM ? testIdM[1] : '', nearTitle });
+      found.set(str, { key: str, prop, testId: testIdM ? testIdM[1] : '', nearTitle, snip });
     }
 
-    // 1. Named UI object / JSX props (expanded with tone, tagTitle, tagDescription, badge, hint, actionLabel, etc.)
-    const propRe = /(?:\\b(children|title|label|description|subtitle|placeholder|tooltip|heading|caption|header|emptyText|confirmText|cancelText|buttonText|helperText|emptyMessage|summary|tone|tagTitle|tagDescription|badge|hint|emptyTitle|emptyDescription|actionLabel|buttonLabel|ariaLabel)|["'](aria-label|data-tooltip-content)["'])\\s*:\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|'((?:[^'\\\\]|\\\\.)*)')/g;
+    // 1. Explicit UI text props (strictly excludes className / style / variant / id)
+    const propRe = /(?:\\b(children|title|label|description|subtitle|placeholder|tooltip|heading|caption|header|emptyText|confirmText|cancelText|buttonText|helperText|emptyMessage|summary|tagTitle|tagDescription|badge|hint|emptyTitle|emptyDescription|actionLabel|buttonLabel|ariaLabel)|["'](aria-label|data-tooltip-content)["'])\\s*:\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|'((?:[^'\\\\]|\\\\.)*)')/g;
     let m;
     while ((m = propRe.exec(code)) !== null) {
       const prop = m[1] || m[2] || 'text';
@@ -1638,20 +1735,20 @@ async function scanAntigravityUiBundle() {
       record(decodeLit(raw), prop, m.index);
     }
 
-    // 1b. Destructured default parameters: ({ placeholder: c = "Search shortcuts...", ariaLabel: d = "Search shortcuts" })
+    // 1b. Destructured default UI text parameters
     const defParamRe = /\\b(placeholder|title|label|ariaLabel|description|subtitle|tooltip|emptyText|confirmText|cancelText|buttonText|heading)\\s*:\\s*[a-zA-Z_$][\\w$]*\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
     while ((m = defParamRe.exec(code)) !== null) {
       record(decodeLit(m[2]), m[1], m.index);
     }
 
-    // 1c. Brand-templated literals (Antigravity vs Jetski ternary inside template strings)
+    // 1c. Public Antigravity branch of brand-templated strings (resolves strictly to Antigravity, never Jetski)
     const brandTplRe = new RegExp('\\x60([^\\x60]{0,160})[$][{][^\\x60{}]{1,90}[?][ \\t\\r\\n]*"(Antigravity|Jetski)"[ \\t\\r\\n]*:[ \\t\\r\\n]*"(Antigravity|Jetski)"[ \\t\\r\\n]*[}]([^\\x60]{0,160})\\x60', 'g');
     while ((m = brandTplRe.exec(code)) !== null) {
       const resolved = (m[1] + 'Antigravity' + m[4]).trim();
       record(resolved, 'template-text', m.index);
     }
 
-    // 2. Ternary UI props: label: cond ? "A" : "B"
+    // 2. Ternary UI text props: label: cond ? "A" : "B" (never matches className ternaries)
     const ternRe = /(?:\\b(children|title|label|description|placeholder|tooltip|tagDescription)|["'](aria-label)["'])\\s*:\\s*[^,{}()]{1,90}\\?\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
     while ((m = ternRe.exec(code)) !== null) {
       const prop = m[1] || m[2] || 'children';
@@ -1659,24 +1756,80 @@ async function scanAntigravityUiBundle() {
       record(decodeLit(m[4]), prop, m.index);
     }
 
-    // 3. React.createElement(Tag, props|null, ...args) — capture direct string & &&"..." children
-    const ceDirectRe = /\\.createElement\\([^,]{1,40},(?:null|\\{[^{}]{0,420}\\}),\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*[,)]/g;
-    while ((m = ceDirectRe.exec(code)) !== null) {
-      record(decodeLit(m[1]), 'element-text', m.index);
-    }
-    const ceExtraArgRe = /\\.createElement\\([^,]{1,40},(?:null|\\{[^{}]{0,320}\\}),[^;]{1,360}&&\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
-    while ((m = ceExtraArgRe.exec(code)) !== null) {
-      record(decodeLit(m[1]), 'element-text', m.index);
+    // 3. Balanced-brace React.createElement(Tag, propsObj|null, ...children) scanner so nested braces inside
+    //    propsObj (like className: cond ? "!h-auto" : "...") are skipped cleanly and NEVER mistaken for children!
+    const ceNeedle = '.createElement(';
+    let searchPos = 0;
+    while (true) {
+      const hit = code.indexOf(ceNeedle, searchPos);
+      if (hit < 0) break;
+      searchPos = hit + ceNeedle.length;
+      let p = searchPos;
+      let dPar = 0, dBrc = 0, dBrk = 0, qCh = '';
+      while (p < code.length) {
+        const c = code[p++];
+        if (qCh) { if (c === '\\\\') { p++; continue; } if (c === qCh) qCh = ''; continue; }
+        if (c === '"' || c === "'" || c === '\\x60') { qCh = c; continue; }
+        if (c === '(') dPar++;
+        else if (c === ')') { if (dPar === 0) { p = -1; break; } dPar--; }
+        else if (c === '{') dBrc++;
+        else if (c === '}') dBrc = Math.max(0, dBrc - 1);
+        else if (c === '[') dBrk++;
+        else if (c === ']') dBrk = Math.max(0, dBrk - 1);
+        else if (c === ',' && dPar === 0 && dBrc === 0 && dBrk === 0) break;
+      }
+      if (p < 0 || p >= code.length) continue;
+
+      dPar = 0; dBrc = 0; dBrk = 0; qCh = '';
+      let hasThirdArg = false;
+      while (p < code.length) {
+        const c = code[p++];
+        if (qCh) { if (c === '\\\\') { p++; continue; } if (c === qCh) qCh = ''; continue; }
+        if (c === '"' || c === "'" || c === '\\x60') { qCh = c; continue; }
+        if (c === '(') dPar++;
+        else if (c === ')') { if (dPar === 0) break; dPar--; }
+        else if (c === '{') dBrc++;
+        else if (c === '}') dBrc = Math.max(0, dBrc - 1);
+        else if (c === '[') dBrk++;
+        else if (c === ']') dBrk = Math.max(0, dBrk - 1);
+        else if (c === ',' && dPar === 0 && dBrc === 0 && dBrk === 0) { hasThirdArg = true; break; }
+      }
+      if (!hasThirdArg || p >= code.length) continue;
+
+      dPar = 0; dBrc = 0; dBrk = 0;
+      const childrenEndLimit = Math.min(code.length, p + 520);
+      while (p < childrenEndLimit) {
+        const c = code[p++];
+        if (c === '"' && dPar === 0 && dBrc === 0 && dBrk === 0) {
+          let lit = '';
+          while (p < childrenEndLimit) {
+            const sc = code[p++];
+            if (sc === '\\\\') { if (p < childrenEndLimit) lit += '\\\\' + code[p++]; continue; }
+            if (sc === '"') break;
+            lit += sc;
+          }
+          record(decodeLit(lit), 'element-text', hit);
+          continue;
+        }
+        if (c === "'" || c === '\\x60') {
+          const endQ = c;
+          while (p < childrenEndLimit) {
+            const sc = code[p++];
+            if (sc === '\\\\') { p++; continue; }
+            if (sc === endQ) break;
+          }
+          continue;
+        }
+        if (c === '(') dPar++;
+        else if (c === ')') { if (dPar === 0) break; dPar--; }
+        else if (c === '{') dBrc++;
+        else if (c === '}') dBrc = Math.max(0, dBrc - 1);
+        else if (c === '[') dBrk++;
+        else if (c === ']') dBrk = Math.max(0, dBrk - 1);
+      }
     }
 
-    // 4. React.createElement(Tag, props|null, cond ? "A" : "B")
-    const ceTernRe = /\\.createElement\\([^,]{1,40},(?:null|\\{[^{}]{0,260}\\}),\\s*[^,{}()]{1,80}\\?\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*[,)]/g;
-    while ((m = ceTernRe.exec(code)) !== null) {
-      record(decodeLit(m[1]), 'element-text', m.index);
-      record(decodeLit(m[2]), 'element-text', m.index);
-    }
-
-    // 5. Direct string literals inside children: ["A", ...]
+    // 4. Direct string literals inside children: ["A", ...]
     const arrRe = /\\bchildren\\s*:\\s*\\[([^\\]]{2,400})\\]/g;
     while ((m = arrRe.exec(code)) !== null) {
       const body = m[1];
@@ -1699,91 +1852,7 @@ async function scanAntigravityUiBundle() {
       }
     }
 
-    // 6. Read server-delivered dynamic model tags & descriptions from live React fiber state (read-only)
-    const serverModels = [];
-    try {
-      const seenModel = new Set();
-      const rootEl = document.getElementById('root') || document.body.firstElementChild;
-      const fk = rootEl && Object.keys(rootEl).find(k => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$'));
-      const rootFiber = fk ? rootEl[fk] : null;
-      if (rootFiber) {
-        const q = [rootFiber];
-        let steps = 0;
-        const collectArr = (arr) => {
-          if (!Array.isArray(arr) || arr.length === 0 || arr.length > 80) return;
-          if (!arr[0] || typeof arr[0] !== 'object' || !('tagTitle' in arr[0] || 'tagDescription' in arr[0])) return;
-          for (const item of arr) {
-            const lbl = String(item.label || item.displayName || '').trim();
-            const tt = String(item.tagTitle || '').trim();
-            const td = String(item.tagDescription || '').trim();
-            if (tt && !seenModel.has('T:' + tt)) {
-              seenModel.add('T:' + tt);
-              serverModels.push({ key: tt, prop: 'server-model-tag', testId: '', nearTitle: lbl || 'Model Badge' });
-            }
-            if (td && !seenModel.has('D:' + td)) {
-              seenModel.add('D:' + td);
-              serverModels.push({ key: td, prop: 'server-model-desc', testId: '', nearTitle: lbl ? lbl + (tt ? ' · ' + tt : '') : 'Model Tooltip' });
-            }
-            if (Array.isArray(item.contextWindowOptions)) {
-              for (const opt of item.contextWindowOptions) {
-                const od = String((opt && opt.description) || '').trim();
-                if (od && !seenModel.has('C:' + od)) {
-                  seenModel.add('C:' + od);
-                  serverModels.push({ key: od, prop: 'server-model-desc', testId: '', nearTitle: lbl || 'Context Window' });
-                }
-              }
-            }
-          }
-        };
-        while (q.length && steps < 4000) {
-          steps++;
-          const f = q.shift();
-          if (!f) continue;
-          if (f.memoizedProps && typeof f.memoizedProps === 'object') {
-            for (const k of Object.keys(f.memoizedProps)) {
-              const v = f.memoizedProps[k];
-              if (!v || typeof v !== 'object') continue;
-              if (Array.isArray(v)) collectArr(v);
-              else {
-                if (v.models) collectArr(v.models);
-                if (v.clientModelConfigs) collectArr(v.clientModelConfigs);
-                if (v.modelConfigs) collectArr(v.modelConfigs);
-                if (v.userStatus?.cascadeModelConfigData?.clientModelConfigs) {
-                  collectArr(v.userStatus.cascadeModelConfigData.clientModelConfigs);
-                }
-              }
-            }
-          }
-          if (f.memoizedState) {
-            let s = f.memoizedState;
-            let sc = 0;
-            while (s && sc < 15) {
-              sc++;
-              const v = s.memoizedState;
-              if (v && typeof v === 'object') {
-                if (Array.isArray(v)) collectArr(v);
-                else {
-                  if (v.clientModelConfigs) collectArr(v.clientModelConfigs);
-                  if (v.cascadeModelConfigData?.clientModelConfigs) collectArr(v.cascadeModelConfigData.clientModelConfigs);
-                  if (v.userStatus?.cascadeModelConfigData?.clientModelConfigs) {
-                    collectArr(v.userStatus.cascadeModelConfigData.clientModelConfigs);
-                  }
-                }
-              }
-              s = s.next;
-            }
-          }
-          if (f.child) q.push(f.child);
-          if (f.sibling) q.push(f.sibling);
-        }
-      }
-    } catch {}
-
-    for (const sm of serverModels) {
-      if (!found.has(sm.key)) found.set(sm.key, sm);
-    }
-
-    return { bundleBytes: code.length, serverModelCount: serverModels.length, items: Array.from(found.values()) };
+    return { bundleBytes: code.length, items: Array.from(found.values()) };
   })()`;
 
   let res;
@@ -1793,8 +1862,44 @@ async function scanAntigravityUiBundle() {
     return { ok: false, error: err.message };
   }
 
-  const items = Array.isArray(res && res.items) ? res.items : [];
+  const rawItems = Array.isArray(res && res.items) ? res.items : [];
   const rawDict = readJsonSafe(I18N_PATH, {});
+  const engine = getServerSideI18nEngine(rawDict);
+
+  const allPublicBundleKeys = new Set();
+  const filteredCandidates = [];
+
+  for (const item of rawItems) {
+    const k = String(item.key || '').trim();
+    if (!k) continue;
+    if (BUNDLE_SINGLE_STOPWORD_SET.has(k)) continue;
+    if (isBundleTailwindClassString(k)) continue;
+    if (BUNDLE_INTERNAL_TEXT_RE.test(k)) continue;
+    if (item.snip && BUNDLE_INTERNAL_SNIPPET_RE.test(item.snip)) continue;
+    allPublicBundleKeys.add(k);
+    filteredCandidates.push(item);
+  }
+
+  if (saveAsBaselineOnly) {
+    const baselinePayload = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      bundleBytes: Number(res.bundleBytes) || 0,
+      knownKeys: Array.from(allPublicBundleKeys).sort()
+    };
+    atomicWriteUtf8(BUNDLE_BASELINE_PATH, JSON.stringify(baselinePayload, null, 2) + '\n');
+    return {
+      ok: true,
+      savedBaseline: true,
+      baselineCount: baselinePayload.knownKeys.length,
+      bundleMb: Number(((res.bundleBytes || 0) / 1024 / 1024).toFixed(2))
+    };
+  }
+
+  const existingBaseline = !ignoreBaseline ? readJsonSafe(BUNDLE_BASELINE_PATH, null) : null;
+  const baselineSet =
+    existingBaseline && Array.isArray(existingBaseline.knownKeys) ? new Set(existingBaseline.knownKeys) : null;
+
   const lowerDict = new Map();
   for (const [k, v] of Object.entries(rawDict)) {
     if (k.startsWith('_') || typeof v !== 'string' || v === k || !v.trim()) continue;
@@ -1825,7 +1930,6 @@ async function scanAntigravityUiBundle() {
     cancelText: '取消按钮',
     buttonText: '按钮文案',
     helperText: '辅助说明',
-    tone: '音色风格描述',
     tagTitle: '模型/标签徽章',
     tagDescription: '模型/标签悬浮说明',
     badge: '徽章文案',
@@ -1833,20 +1937,33 @@ async function scanAntigravityUiBundle() {
     actionLabel: '操作按钮',
     buttonLabel: '按钮文案',
     ariaLabel: '无障碍提示',
-    'template-text': '动态模板文案',
-    'server-model-tag': '服务端下发模型徽章',
-    'server-model-desc': '服务端下发模型说明'
+    'template-text': '动态模板文案'
   };
 
-  let matchedExisting = 0;
+  let matchedEngineOrDict = 0;
+  let skippedByBaseline = 0;
   let caseChangedCount = 0;
   let brandNewCount = 0;
 
-  for (const item of items) {
+  for (const item of filteredCandidates) {
     const k = String(item.key || '').trim();
     if (!k) continue;
+
     if (Object.prototype.hasOwnProperty.call(rawDict, k)) {
-      matchedExisting++;
+      matchedEngineOrDict++;
+      continue;
+    }
+    if (engine) {
+      const mode = item.prop === 'aria-label' || item.prop === 'ariaLabel' ? 'attr' : 'text';
+      const check = engine.test(k, mode);
+      if (check.matched) {
+        matchedEngineOrDict++;
+        continue;
+      }
+    }
+
+    if (baselineSet && baselineSet.has(k)) {
+      skippedByBaseline++;
       continue;
     }
 
@@ -1855,14 +1972,8 @@ async function scanAntigravityUiBundle() {
     else brandNewCount++;
 
     const prevMeta = catalog.discovered[k];
-    const isServerModel = item.prop === 'server-model-tag' || item.prop === 'server-model-desc';
-    const isVoiceTone = item.prop === 'tone';
-    const loc = isServerModel
-      ? '系统设置 · 模型与配额'
-      : isVoiceTone
-      ? '系统设置 · 语音与听写'
-      : (caseHit && catalog.entries[caseHit.key] && catalog.entries[caseHit.key].location) ||
-        classifyLocation(k, '');
+    const loc =
+      (caseHit && catalog.entries[caseHit.key] && catalog.entries[caseHit.key].location) || classifyLocation(k, '');
     const detail = detectUiRoleAndContext(k, '', loc);
     const propZh = PROP_ZH[item.prop] || '界面文案';
     const clueParts = [propZh];
@@ -1871,20 +1982,35 @@ async function scanAntigravityUiBundle() {
 
     const contextText = caseHit
       ? `原词条「${caseHit.key}」大小写更新（原译文：${caseHit.val}）；${clueParts.join(' · ')}`
-      : isServerModel
-      ? `由服务端动态下发至模型选择菜单（${clueParts.join(' · ')}）`
-      : isVoiceTone
-      ? `音色选择弹窗中的语音风格描述（${clueParts.join(' · ')}）`
-      : `${detail.context}（前端源码提取：${clueParts.join(' · ')}）`;
+      : `${detail.context}（新版源码增量嗅探：${clueParts.join(' · ')}）`;
 
     catalog.discovered[k] = {
       location: prevMeta && prevMeta.edited ? prevMeta.location : loc,
       context: prevMeta && prevMeta.edited ? prevMeta.context : contextText,
       uiRole: caseHit ? '大小写变更' : detail.uiRole || propZh,
+      source: 'bundle-diff',
       liveSeen: Boolean(prevMeta && prevMeta.liveSeen),
       firstSeenAt: (prevMeta && prevMeta.firstSeenAt) || new Date().toISOString(),
       liveDomContext: (prevMeta && prevMeta.liveDomContext) || ''
     };
+  }
+
+  let autoCreatedBaseline = false;
+  if (!baselineSet && allPublicBundleKeys.size > 0) {
+    atomicWriteUtf8(
+      BUNDLE_BASELINE_PATH,
+      JSON.stringify(
+        {
+          version: 1,
+          updatedAt: new Date().toISOString(),
+          bundleBytes: Number(res.bundleBytes) || 0,
+          knownKeys: Array.from(allPublicBundleKeys).sort()
+        },
+        null,
+        2
+      ) + '\n'
+    );
+    autoCreatedBaseline = true;
   }
 
   catalog.generatedAt = new Date().toISOString();
@@ -1894,8 +2020,11 @@ async function scanAntigravityUiBundle() {
     ok: true,
     port,
     bundleMb: Number(((res.bundleBytes || 0) / 1024 / 1024).toFixed(2)),
-    totalExtracted: items.length,
-    matchedExisting,
+    totalExtracted: filteredCandidates.length,
+    matchedExisting: matchedEngineOrDict,
+    skippedByBaseline,
+    usedBaseline: Boolean(baselineSet),
+    autoCreatedBaseline,
     caseChangedCount,
     brandNewCount
   };
@@ -2147,7 +2276,11 @@ export function createStudioServer() {
         return;
       }
       if (method === 'POST' && pathname === '/api/i18n/scan-bundle') {
-        const result = await scanAntigravityUiBundle();
+        const body = await readRequestBodyJson(req).catch(() => ({}));
+        const result = await scanAntigravityUiBundle({
+          saveAsBaselineOnly: Boolean(body.saveAsBaselineOnly),
+          ignoreBaseline: Boolean(body.ignoreBaseline)
+        });
         sendJson(res, result.ok ? 200 : 503, result);
         return;
       }
