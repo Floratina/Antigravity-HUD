@@ -10,3 +10,6 @@ Thumbs.db
 # Rust build artifacts
 target/
 
+# Dev Studio runtime PID
+devtools/.studio.pid
+

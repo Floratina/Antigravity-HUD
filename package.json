@@ -25,6 +25,9 @@
     "plugin:status": "node --disable-warning=ExperimentalWarning scripts/hud-plugin.mjs status",
     "legacy:retire": "node scripts/hud-plugin.mjs retire-legacy",
     "dev:studio": "node devtools/studio-server.mjs",
+    "dev:studio:start": "node devtools/studio-ctl.mjs start",
+    "dev:studio:stop": "node devtools/studio-ctl.mjs stop",
+    "dev:studio:status": "node devtools/studio-ctl.mjs status",
     "dev:catalog": "node devtools/generate-i18n-catalog.mjs"
   },
   "keywords": [

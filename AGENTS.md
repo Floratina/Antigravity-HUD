@@ -144,7 +144,18 @@ Antigravity-HUD-dev/
      ```bash
      npm run plugin:status
      ```
-4. **宿主安全与配置禁令**：
+4. **本地开发者调试页面（Dev Studio）启停命令**：
+   - 默认地址 `http://127.0.0.1:4390`，修改前端文件自动热刷新：
+     ```bash
+     npm run dev:studio:start    # 用户本地终端或双击 .cmd 后台无黑框拉起（加 -- --open 可顺带打开浏览器）
+     npm run dev:studio:status   # 查看运行状态与地址
+     npm run dev:studio:stop     # 优雅停止本地调试服务并释放端口（通过 POST /api/shutdown）
+     ```
+   - 用户可直接双击 `devtools/启动调试页.cmd`、`devtools/关闭调试页.cmd` 或点击网页右上角「停止服务」按钮。
+   - **Agent 在任意新对话中操作时的注意点**：
+     - 当用户要求「打开/拉起调试页」时，先运行 `npm run dev:studio:status` 检查是否已在运行；若未运行，使用 `run_command`（`IsDaemon: true`）运行 `node devtools/studio-server.mjs --port=4390` 拉起，避免短命令退出时被工具的进程组回收机制误杀子进程。
+     - 当用户要求「关闭/停止调试页」时，直接运行 `npm run dev:studio:stop`（对任意方式拉起的实例均有效）。
+5. **宿主安全与配置禁令**：
    - 当 Agent 运行在 Antigravity 内部时，**严禁终止或强制重启当前宿主 `Antigravity.exe` 进程**，以免中断当前工作窗口。
    - **严禁手动修改 `~/.gemini/config/config.json`**；插件的启用与停用统一通过原生插件页 `[Antigravity HUD](customization://agy-hud)` 管理。
-5. **开源合规**：对外发布或打包时，始终保留仓库根目录的 MIT `LICENSE` 以及对上游项目 `nkjDSLcvanv/antigravity-codex-theme` 的致谢说明。
+6. **开源合规**：对外发布或打包时，始终保留仓库根目录的 MIT `LICENSE` 以及对上游项目 `nkjDSLcvanv/antigravity-codex-theme` 的致谢说明。

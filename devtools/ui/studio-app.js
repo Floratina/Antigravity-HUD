@@ -123,6 +123,28 @@
     });
   }
 
+  // Stop local Dev Studio server cleanly from the UI
+  var btnStopStudio = document.getElementById('btn-stop-studio');
+  if (btnStopStudio) {
+    btnStopStudio.addEventListener('click', async function () {
+      btnStopStudio.disabled = true;
+      btnStopStudio.textContent = '正在停止…';
+      try {
+        await fetch('/api/shutdown', { method: 'POST' });
+        var pill = document.getElementById('sse-status');
+        var txt = document.getElementById('sse-text');
+        if (pill) pill.setAttribute('data-state', 'error');
+        if (txt) txt.textContent = '服务已停止';
+        btnStopStudio.textContent = '已停止';
+        showToast('本地调试服务已停止，可直接关闭此标签页', 'info', 5000);
+      } catch (err) {
+        btnStopStudio.disabled = false;
+        btnStopStudio.textContent = '停止服务';
+        showToast('停止失败：' + (err.message || '请稍后重试'), 'err', 3000);
+      }
+    });
+  }
+
   // Route iframe messages
   window.addEventListener('message', function (ev) {
     var d = ev.data;

@@ -161,26 +161,26 @@
     const RE_EPHEMERAL_SUMMARY =
       /^(Explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|Ran\s+(?:\d+\s+)?commands?|Edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?)(?:,\s*(explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|ran\s+(?:\d+\s+)?commands?|edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?))*$/i;
     const EPHEMERAL_CLAUSE_MAP = {
-      explored: '已探索',
-      'explored file': '已探索文件',
-      'explored files': '已探索文件',
-      'explored artifact': '已探索交付工件',
-      'explored artifacts': '已探索交付工件',
-      'explored file and artifact': '已探索文件与交付工件',
-      'explored files and artifact': '已探索文件与交付工件',
-      'explored file and artifacts': '已探索文件与交付工件',
-      'explored files and artifacts': '已探索文件与交付工件',
+      explored: '已浏览',
+      'explored file': '已浏览文件',
+      'explored files': '已浏览文件',
+      'explored artifact': '已浏览工件',
+      'explored artifacts': '已浏览工件',
+      'explored file and artifact': '已浏览文件与工件',
+      'explored files and artifact': '已浏览文件与工件',
+      'explored file and artifacts': '已浏览文件与工件',
+      'explored files and artifacts': '已浏览文件与工件',
       'ran command': '已运行命令',
       'ran commands': '已运行命令',
       edited: '已编辑',
       'edited file': '已编辑文件',
       'edited files': '已编辑文件',
-      'edited artifact': '已编辑交付工件',
-      'edited artifacts': '已编辑交付工件',
-      'edited file and artifact': '已编辑文件与交付工件',
-      'edited files and artifact': '已编辑文件与交付工件',
-      'edited file and artifacts': '已编辑文件与交付工件',
-      'edited files and artifacts': '已编辑文件与交付工件'
+      'edited artifact': '已编辑工件',
+      'edited artifacts': '已编辑工件',
+      'edited file and artifact': '已编辑文件与工件',
+      'edited files and artifact': '已编辑文件与工件',
+      'edited file and artifacts': '已编辑文件与工件',
+      'edited files and artifacts': '已编辑文件与工件'
     };
     const RE_EPHEMERAL_COUNT_CLAUSE = /^(explored|edited|ran)\s+(\d+)\s+(files?|artifacts?|commands?)$/i;
     function translateEphemeralClause(clause) {
@@ -188,12 +188,12 @@
       if (EPHEMERAL_CLAUSE_MAP[low]) return EPHEMERAL_CLAUSE_MAP[low];
       const mCount = low.match(RE_EPHEMERAL_COUNT_CLAUSE);
       if (mCount) {
-        const vMap = { explored: '已探索', edited: '已编辑', ran: '已运行' };
+        const vMap = { explored: '已浏览', edited: '已编辑', ran: '已运行' };
         const nMap = {
           file: '个文件',
           files: '个文件',
-          artifact: '个交付工件',
-          artifacts: '个交付工件',
+          artifact: '个工件',
+          artifacts: '个工件',
           command: '条命令',
           commands: '条命令'
         };
@@ -211,12 +211,12 @@
     const EPHEMERAL_NOUN_MAP = {
       file: '文件',
       files: '文件',
-      artifact: '交付工件',
-      artifacts: '交付工件',
-      'file and artifact': '文件与交付工件',
-      'files and artifact': '文件与交付工件',
-      'file and artifacts': '文件与交付工件',
-      'files and artifacts': '文件与交付工件'
+      artifact: '工件',
+      artifacts: '工件',
+      'file and artifact': '文件与工件',
+      'files and artifact': '文件与工件',
+      'file and artifacts': '文件与工件',
+      'files and artifacts': '文件与工件'
     };
     const RE_RUNNING_CMD = /^Running\s+(?!commands?\b|processes\b|for\b|\(Dev\b)(.+)$/;
     const RE_DELETED_RECORDINGS = /^Deleted\s+(\d+)\s+recordings?\s*\(([\d.]+\s*MB)\)$/i;
@@ -299,19 +299,19 @@
     function resolveContextualDictTranslation(trimmed, contextEl, baseVal) {
       if (!contextEl || !contextEl.closest) return baseVal;
       if (trimmed === 'Plan' && baseVal === '计划' && contextEl.closest('[role="dialog"]')) {
-        return '方案套餐';
+        return '订阅方案';
       }
       if (trimmed === 'Default') {
         if (contextEl.closest('[data-testid="permissions-default-tag"]')) {
           return '全局默认';
         }
         if (contextEl.closest('[data-testid="permissions-preset-option-default"], [data-testid="permissions-selector-trigger"]')) {
-          return '敏感确认 (Default)';
+          return '敏感确认';
         }
         const permOpt = contextEl.closest('[role="option"], [role="menuitem"]');
         const optTxt = permOpt ? permOpt.textContent || '' : '';
-        if (optTxt.includes('Ask before sensitive operations') || optTxt.includes('执行敏感操作前进行确认')) {
-          return '敏感确认 (Default)';
+        if (optTxt.includes('Ask before sensitive operations') || optTxt.includes('敏感操作执行前需人工确认')) {
+          return '敏感确认';
         }
       }
       if (
@@ -330,8 +330,8 @@
         const menuContainer = contextEl.closest('[role="menu"], [data-radix-popper-content-wrapper]');
         if (menuContainer && !contextEl.closest('[role="dialog"], [cmdk-list]')) {
           const mTxt = menuContainer.textContent || '';
-          if (mTxt.includes('Mentions') || mTxt.includes('提及引用') || mTxt.includes('Add Context') || mTxt.includes('添加上下文')) {
-            return '快捷指令 (/)';
+          if (mTxt.includes('Mentions') || mTxt.includes('引用') || mTxt.includes('Add Context') || mTxt.includes('添加上下文')) {
+            return '快捷指令';
           }
         }
       }
@@ -341,7 +341,11 @@
           return '运行主机';
         }
       }
-      if (trimmed === 'Blocked' && baseVal === '已阻塞' && !contextEl.closest('[data-testid="conversation-row-sidebar"]')) {
+      if (
+        trimmed === 'Blocked' &&
+        (baseVal === '已受阻' || baseVal === '已阻塞') &&
+        !contextEl.closest('[data-testid="conversation-row-sidebar"]')
+      ) {
         const aria = contextEl.getAttribute ? contextEl.getAttribute('aria-label') || '' : '';
         if (aria.startsWith('Blocked') || contextEl.closest('[class*="destructive"]')) {
           return '已受限';
@@ -405,12 +409,12 @@
           return raw.replace(trimmed, () => mRel[1] + ' ' + unit + '前');
         }
         if (RE_UPDATES_COUNT.test(trimmed)) return raw.replace(RE_UPDATES_COUNT, '$1 条进展');
-        if (RE_FILES_CHANGED.test(trimmed)) return raw.replace(RE_FILES_CHANGED, '$1 个文件变更');
+        if (RE_FILES_CHANGED.test(trimmed)) return raw.replace(RE_FILES_CHANGED, '$1 个文件更改');
         if (RE_TOOLS.test(trimmed)) return raw.replace(RE_TOOLS, '$1 个工具');
-        if (RE_DEMOTED.test(trimmed)) return raw.replace(RE_DEMOTED, '$1 项已降级');
+        if (RE_DEMOTED.test(trimmed)) return raw.replace(RE_DEMOTED, '$1 项已精简');
         if (RE_EXCLUDED.test(trimmed)) return raw.replace(RE_EXCLUDED, '$1 项已排除');
         if (RE_TOOLS_EXCLUDED.test(trimmed)) return raw.replace(RE_TOOLS_EXCLUDED, '$1 个工具已排除');
-        if (RE_ACTIVE_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_CONVS, '$1 个进行中的会话');
+        if (RE_ACTIVE_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_CONVS, '$1 个活动对话');
         if (RE_PROJECTS_COUNT.test(trimmed)) return raw.replace(RE_PROJECTS_COUNT, '$1 个项目');
         if (RE_CALLS_MB.test(trimmed)) return raw.replace(RE_CALLS_MB, '$1 次通话 · $2');
         return null;
@@ -420,7 +424,7 @@
       if (firstUpper === 'S') {
         if (RE_SEE_ALL.test(trimmed)) return raw.replace(RE_SEE_ALL, '查看全部 ($1)');
         if (RE_SHOW_BREAKDOWNS.test(trimmed)) return raw.replace(RE_SHOW_BREAKDOWNS, '展开明细 ($1 项)');
-        if (RE_SHOW_MORE_SUBAGENTS.test(trimmed)) return raw.replace(RE_SHOW_MORE_SUBAGENTS, '显示另外 $1 个子代理');
+        if (RE_SHOW_MORE_SUBAGENTS.test(trimmed)) return raw.replace(RE_SHOW_MORE_SUBAGENTS, '显示另外 $1 个子智能体');
         if (RE_SEARCH_GOOGLE.test(trimmed)) return raw.replace(RE_SEARCH_GOOGLE, (_, q) => '使用 Google 搜索“' + q + '”');
         if (!isInHeaderOrBreadcrumb(contextEl)) {
           const mSearch = trimmed.match(RE_EPHEMERAL_ACTIVE);
@@ -432,7 +436,7 @@
         }
       } else if (firstUpper === 'P') {
         if (RE_PERM_DELETE.test(trimmed)) {
-          return raw.replace(RE_PERM_DELETE, (_, target, cnt) => '永久删除 ' + target + ' 及 ' + cnt + ' 个进行中的会话。');
+          return raw.replace(RE_PERM_DELETE, (_, target, cnt) => '永久删除 ' + target + ' 及其包含的 ' + cnt + ' 个活动对话。');
         }
       } else if (firstUpper === 'W' || firstUpper === 'M') {
         const mNamed = trimmed.match(RE_NAMED_LIMIT_RESETS);
@@ -451,7 +455,7 @@
         if (RE_DELETE_RECORDINGS_CONFIRM.test(trimmed)) {
           return raw.replace(
             RE_DELETE_RECORDINGS_CONFIRM,
-            '这将从您的设备中删除 $1 条通话录音（$2），此操作无法撤销。'
+            '将从本机删除 $1 条通话录音（$2），删除后无法恢复。'
           );
         }
       } else if (firstUpper === 'E' || firstUpper === 'R' || firstUpper === 'L') {
@@ -506,7 +510,7 @@
       } else if (firstUpper === 'Y') {
         const mPlan = trimmed.match(RE_YOUR_PLAN);
         if (mPlan) {
-          return raw.replace(trimmed, () => '当前套餐：' + mPlan[1].trim());
+          return raw.replace(trimmed, () => '当前方案：' + mPlan[1].trim());
         }
         const mUsed = trimmed.match(RE_USED_LIMIT);
         if (mUsed) {
@@ -522,18 +526,18 @@
             .replace(/(\d+)\s*seconds?/gi, '$1 秒')
             .replace(/,\s*/g, ' ')
             .trim();
-          return '您已消耗' + degree + type + '额度，将在 ' + timeStr + ' 后完全重置。';
+          return '已使用' + degree + type + '配额，将在 ' + timeStr + ' 后完全重置。';
         }
         const mNotUsed = trimmed.match(RE_NOT_USED_LIMIT);
         if (mNotUsed) {
           const typeMap = { weekly: '每周', '5-hour': '5 小时', 'five-hour': '5 小时', daily: '每日' };
           const type = typeMap[mNotUsed[1].toLowerCase()] || mNotUsed[1];
-          return '您尚未消耗任何' + type + '额度。';
+          return '尚未使用任何' + type + '配额。';
         }
       } else if (firstUpper === 'A') {
         const mCred = trimmed.match(RE_AVAILABLE_AI_CREDITS);
         if (mCred) {
-          return raw.replace(trimmed, () => '可用 AI 积分：' + mCred[1].trim());
+          return raw.replace(trimmed, () => '可用 AI 点数：' + mCred[1].trim());
         }
       }
 
@@ -647,7 +651,7 @@
         return '模型，当前：' + mName;
       }
       const lookupPerm = (s) => {
-        if (s && s.toLowerCase() === 'default') return '敏感确认 (Default)';
+        if (s && s.toLowerCase() === 'default') return '敏感确认';
         return DICT[s] || DICT[s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()] || s;
       };
       const mPermSel = atrim.match(RE_ARIA_PERM_SEL);
@@ -664,7 +668,7 @@
         }
         const mappedNote =
           rawNote.toLowerCase() === 'cannot be changed mid-conversation'
-            ? '会话中途无法更改'
+            ? '对话中途无法更改'
             : DICT[rawNote] || computeTextTranslation(rawNote, el) || rawNote;
         return '权限模式：' + lookupPerm(pMode) + '（' + mappedNote + '）';
       }

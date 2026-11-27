@@ -44,13 +44,13 @@ const EXACT_META = {
   'Terminals': { location: '终端与命令执行', context: '查看智能体开启的终端会话面板标签', uiRole: '标签页 / 标题' },
   'Proceed': { location: '通用按钮、状态与弹窗', context: '计划审阅卡片或敏感操作确认栏中的主确认按钮', uiRole: '按钮' },
   'Cancel': { location: '通用按钮、状态与弹窗', context: '弹窗与内联编辑器的取消按钮（注意：引擎会跳过 aria-label="Cancel" 以避免破坏权限编辑器失焦判断）', uiRole: '按钮' },
-  'Plan': { location: '对话工作区与工具栏', context: '多义词：常规场景译为“计划”，但在设置/账户弹窗（[role="dialog"]）中会由引擎自动消歧译为“方案套餐”', uiRole: '多义词 / 上下文消歧' },
-  'Default': { location: '系统设置 · 权限与安全', context: '多义词：常规译为“默认”；在全局默认标签处自动译为“全局默认”；在权限预设选项处自动译为“敏感确认 (Default)”', uiRole: '多义词 / 上下文消歧' },
+  'Plan': { location: '对话工作区与工具栏', context: '多义词：常规场景译为“计划”，但在设置/帐户弹窗（[role="dialog"]）中会由引擎自动消歧译为“订阅方案”', uiRole: '多义词 / 上下文消歧' },
+  'Default': { location: '系统设置 · 权限与安全', context: '多义词：常规译为“默认”；在全局默认标签处自动译为“全局默认”；在权限预设选项处自动译为“敏感确认”', uiRole: '多义词 / 上下文消歧' },
   'View': { location: '通用按钮、状态与弹窗', context: '多义词：菜单栏中译为“视图”；独立普通按钮中由引擎自动消歧译为“查看”', uiRole: '多义词 / 上下文消歧' },
   'Type': { location: '对话工作区与工具栏', context: '多义词：常规译为“类型”；在斜杠指令引导语（如 Type /plan and select）中自动消歧译为“键入”', uiRole: '多义词 / 上下文消歧' },
-  'Actions': { location: '对话工作区与工具栏', context: '多义词：常规译为“操作”；在输入框“+”上下文弹出菜单中自动消歧译为“快捷指令 (/)”', uiRole: '多义词 / 上下文消歧' },
+  'Actions': { location: '对话工作区与工具栏', context: '多义词：常规译为“操作”；在输入框“+”上下文弹出菜单中自动消歧译为“快捷指令”', uiRole: '多义词 / 上下文消歧' },
   'Machine': { location: '远程控制、SSH 与 WSL', context: '多义词：常规译为“整机”；在云端运行环境行旁自动消歧译为“运行主机”', uiRole: '多义词 / 上下文消歧' },
-  'Blocked': { location: '侧边栏与对话列表', context: '多义词：在对话侧边栏状态分组译为“已阻塞”；在权限/受限破坏性标签处自动消歧译为“已受限”', uiRole: '多义词 / 上下文消歧' },
+  'Blocked': { location: '侧边栏与对话列表', context: '多义词：在对话侧边栏状态分组译为“已受阻”；在权限/受限破坏性标签处自动消歧译为“已受限”', uiRole: '多义词 / 上下文消歧' },
   'Worktree': { location: 'Worktree、分支与 Git', context: 'Git Worktree 专业术语，默认保留英文原文不翻译', uiRole: '术语' },
   'Turbo': { location: '系统设置 · 权限与安全', context: '权限预设档位名称：无限制自动执行命令模式', uiRole: '选项名称' },
   'Auto': { location: '系统设置 · 权限与安全', context: '权限预设或模型模式选项：由系统自动判断是否需要确认', uiRole: '选项名称' },
@@ -278,9 +278,9 @@ const DYNAMIC_RULES = [
     sourceKey: 'Plan',
     pattern: 'Plan（处于 [role="dialog"] 弹窗内）',
     exampleEn: 'Plan',
-    exampleZh: '方案套餐（常规场景：计划）',
+    exampleZh: '订阅方案（常规场景：计划）',
     location: '账户、登录与套餐',
-    context: '60-i18n-engine.js 上下文消歧：常规处译为“计划”，处于弹窗内时改译为“方案套餐”'
+    context: '60-i18n-engine.js 上下文消歧：常规处译为“计划”，处于弹窗内时改译为“订阅方案”'
   },
   {
     id: 'ctx-default-tag',
@@ -288,9 +288,9 @@ const DYNAMIC_RULES = [
     sourceKey: 'Default',
     pattern: 'Default（处于 permissions-default-tag 或权限预设选项）',
     exampleEn: 'Default',
-    exampleZh: '全局默认 / 敏感确认 (Default)（常规：默认）',
+    exampleZh: '全局默认 / 敏感确认（常规：默认）',
     location: '系统设置 · 权限与安全',
-    context: '60-i18n-engine.js 上下文消歧：权限默认标签处译为“全局默认”，权限预设菜单处译为“敏感确认 (Default)”'
+    context: '60-i18n-engine.js 上下文消歧：权限默认标签处译为“全局默认”，权限预设菜单处译为“敏感确认”'
   },
   {
     id: 'ctx-view-btn',
@@ -318,9 +318,9 @@ const DYNAMIC_RULES = [
     sourceKey: 'Actions',
     pattern: 'Actions（处于输入框上下文菜单中）',
     exampleEn: 'Actions',
-    exampleZh: '快捷指令 (/)（常规场景：操作）',
+    exampleZh: '快捷指令（常规场景：操作）',
     location: '对话工作区与工具栏',
-    context: '60-i18n-engine.js 上下文消歧：输入框添加上下文弹窗中译为“快捷指令 (/)”'
+    context: '60-i18n-engine.js 上下文消歧：输入框添加上下文弹窗中译为“快捷指令”'
   },
   {
     id: 'ctx-machine-cloud',
@@ -338,9 +338,9 @@ const DYNAMIC_RULES = [
     sourceKey: 'Blocked',
     pattern: 'Blocked（非对话侧边栏的破坏性/权限标签）',
     exampleEn: 'Blocked',
-    exampleZh: '已受限（侧边栏对话分组：已阻塞）',
+    exampleZh: '已受限（侧边栏对话分组：已受阻）',
     location: '系统设置 · 权限与安全',
-    context: '60-i18n-engine.js 上下文消歧：权限受限徽章译为“已受限”，对话列表状态仍译为“已阻塞”'
+    context: '60-i18n-engine.js 上下文消歧：权限受限徽章译为“已受限”，对话列表状态仍译为“已受阻”'
   },
   {
     id: 'ctx-when-working',

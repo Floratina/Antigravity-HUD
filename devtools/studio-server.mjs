@@ -23,6 +23,7 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const UI_DIR = path.join(__dirname, 'ui');
 const I18N_PATH = path.join(ROOT_DIR, 'core', 'i18n.json');
 const CATALOG_PATH = path.join(__dirname, 'i18n-catalog.json');
+const PID_PATH = path.join(__dirname, '.studio.pid');
 const WEB_UI_RS_PATH = path.join(ROOT_DIR, 'rust-daemon', 'src', 'web_ui.rs');
 const PLUGIN_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'agy-hud');
 
@@ -1628,8 +1629,8 @@ async function scanAntigravityUiBundle() {
       found.set(str, { key: str, prop, testId: testIdM ? testIdM[1] : '', nearTitle });
     }
 
-    // 1. Named UI object / JSX props
-    const propRe = /(?:\\b(children|title|label|description|subtitle|placeholder|tooltip|heading|caption|header|emptyText|confirmText|cancelText|buttonText|helperText|emptyMessage|summary)|["'](aria-label|data-tooltip-content)["'])\\s*:\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|'((?:[^'\\\\]|\\\\.)*)')/g;
+    // 1. Named UI object / JSX props (expanded with tone, tagTitle, tagDescription, badge, hint, actionLabel, etc.)
+    const propRe = /(?:\\b(children|title|label|description|subtitle|placeholder|tooltip|heading|caption|header|emptyText|confirmText|cancelText|buttonText|helperText|emptyMessage|summary|tone|tagTitle|tagDescription|badge|hint|emptyTitle|emptyDescription|actionLabel|buttonLabel|ariaLabel)|["'](aria-label|data-tooltip-content)["'])\\s*:\\s*(?:"((?:[^"\\\\]|\\\\.)*)"|'((?:[^'\\\\]|\\\\.)*)')/g;
     let m;
     while ((m = propRe.exec(code)) !== null) {
       const prop = m[1] || m[2] || 'text';
@@ -1637,17 +1638,34 @@ async function scanAntigravityUiBundle() {
       record(decodeLit(raw), prop, m.index);
     }
 
+    // 1b. Destructured default parameters: ({ placeholder: c = "Search shortcuts...", ariaLabel: d = "Search shortcuts" })
+    const defParamRe = /\\b(placeholder|title|label|ariaLabel|description|subtitle|tooltip|emptyText|confirmText|cancelText|buttonText|heading)\\s*:\\s*[a-zA-Z_$][\\w$]*\\s*=\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
+    while ((m = defParamRe.exec(code)) !== null) {
+      record(decodeLit(m[2]), m[1], m.index);
+    }
+
+    // 1c. Brand-templated literals (Antigravity vs Jetski ternary inside template strings)
+    const brandTplRe = new RegExp('\\x60([^\\x60]{0,160})[$][{][^\\x60{}]{1,90}[?][ \\t\\r\\n]*"(Antigravity|Jetski)"[ \\t\\r\\n]*:[ \\t\\r\\n]*"(Antigravity|Jetski)"[ \\t\\r\\n]*[}]([^\\x60]{0,160})\\x60', 'g');
+    while ((m = brandTplRe.exec(code)) !== null) {
+      const resolved = (m[1] + 'Antigravity' + m[4]).trim();
+      record(resolved, 'template-text', m.index);
+    }
+
     // 2. Ternary UI props: label: cond ? "A" : "B"
-    const ternRe = /(?:\\b(children|title|label|description|placeholder|tooltip)|["'](aria-label)["'])\\s*:\\s*[^,{}()]{1,90}\\?\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
+    const ternRe = /(?:\\b(children|title|label|description|placeholder|tooltip|tagDescription)|["'](aria-label)["'])\\s*:\\s*[^,{}()]{1,90}\\?\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
     while ((m = ternRe.exec(code)) !== null) {
       const prop = m[1] || m[2] || 'children';
       record(decodeLit(m[3]), prop, m.index);
       record(decodeLit(m[4]), prop, m.index);
     }
 
-    // 3. React.createElement(Tag, props|null, "Child Text") — direct string children
+    // 3. React.createElement(Tag, props|null, ...args) — capture direct string & &&"..." children
     const ceDirectRe = /\\.createElement\\([^,]{1,40},(?:null|\\{[^{}]{0,420}\\}),\\s*"((?:[^"\\\\]|\\\\.)*)"\\s*[,)]/g;
     while ((m = ceDirectRe.exec(code)) !== null) {
+      record(decodeLit(m[1]), 'element-text', m.index);
+    }
+    const ceExtraArgRe = /\\.createElement\\([^,]{1,40},(?:null|\\{[^{}]{0,320}\\}),[^;]{1,360}&&\\s*"((?:[^"\\\\]|\\\\.)*)"/g;
+    while ((m = ceExtraArgRe.exec(code)) !== null) {
       record(decodeLit(m[1]), 'element-text', m.index);
     }
 
@@ -1681,7 +1699,91 @@ async function scanAntigravityUiBundle() {
       }
     }
 
-    return { bundleBytes: code.length, items: Array.from(found.values()) };
+    // 6. Read server-delivered dynamic model tags & descriptions from live React fiber state (read-only)
+    const serverModels = [];
+    try {
+      const seenModel = new Set();
+      const rootEl = document.getElementById('root') || document.body.firstElementChild;
+      const fk = rootEl && Object.keys(rootEl).find(k => k.startsWith('__reactContainer$') || k.startsWith('__reactFiber$'));
+      const rootFiber = fk ? rootEl[fk] : null;
+      if (rootFiber) {
+        const q = [rootFiber];
+        let steps = 0;
+        const collectArr = (arr) => {
+          if (!Array.isArray(arr) || arr.length === 0 || arr.length > 80) return;
+          if (!arr[0] || typeof arr[0] !== 'object' || !('tagTitle' in arr[0] || 'tagDescription' in arr[0])) return;
+          for (const item of arr) {
+            const lbl = String(item.label || item.displayName || '').trim();
+            const tt = String(item.tagTitle || '').trim();
+            const td = String(item.tagDescription || '').trim();
+            if (tt && !seenModel.has('T:' + tt)) {
+              seenModel.add('T:' + tt);
+              serverModels.push({ key: tt, prop: 'server-model-tag', testId: '', nearTitle: lbl || 'Model Badge' });
+            }
+            if (td && !seenModel.has('D:' + td)) {
+              seenModel.add('D:' + td);
+              serverModels.push({ key: td, prop: 'server-model-desc', testId: '', nearTitle: lbl ? lbl + (tt ? ' · ' + tt : '') : 'Model Tooltip' });
+            }
+            if (Array.isArray(item.contextWindowOptions)) {
+              for (const opt of item.contextWindowOptions) {
+                const od = String((opt && opt.description) || '').trim();
+                if (od && !seenModel.has('C:' + od)) {
+                  seenModel.add('C:' + od);
+                  serverModels.push({ key: od, prop: 'server-model-desc', testId: '', nearTitle: lbl || 'Context Window' });
+                }
+              }
+            }
+          }
+        };
+        while (q.length && steps < 4000) {
+          steps++;
+          const f = q.shift();
+          if (!f) continue;
+          if (f.memoizedProps && typeof f.memoizedProps === 'object') {
+            for (const k of Object.keys(f.memoizedProps)) {
+              const v = f.memoizedProps[k];
+              if (!v || typeof v !== 'object') continue;
+              if (Array.isArray(v)) collectArr(v);
+              else {
+                if (v.models) collectArr(v.models);
+                if (v.clientModelConfigs) collectArr(v.clientModelConfigs);
+                if (v.modelConfigs) collectArr(v.modelConfigs);
+                if (v.userStatus?.cascadeModelConfigData?.clientModelConfigs) {
+                  collectArr(v.userStatus.cascadeModelConfigData.clientModelConfigs);
+                }
+              }
+            }
+          }
+          if (f.memoizedState) {
+            let s = f.memoizedState;
+            let sc = 0;
+            while (s && sc < 15) {
+              sc++;
+              const v = s.memoizedState;
+              if (v && typeof v === 'object') {
+                if (Array.isArray(v)) collectArr(v);
+                else {
+                  if (v.clientModelConfigs) collectArr(v.clientModelConfigs);
+                  if (v.cascadeModelConfigData?.clientModelConfigs) collectArr(v.cascadeModelConfigData.clientModelConfigs);
+                  if (v.userStatus?.cascadeModelConfigData?.clientModelConfigs) {
+                    collectArr(v.userStatus.cascadeModelConfigData.clientModelConfigs);
+                  }
+                }
+              }
+              s = s.next;
+            }
+          }
+          if (f.child) q.push(f.child);
+          if (f.sibling) q.push(f.sibling);
+        }
+      }
+    } catch {}
+
+    for (const sm of serverModels) {
+      if (!found.has(sm.key)) found.set(sm.key, sm);
+    }
+
+    return { bundleBytes: code.length, serverModelCount: serverModels.length, items: Array.from(found.values()) };
   })()`;
 
   let res;
@@ -1722,7 +1824,18 @@ async function scanAntigravityUiBundle() {
     confirmText: '确认按钮',
     cancelText: '取消按钮',
     buttonText: '按钮文案',
-    helperText: '辅助说明'
+    helperText: '辅助说明',
+    tone: '音色风格描述',
+    tagTitle: '模型/标签徽章',
+    tagDescription: '模型/标签悬浮说明',
+    badge: '徽章文案',
+    hint: '提示文案',
+    actionLabel: '操作按钮',
+    buttonLabel: '按钮文案',
+    ariaLabel: '无障碍提示',
+    'template-text': '动态模板文案',
+    'server-model-tag': '服务端下发模型徽章',
+    'server-model-desc': '服务端下发模型说明'
   };
 
   let matchedExisting = 0;
@@ -1742,9 +1855,14 @@ async function scanAntigravityUiBundle() {
     else brandNewCount++;
 
     const prevMeta = catalog.discovered[k];
-    const loc =
-      (caseHit && catalog.entries[caseHit.key] && catalog.entries[caseHit.key].location) ||
-      classifyLocation(k, '');
+    const isServerModel = item.prop === 'server-model-tag' || item.prop === 'server-model-desc';
+    const isVoiceTone = item.prop === 'tone';
+    const loc = isServerModel
+      ? '系统设置 · 模型与配额'
+      : isVoiceTone
+      ? '系统设置 · 语音与听写'
+      : (caseHit && catalog.entries[caseHit.key] && catalog.entries[caseHit.key].location) ||
+        classifyLocation(k, '');
     const detail = detectUiRoleAndContext(k, '', loc);
     const propZh = PROP_ZH[item.prop] || '界面文案';
     const clueParts = [propZh];
@@ -1753,6 +1871,10 @@ async function scanAntigravityUiBundle() {
 
     const contextText = caseHit
       ? `原词条「${caseHit.key}」大小写更新（原译文：${caseHit.val}）；${clueParts.join(' · ')}`
+      : isServerModel
+      ? `由服务端动态下发至模型选择菜单（${clueParts.join(' · ')}）`
+      : isVoiceTone
+      ? `音色选择弹窗中的语音风格描述（${clueParts.join(' · ')}）`
       : `${detail.context}（前端源码提取：${clueParts.join(' · ')}）`;
 
     catalog.discovered[k] = {
@@ -1981,11 +2103,25 @@ export function createStudioServer() {
       if (method === 'GET' && pathname === '/api/health') {
         sendJson(res, 200, {
           ok: true,
+          pid: process.pid,
+          port: activeBoundPort,
           rootDir: ROOT_DIR,
           pluginDir: PLUGIN_DIR,
           pluginDirExists: fs.existsSync(PLUGIN_DIR),
           sseClients: sseClients.size
         });
+        return;
+      }
+      if (method === 'POST' && pathname === '/api/shutdown') {
+        sendJson(res, 200, { ok: true, shuttingDown: true, pid: process.pid });
+        setTimeout(() => {
+          cleanupPidFile();
+          for (const client of sseClients) {
+            try { client.end(); } catch {}
+          }
+          sseClients.clear();
+          process.exit(0);
+        }, 80);
         return;
       }
       if (method === 'GET' && pathname === '/api/i18n/list') {
@@ -2058,6 +2194,25 @@ function listenWithFallback(server, startPort, maxTries = 20) {
   });
 }
 
+function writePidFile(port) {
+  try {
+    atomicWriteUtf8(
+      PID_PATH,
+      JSON.stringify({ pid: process.pid, port, startedAt: new Date().toISOString() }, null, 2) + '\n'
+    );
+  } catch {}
+}
+
+function cleanupPidFile() {
+  try {
+    if (!fs.existsSync(PID_PATH)) return;
+    const info = readJsonSafe(PID_PATH, null);
+    if (!info || info.pid === process.pid) {
+      fs.unlinkSync(PID_PATH);
+    }
+  } catch {}
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
   const portArg = process.argv.find((a) => a.startsWith('--port='));
   const startPort = Number(portArg ? portArg.slice(7) : process.env.AGY_STUDIO_PORT || 4390) || 4390;
@@ -2066,6 +2221,10 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename
   listenWithFallback(server, startPort)
     .then((boundPort) => {
       activeBoundPort = boundPort;
+      writePidFile(boundPort);
+      process.once('exit', cleanupPidFile);
+      process.once('SIGINT', () => { cleanupPidFile(); process.exit(0); });
+      process.once('SIGTERM', () => { cleanupPidFile(); process.exit(0); });
       console.log('');
       console.log(`  Antigravity-HUD Dev Studio 已启动`);
       console.log(`  本地地址: http://127.0.0.1:${boundPort}`);
