@@ -1,7 +1,10 @@
 /* ============================================================================
- * devtools/ui/stage-composer.js — Input Bar Pill & L1/L2 Popover Full State Lab
- * Covers all 4-state status machine branches, context modes, speed/TTFT edge
- * cases, odometer rolling animation, and SVG status icon morphing.
+ * devtools/ui/stage-composer.js — Status Pill (Bottom / Top-Right) & L1/L2
+ * Popover Full State Lab
+ * Covers all 4-state status machine branches, top-right & bottom placements,
+ * 10-channel context breakdown + realistic randomizer, legacy bar fallback,
+ * full model quota presets/tones/daily ticks/family tracking, odometer rolling,
+ * and SVG status icon morphing.
  * ============================================================================ */
 (function () {
   var STATUS_PRESETS = [
@@ -19,28 +22,62 @@
     { id: 'error-unconn', label: '异常 · 连接超时 ≥12s', tone: 'err' },
     { id: 'error-api', label: '异常 · API 报错 (429)', tone: 'err' },
     { id: 'error-daemon', label: '异常 · 统计服务断连', tone: 'err' },
-    { id: 'fallback-nodata', label: '边界 · 无数据活跃降级', tone: 'run' }
+    { id: 'fallback-nodata', label: '边界 · 无数据活跃降级', tone: 'run' },
+    { id: 'fallback-nodata-err', label: '边界 · 无数据异常降级', tone: 'err' }
   ];
+
+  var BREAKDOWN_KEYS = [
+    'toolResults',
+    'assistant',
+    'systemPrompt',
+    'systemTools',
+    'userRules',
+    'checkpoint',
+    'skills',
+    'subagent',
+    'userInput',
+    'mcpTools'
+  ];
+
+  var DEFAULT_BREAKDOWN_BASE = {
+    toolResults: 50800,
+    assistant: 19800,
+    systemPrompt: 10200,
+    systemTools: 8900,
+    userRules: 7400,
+    checkpoint: 6800,
+    skills: 2900,
+    subagent: 2200,
+    userInput: 1900,
+    mcpTools: 1400
+  };
 
   var cfg = {
     presetId: 'idle',
-    popoverMode: 'l1',
+    telemetryPosition: 'bottom', // bottom | top-right
+    popoverMode: 'l1',           // hidden | l1 | l2 | prefs | l2+prefs
     boxWidth: 640,
     cacheMode: 'session',
     i18nOn: true,
-    ctxMode: 'normal',       // normal | warn | crit | compacted-est | compacted-pending
+    contextLimit: 256000,        // 200000 | 256000 | 512000 | 1000000
+    ctxMode: 'normal',           // normal | warn | crit | compacted-est | compacted-pending
+    ctxBreakdownMode: 'channels',// channels | legacy
+    customBreakdownRatios: null, // null = default baseline, or { key: fraction } summing to 1
+    customBreakdownTag: '',      // brief human-readable profile tag after randomization
     hasCacheWrite: false,
     multiStepTurn: true,
-    speedMode: 'normal',     // normal | step-only | short_timing | canceled | none
+    speedMode: 'normal',         // normal | step-only | short_timing | canceled | none
     hasTtft: true,
     zeroCache: false,
     compactionCount: 1,
-    quotaPreset: 'pro',      // pro | ultra | free-monthly | off
-    quotaDailyMode: 'even',  // off | even | custom
+    quotaPreset: 'pro',          // pro | ultra-5x | ultra-20x | free-monthly | partial-empty | off
+    quotaHealth: 'healthy',      // healthy | mixed | warn | crit | exhausted
+    quotaStale: false,
+    quotaDailyMode: 'even',      // off | even | custom
     quotaTrackAcct: false,
     tps: 68,
-    ctxPct: 42,
-    cachePct: 87.4,
+    ctxPct: 52,
+    cachePct: 89.5,
     waitSec: 78,
     unconnSec: 6,
     retryReason: 'Model unavailable · 第 2/5 次重试',
@@ -50,9 +87,391 @@
   var ready = false;
   var morphTimer = 0;
 
+  function randBetween(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function formatLimitStr(limit) {
+    if (limit >= 1000000) return '1M';
+    return Math.round(limit / 1000) + 'k';
+  }
+
+  function getEffectiveCtxPct() {
+    if (cfg.ctxMode === 'crit') return 94;
+    if (cfg.ctxMode === 'warn') return 81;
+    return cfg.ctxPct;
+  }
+
+  // Generate realistic 10-channel proportions anchored to current lastCtx so
+  // static overhead stays within believable token bounds while dynamic channels
+  // reflect real agent sessions (tool-heavy, discussion-heavy, or multi-subagent).
+  function randomizeContextBreakdown() {
+    var total = Math.max(2000, Math.round((cfg.contextLimit * getEffectiveCtxPct()) / 100));
+
+    var rawStatic = {
+      systemPrompt: randBetween(7800, 14200),
+      systemTools: randBetween(6200, 13200),
+      userRules: randBetween(2000, 10800),
+      skills: Math.random() < 0.85 ? randBetween(1100, 5200) : 0,
+      mcpTools: Math.random() < 0.72 ? randBetween(600, 4200) : 0
+    };
+    var rawStaticSum =
+      rawStatic.systemPrompt +
+      rawStatic.systemTools +
+      rawStatic.userRules +
+      rawStatic.skills +
+      rawStatic.mcpTools;
+
+    var staticCap = total < 65000 ? Math.min(total * 0.56, 40000) : Math.min(total * 0.38, 46000);
+    var staticScale = rawStaticSum > staticCap && rawStaticSum > 0 ? (staticCap * randBetween(0.76, 0.97)) / rawStaticSum : 1;
+
+    var alloc = {};
+    var staticSum = 0;
+    ['systemPrompt', 'systemTools', 'userRules', 'skills', 'mcpTools'].forEach(function (k) {
+      var v = Math.round(rawStatic[k] * staticScale);
+      alloc[k] = v;
+      staticSum += v;
+    });
+
+    var dynBudget = Math.max(0, total - staticSum);
+    var roll = Math.random();
+    var archetypeTag = '工具密集型';
+    var dynW;
+
+    if (roll < 0.52) {
+      archetypeTag = '工具密集型';
+      dynW = {
+        toolResults: randBetween(0.48, 0.68),
+        assistant: randBetween(0.18, 0.32),
+        userInput: randBetween(0.03, 0.09),
+        subagent: Math.random() < 0.62 ? randBetween(0.02, 0.10) : 0,
+        checkpoint: cfg.compactionCount > 0 ? randBetween(0.06, 0.15) : 0
+      };
+    } else if (roll < 0.80) {
+      archetypeTag = '长回复讨论型';
+      dynW = {
+        toolResults: randBetween(0.24, 0.42),
+        assistant: randBetween(0.36, 0.54),
+        userInput: randBetween(0.06, 0.16),
+        subagent: Math.random() < 0.45 ? randBetween(0.02, 0.08) : 0,
+        checkpoint: cfg.compactionCount > 0 ? randBetween(0.06, 0.15) : 0
+      };
+    } else {
+      archetypeTag = '子代理协作型';
+      dynW = {
+        toolResults: randBetween(0.34, 0.50),
+        assistant: randBetween(0.20, 0.32),
+        userInput: randBetween(0.03, 0.09),
+        subagent: randBetween(0.10, 0.22),
+        checkpoint: cfg.compactionCount > 0 ? randBetween(0.05, 0.13) : 0
+      };
+    }
+
+    var dynWSum = 0;
+    Object.keys(dynW).forEach(function (k) { dynWSum += dynW[k]; });
+    Object.keys(dynW).forEach(function (k) {
+      alloc[k] = dynWSum > 0 ? Math.round((dynW[k] / dynWSum) * dynBudget) : 0;
+    });
+
+    var ratios = {};
+    var actualSum = 0;
+    BREAKDOWN_KEYS.forEach(function (k) { actualSum += alloc[k] || 0; });
+    if (actualSum <= 0) actualSum = 1;
+    BREAKDOWN_KEYS.forEach(function (k) {
+      ratios[k] = (alloc[k] || 0) / actualSum;
+    });
+
+    cfg.customBreakdownRatios = ratios;
+    cfg.customBreakdownTag = archetypeTag;
+    cfg.ctxBreakdownMode = 'channels';
+    if (cfg.ctxMode === 'compacted-est' || cfg.ctxMode === 'compacted-pending') {
+      cfg.ctxMode = 'normal';
+    }
+  }
+
+  function buildContextBreakdown(lastCtx, compactedPending) {
+    if (compactedPending || cfg.ctxBreakdownMode === 'legacy' || lastCtx <= 0) {
+      return null;
+    }
+
+    var rawWeights = {};
+    var sumW = 0;
+    if (cfg.customBreakdownRatios) {
+      BREAKDOWN_KEYS.forEach(function (k) {
+        var w = Number(cfg.customBreakdownRatios[k]) || 0;
+        if (k === 'checkpoint' && cfg.compactionCount <= 0) w = 0;
+        rawWeights[k] = w;
+        sumW += w;
+      });
+    } else {
+      BREAKDOWN_KEYS.forEach(function (k) {
+        var w = Number(DEFAULT_BREAKDOWN_BASE[k]) || 0;
+        if (k === 'checkpoint' && cfg.compactionCount <= 0) w = 0;
+        rawWeights[k] = w;
+        sumW += w;
+      });
+    }
+    if (sumW <= 0) return null;
+
+    var out = {};
+    var acc = 0;
+    var maxKey = 'toolResults';
+    var maxVal = -1;
+    BREAKDOWN_KEYS.forEach(function (k) {
+      var v = rawWeights[k] > 0 ? Math.round((rawWeights[k] / sumW) * lastCtx) : 0;
+      out[k] = v;
+      acc += v;
+      if (v > maxVal) {
+        maxVal = v;
+        maxKey = k;
+      }
+    });
+    // Reconcile rounding residual so sum(channels) === lastCtx exactly
+    if (acc !== lastCtx) {
+      out[maxKey] = Math.max(0, (out[maxKey] || 0) + (lastCtx - acc));
+    }
+    return out;
+  }
+
+  function makeAcctUsage(usedPct, kind) {
+    if (!cfg.quotaTrackAcct) return null;
+    var u = Math.max(0, Math.min(100, Number(usedPct) || 0));
+    if (u < 0.1) {
+      return {
+        selfUsedPct: 0,
+        externalUsedPct: 0,
+        baselineUsedPct: 0,
+        localTokens: 0,
+        localCalls: 0,
+        externalDetected: false
+      };
+    }
+    if (kind === 'self-only') {
+      return {
+        selfUsedPct: Number(u.toFixed(1)),
+        externalUsedPct: 0,
+        baselineUsedPct: 0,
+        localTokens: Math.round(u * 8200),
+        localCalls: Math.max(1, Math.round(u * 0.6)),
+        externalDetected: false
+      };
+    }
+    if (kind === 'baseline') {
+      var selfB = Number((u * 0.42).toFixed(1));
+      var baseB = Number(Math.max(0, u - selfB).toFixed(1));
+      return {
+        selfUsedPct: selfB,
+        externalUsedPct: 0,
+        baselineUsedPct: baseB,
+        localTokens: Math.round(selfB * 9400),
+        localCalls: Math.max(1, Math.round(selfB * 0.7)),
+        externalDetected: false
+      };
+    }
+    var selfP = Number((u * 0.48).toFixed(1));
+    var extP = Number(Math.max(0, u - selfP).toFixed(1));
+    return {
+      selfUsedPct: selfP,
+      externalUsedPct: extP,
+      baselineUsedPct: 0,
+      localTokens: Math.round(selfP * 11200),
+      localCalls: Math.max(1, Math.round(selfP * 0.85)),
+      externalDetected: extP >= 0.1
+    };
+  }
+
+  function buildMockQuotaPayload() {
+    if (cfg.quotaPreset === 'off') return null;
+    var now = Date.now();
+    var wkReset = new Date(now + (4 * 24 + 21) * 3600000).toISOString();
+    var h5Reset = new Date(now + (4 * 60 + 13) * 60000).toISOString();
+    var moReset = new Date(now + 22 * 86400000).toISOString();
+    var argonReset = new Date(now + (3 * 24 + 18) * 3600000).toISOString();
+    var soonReset = new Date(now + 28 * 60000).toISOString();
+
+    // Determine remaining percentages across the health modes so all 3 CSS tones
+    // (normal / is-warn <=30% / is-crit <=15% / 0% exhausted / 100% full) can be inspected.
+    var levels = {
+      gemLong: 74,
+      gem5h: 95,
+      tpLong: 100,
+      tp5h: 100,
+      argonLong: 66,
+      freeMo: 82,
+      freeWk: 60
+    };
+    if (cfg.quotaHealth === 'mixed') {
+      levels = {
+        gemLong: 24,
+        gem5h: 12,
+        tpLong: 78,
+        tp5h: 100,
+        argonLong: 8.5,
+        freeMo: 26,
+        freeWk: 11
+      };
+    } else if (cfg.quotaHealth === 'warn') {
+      levels = {
+        gemLong: 26,
+        gem5h: 22,
+        tpLong: 29.5,
+        tp5h: 18,
+        argonLong: 21,
+        freeMo: 28,
+        freeWk: 19
+      };
+    } else if (cfg.quotaHealth === 'crit') {
+      levels = {
+        gemLong: 12,
+        gem5h: 6.5,
+        tpLong: 14,
+        tp5h: 9,
+        argonLong: 4,
+        freeMo: 10,
+        freeWk: 7
+      };
+    } else if (cfg.quotaHealth === 'exhausted') {
+      levels = {
+        gemLong: 0,
+        gem5h: 0,
+        tpLong: 0,
+        tp5h: 0,
+        argonLong: 0,
+        freeMo: 0,
+        freeWk: 0
+      };
+    }
+
+    var makeBucket = function (kind, periodDays, remPct, resetIso, acctKind) {
+      var used = Number(Math.max(0, Math.min(100, 100 - remPct)).toFixed(1));
+      var effectiveReset = remPct >= 99.9 ? null : (cfg.quotaHealth === 'exhausted' && kind === '5h' ? soonReset : resetIso);
+      return {
+        windowKind: kind,
+        periodDays: periodDays || undefined,
+        remainingPct: remPct,
+        usedPct: used,
+        resetTime: effectiveReset,
+        accountUsage: makeAcctUsage(used, acctKind)
+      };
+    };
+
+    if (cfg.quotaPreset === 'free-monthly') {
+      return {
+        available: true,
+        isStale: cfg.quotaStale,
+        fetchedAtMs: now,
+        trackAccountUsage: cfg.quotaTrackAcct,
+        account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
+        pools: [
+          {
+            poolKey: 'Gemini',
+            poolLabel: 'Gemini 模型',
+            isAvailable: true,
+            has5h: false,
+            hasLong: true,
+            shortWindow: null,
+            longWindow: makeBucket('monthly', 30, levels.freeMo, moReset, 'family')
+          },
+          {
+            poolKey: 'Claude & GPT',
+            poolLabel: 'Claude 与 GPT 模型',
+            isAvailable: true,
+            has5h: false,
+            hasLong: true,
+            shortWindow: null,
+            longWindow: makeBucket('weekly', 7, levels.freeWk, wkReset, 'baseline')
+          }
+        ]
+      };
+    }
+
+    if (cfg.quotaPreset === 'partial-empty') {
+      return {
+        available: true,
+        isStale: cfg.quotaStale,
+        fetchedAtMs: now,
+        trackAccountUsage: cfg.quotaTrackAcct,
+        account: { tierBadge: 'Google AI Pro', emailMasked: 'fl***na@gmail.com' },
+        pools: [
+          {
+            poolKey: 'Gemini',
+            poolLabel: 'Gemini 模型',
+            isAvailable: true,
+            has5h: true,
+            hasLong: true,
+            longWindow: makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
+            shortWindow: makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+          },
+          {
+            poolKey: 'Claude & GPT',
+            poolLabel: 'Claude 与 GPT 模型',
+            isAvailable: false,
+            has5h: false,
+            hasLong: false,
+            longWindow: null,
+            shortWindow: null
+          }
+        ]
+      };
+    }
+
+    var pools = [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini 模型',
+        isAvailable: true,
+        has5h: true,
+        hasLong: true,
+        longWindow: makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
+        shortWindow: makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+      },
+      {
+        poolKey: 'Claude & GPT',
+        poolLabel: 'Claude 与 GPT 模型',
+        isAvailable: true,
+        has5h: true,
+        hasLong: true,
+        longWindow: makeBucket('weekly', 7, levels.tpLong, wkReset, 'baseline'),
+        shortWindow: makeBucket('5h', null, levels.tp5h, h5Reset, 'self-only')
+      }
+    ];
+
+    if (cfg.quotaPreset === 'pro') {
+      pools.push({
+        poolKey: 'Argon',
+        poolLabel: 'Gemini 4 Argon',
+        isAvailable: true,
+        has5h: false,
+        hasLong: true,
+        shortWindow: null,
+        longWindow: makeBucket('weekly', 7, levels.argonLong, argonReset, 'family')
+      });
+    }
+
+    var tierBadge =
+      cfg.quotaPreset === 'ultra-20x'
+        ? 'Google AI Ultra · 20x'
+        : cfg.quotaPreset === 'ultra-5x'
+        ? 'Google AI Ultra · 5x'
+        : 'Google AI Pro';
+
+    return {
+      available: true,
+      isStale: cfg.quotaStale,
+      fetchedAtMs: now,
+      trackAccountUsage: cfg.quotaTrackAcct,
+      account: {
+        tierBadge: tierBadge,
+        emailMasked: 'fl***na@gmail.com'
+      },
+      pools: pools
+    };
+  }
+
   function buildPayloadState() {
-    var limit = 256000;
-    var ctxPct = cfg.ctxMode === 'crit' ? 94 : cfg.ctxMode === 'warn' ? 81 : cfg.ctxPct;
+    var limit = cfg.contextLimit || 256000;
+    var limitStr = formatLimitStr(limit);
+    var ctxPct = getEffectiveCtxPct();
     var lastCtx = Math.round((limit * ctxPct) / 100);
     var remainCtx = Math.max(0, limit - lastCtx);
     var cacheRateNum = cfg.zeroCache ? 0 : cfg.cachePct;
@@ -62,7 +481,7 @@
     var inTok = Math.max(400, lastCtx - cacheRead - cacheWrite);
 
     var compactedPending = cfg.ctxMode === 'compacted-est' || cfg.ctxMode === 'compacted-pending';
-    var compactedCtx = cfg.ctxMode === 'compacted-est' ? 38400 : 0;
+    var compactedCtx = cfg.ctxMode === 'compacted-est' ? Math.round(limit * 0.15) : 0;
     var compactedCtxPct = cfg.ctxMode === 'compacted-est' ? 15 : 0;
 
     var stepTps =
@@ -185,25 +604,15 @@
         probe.live.stopBtnActive = true;
         probe.forceWaitSec = 6;
         break;
+      case 'fallback-nodata-err':
+        noDataFallback = true;
+        probe.live.lastStepErrorMsg = cfg.apiErrorText;
+        break;
       default:
         break;
     }
 
-    var bdScale = lastCtx > 0 ? lastCtx / 112300 : 0;
-    var contextBreakdown = !compactedPending && lastCtx > 0
-      ? {
-          toolResults: Math.round(50800 * bdScale),
-          assistant: Math.round(19800 * bdScale),
-          systemPrompt: Math.round(10200 * bdScale),
-          systemTools: Math.round(8900 * bdScale),
-          userRules: Math.round(7400 * bdScale),
-          checkpoint: cfg.compactionCount > 0 ? Math.round(6800 * bdScale) : 0,
-          skills: Math.round(2900 * bdScale),
-          subagent: Math.round(2200 * bdScale),
-          userInput: Math.round(1900 * bdScale),
-          mcpTools: Math.round(1400 * bdScale)
-        }
-      : null;
+    var contextBreakdown = buildContextBreakdown(lastCtx, compactedPending);
 
     var stats = {
       genIdx: 12,
@@ -223,14 +632,14 @@
       thinkTok: 580,
       respTok: 1060,
       contextLimit: limit,
-      limitStr: '256k',
+      limitStr: limitStr,
       remainCtx: compactedPending && compactedCtx > 0 ? limit - compactedCtx : remainCtx,
       ctxPct: ctxPct,
       compactedPending: compactedPending,
       compactSummaryKb: compactedPending ? 18.4 : 0,
       compactedCtx: compactedCtx,
-      compactedStaticCtx: compactedCtx > 0 ? 24200 : 0,
-      compactedSummaryTok: compactedCtx > 0 ? 14200 : 0,
+      compactedStaticCtx: compactedCtx > 0 ? Math.round(compactedCtx * 0.63) : 0,
+      compactedSummaryTok: compactedCtx > 0 ? Math.round(compactedCtx * 0.37) : 0,
       compactedCtxPct: compactedCtxPct,
       compactionCount: cfg.compactionCount,
       compactingNow: st.pendingKind === 'compact',
@@ -255,145 +664,9 @@
       totalResp: 12720
     };
 
-    function buildMockQuotaPayload() {
-      if (cfg.quotaPreset === 'off') return null;
-      var now = Date.now();
-      var wkReset = new Date(now + (4 * 24 + 21) * 3600000).toISOString();
-      var h5Reset = new Date(now + (4 * 60 + 13) * 60000).toISOString();
-      var moReset = new Date(now + 22 * 86400000).toISOString();
-      var argonReset = new Date(now + (3 * 24 + 18) * 3600000).toISOString();
-      var acctGemWk = cfg.quotaTrackAcct
-        ? { selfUsedPct: 12.4, externalUsedPct: 13.6, baselineUsedPct: 0, localTokens: 184000, localCalls: 14, externalDetected: true }
-        : null;
-      var acctGem5h = cfg.quotaTrackAcct
-        ? { selfUsedPct: 5.0, externalUsedPct: 0, baselineUsedPct: 0, localTokens: 42000, localCalls: 4, externalDetected: false }
-        : null;
-      var acctArgon = cfg.quotaTrackAcct
-        ? { selfUsedPct: 20.0, externalUsedPct: 14.0, baselineUsedPct: 0, localTokens: 96000, localCalls: 6, externalDetected: true }
-        : null;
-
-      if (cfg.quotaPreset === 'free-monthly') {
-        return {
-          available: true,
-          isStale: false,
-          fetchedAtMs: now,
-          trackAccountUsage: cfg.quotaTrackAcct,
-          account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
-          pools: [
-            {
-              poolKey: 'Gemini',
-              poolLabel: 'Gemini 模型',
-              isAvailable: true,
-              has5h: false,
-              hasLong: true,
-              shortWindow: null,
-              longWindow: {
-                windowKind: 'monthly',
-                periodDays: 30,
-                remainingPct: 82,
-                usedPct: 18,
-                resetTime: moReset,
-                accountUsage: acctGemWk
-              }
-            },
-            {
-              poolKey: 'Claude & GPT',
-              poolLabel: 'Claude 与 GPT 模型',
-              isAvailable: true,
-              has5h: false,
-              hasLong: true,
-              shortWindow: null,
-              longWindow: {
-                windowKind: 'weekly',
-                periodDays: 7,
-                remainingPct: 60,
-                usedPct: 40,
-                resetTime: wkReset
-              }
-            }
-          ]
-        };
-      }
-
-      var pools = [
-        {
-          poolKey: 'Gemini',
-          poolLabel: 'Gemini 模型',
-          isAvailable: true,
-          has5h: true,
-          hasLong: true,
-          longWindow: {
-            windowKind: 'weekly',
-            periodDays: 7,
-            remainingPct: 74,
-            usedPct: 26,
-            resetTime: wkReset,
-            accountUsage: acctGemWk
-          },
-          shortWindow: {
-            windowKind: '5h',
-            remainingPct: 95,
-            usedPct: 5,
-            resetTime: h5Reset,
-            accountUsage: acctGem5h
-          }
-        },
-        {
-          poolKey: 'Claude & GPT',
-          poolLabel: 'Claude 与 GPT 模型',
-          isAvailable: true,
-          has5h: true,
-          hasLong: true,
-          longWindow: {
-            windowKind: 'weekly',
-            periodDays: 7,
-            remainingPct: 100,
-            usedPct: 0,
-            resetTime: null
-          },
-          shortWindow: {
-            windowKind: '5h',
-            remainingPct: 100,
-            usedPct: 0,
-            resetTime: null
-          }
-        }
-      ];
-
-      if (cfg.quotaPreset === 'pro') {
-        pools.push({
-          poolKey: 'Argon',
-          poolLabel: 'Gemini 4 Argon',
-          isAvailable: true,
-          has5h: false,
-          hasLong: true,
-          shortWindow: null,
-          longWindow: {
-            windowKind: 'weekly',
-            periodDays: 7,
-            remainingPct: 66,
-            usedPct: 34,
-            resetTime: argonReset,
-            accountUsage: acctArgon
-          }
-        });
-      }
-
-      return {
-        available: true,
-        isStale: false,
-        fetchedAtMs: now,
-        trackAccountUsage: cfg.quotaTrackAcct,
-        account: {
-          tierBadge: cfg.quotaPreset === 'ultra' ? 'Google AI Ultra · 5x' : 'Google AI Pro',
-          emailMasked: 'fl***na@gmail.com'
-        },
-        pools: pools
-      };
-    }
-
     return {
       theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
+      telemetryPosition: cfg.telemetryPosition,
       boxWidth: cfg.boxWidth,
       curModel: probe.curModel,
       cacheMode: cfg.cacheMode,
@@ -416,14 +689,26 @@
     };
   }
 
+  function syncTopStageBarButtons() {
+    document.querySelectorAll('[data-composer-pos]').forEach(function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-composer-pos') === cfg.telemetryPosition);
+    });
+    document.querySelectorAll('[data-composer-width]').forEach(function (b) {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-composer-width')) === cfg.boxWidth);
+    });
+  }
+
   function postState() {
+    syncTopStageBarButtons();
     if (!ready) return;
     var frame = document.getElementById('frame-composer');
     if (!frame || !frame.contentWindow) return;
     frame.contentWindow.postMessage({ type: 'studio-apply-state', state: buildPayloadState() }, '*');
     var badge = document.getElementById('composer-state-badge');
     var found = STATUS_PRESETS.find(function (p) { return p.id === cfg.presetId; });
-    if (badge && found) badge.textContent = found.label;
+    if (badge && found) {
+      badge.textContent = (cfg.telemetryPosition === 'top-right' ? '右上角 · ' : '底部栏 · ') + found.label;
+    }
   }
 
   function renderControls() {
@@ -439,9 +724,19 @@
       );
     }).join('');
 
+    var effCtxPct = getEffectiveCtxPct();
+    var effCtxTok = Math.round(((cfg.contextLimit || 256000) * effCtxPct) / 100).toLocaleString('en-US');
+
     root.innerHTML =
       '<div class="ctrl-sec">' +
-        '<div class="ctrl-sec-title"><span>浮窗展示形态</span></div>' +
+        '<div class="ctrl-sec-title"><span>位置与浮窗形态</span></div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">仪表盘显示位置</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.telemetryPosition === 'bottom' ? ' is-active' : '') + '" data-pos-ctrl="bottom">对话框底部</button>' +
+            '<button type="button" class="seg-btn' + (cfg.telemetryPosition === 'top-right' ? ' is-active' : '') + '" data-pos-ctrl="top-right">窗口右上角</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="seg" style="width:100%;justify-content:space-between;">' +
           '<button type="button" class="seg-btn' + (cfg.popoverMode === 'hidden' ? ' is-active' : '') + '" data-pop="hidden">收起</button>' +
           '<button type="button" class="seg-btn' + (cfg.popoverMode === 'l1' ? ' is-active' : '') + '" data-pop="l1">L1 摘要</button>' +
@@ -452,7 +747,7 @@
       '</div>' +
 
       '<div class="ctrl-sec">' +
-        '<div class="ctrl-sec-title"><span>四态状态机（全部分支）</span><span>15 态</span></div>' +
+        '<div class="ctrl-sec-title"><span>四态状态机（全部分支）</span><span>' + STATUS_PRESETS.length + ' 态</span></div>' +
         '<div class="preset-grid">' + presetBtnsHtml + '</div>' +
       '</div>' +
 
@@ -467,7 +762,57 @@
       '</div>' +
 
       '<div class="ctrl-sec">' +
-        '<div class="ctrl-sec-title"><span>上下文与数据变体</span></div>' +
+        '<div class="ctrl-sec-title"><span>模型额度显示（全状态）</span></div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">订阅与池形态</span>' +
+          '<select class="ctrl-select" style="width:184px;" id="sel-quota-preset">' +
+            '<option value="pro"' + (cfg.quotaPreset === 'pro' ? ' selected' : '') + '>Pro（双列 + Argon 整行）</option>' +
+            '<option value="ultra-5x"' + (cfg.quotaPreset === 'ultra-5x' ? ' selected' : '') + '>Ultra 5x（双列 4 条）</option>' +
+            '<option value="ultra-20x"' + (cfg.quotaPreset === 'ultra-20x' ? ' selected' : '') + '>Ultra 20x（双列 4 条）</option>' +
+            '<option value="free-monthly"' + (cfg.quotaPreset === 'free-monthly' ? ' selected' : '') + '>Free（月限+周限，无 5h）</option>' +
+            '<option value="partial-empty"' + (cfg.quotaPreset === 'partial-empty' ? ' selected' : '') + '>部分池暂无数据</option>' +
+            '<option value="off"' + (cfg.quotaPreset === 'off' ? ' selected' : '') + '>关闭额度区块</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">额度水位色阶</span>' +
+          '<select class="ctrl-select" style="width:184px;" id="sel-quota-health">' +
+            '<option value="healthy"' + (cfg.quotaHealth === 'healthy' ? ' selected' : '') + '>充裕（常规蓝 + 满额）</option>' +
+            '<option value="mixed"' + (cfg.quotaHealth === 'mixed' ? ' selected' : '') + '>混合三态（蓝 / 警告 / 告急）</option>' +
+            '<option value="warn"' + (cfg.quotaHealth === 'warn' ? ' selected' : '') + '>偏低警告（≤30% 琥珀）</option>' +
+            '<option value="crit"' + (cfg.quotaHealth === 'crit' ? ' selected' : '') + '>临界告急（≤15% 红色）</option>' +
+            '<option value="exhausted"' + (cfg.quotaHealth === 'exhausted' ? ' selected' : '') + '>已耗尽（0% 剩余）</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">周额度每日参考线</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'off' ? ' is-active' : '') + '" data-quota-daily="off">关闭</button>' +
+            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'even' ? ' is-active' : '') + '" data-quota-daily="even">均分</button>' +
+            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'custom' ? ' is-active' : '') + '" data-quota-daily="custom">自定义</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">追踪当前账号（家人群组）</span>' +
+          '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.quotaTrackAcct ? 'true' : 'false') + '" data-toggle="quotaTrackAcct"><span class="switch-thumb"></span></button>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">缓存过期标记（用量 · 缓存）</span>' +
+          '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.quotaStale ? 'true' : 'false') + '" data-toggle="quotaStale"><span class="switch-thumb"></span></button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="ctrl-sec">' +
+        '<div class="ctrl-sec-title"><span>上下文构成与数据变体</span></div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">窗口上限</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.contextLimit === 200000 ? ' is-active' : '') + '" data-ctx-limit="200000">200k</button>' +
+            '<button type="button" class="seg-btn' + (cfg.contextLimit === 256000 ? ' is-active' : '') + '" data-ctx-limit="256000">256k</button>' +
+            '<button type="button" class="seg-btn' + (cfg.contextLimit === 512000 ? ' is-active' : '') + '" data-ctx-limit="512000">512k</button>' +
+            '<button type="button" class="seg-btn' + (cfg.contextLimit === 1000000 ? ' is-active' : '') + '" data-ctx-limit="1000000">1M</button>' +
+          '</div>' +
+        '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">上下文状态</span>' +
           '<select class="ctrl-select" style="width:176px;" id="sel-ctx-mode">' +
@@ -477,6 +822,36 @@
             '<option value="compacted-est"' + (cfg.ctxMode === 'compacted-est' ? ' selected' : '') + '>已压缩（含估算）</option>' +
             '<option value="compacted-pending"' + (cfg.ctxMode === 'compacted-pending' ? ' selected' : '') + '>已压缩（待更新）</option>' +
           '</select>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">上下文展示视图</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.ctxBreakdownMode === 'channels' ? ' is-active' : '') + '" data-ctx-view="channels">10 通道细分</button>' +
+            '<button type="button" class="seg-btn' + (cfg.ctxBreakdownMode === 'legacy' ? ' is-active' : '') + '" data-ctx-view="legacy">新增/缓存回退</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ctrl-slider-wrap">' +
+          '<div class="ctrl-slider-top"><span>上下文占比 (%)</span><span class="ctrl-row-val" id="val-ctx">' + effCtxPct + '% · ' + effCtxTok + '</span></div>' +
+          '<input type="range" class="ctrl-slider" id="rng-ctx" min="2" max="98" value="' + effCtxPct + '" />' +
+        '</div>' +
+        '<div class="ctrl-btn-row">' +
+          '<button type="button" class="btn-subtle" id="btn-randomize-ctx">随机各项成分占比</button>' +
+          (cfg.customBreakdownRatios
+            ? '<button type="button" class="btn-ghost" id="btn-reset-ctx">恢复默认比例</button>'
+            : '') +
+        '</div>' +
+        '<p class="ctrl-note" id="note-ctx-breakdown">' +
+          (cfg.customBreakdownRatios
+            ? '当前随机档位：' + cfg.customBreakdownTag + ' · 总量严格对齐 ' + effCtxTok + ' (' + effCtxPct + '%)。'
+            : '以当前上下文占比（' + effCtxTok + ' / ' + formatLimitStr(cfg.contextLimit) + '）为总量基准，按真实会话成分范围随机分配各通道。') +
+        '</p>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">会话压缩次数</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.compactionCount === 0 ? ' is-active' : '') + '" data-compact-cnt="0">0 次</button>' +
+            '<button type="button" class="seg-btn' + (cfg.compactionCount === 1 ? ' is-active' : '') + '" data-compact-cnt="1">1 次</button>' +
+            '<button type="button" class="seg-btn' + (cfg.compactionCount === 2 ? ' is-active' : '') + '" data-compact-cnt="2">2 次</button>' +
+          '</div>' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">速度样本状态</span>' +
@@ -511,27 +886,6 @@
           '<span class="ctrl-row-label">零缓存命中 (0.0%)</span>' +
           '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.zeroCache ? 'true' : 'false') + '" data-toggle="zeroCache"><span class="switch-thumb"></span></button>' +
         '</div>' +
-        '<div class="ctrl-row">' +
-          '<span class="ctrl-row-label">模型额度订阅预设</span>' +
-          '<select class="ctrl-select" style="width:176px;" id="sel-quota-preset">' +
-            '<option value="pro"' + (cfg.quotaPreset === 'pro' ? ' selected' : '') + '>Pro（4 条 + Argon 整行）</option>' +
-            '<option value="ultra"' + (cfg.quotaPreset === 'ultra' ? ' selected' : '') + '>Ultra 5x（双列 4 条）</option>' +
-            '<option value="free-monthly"' + (cfg.quotaPreset === 'free-monthly' ? ' selected' : '') + '>免费/月限（自动隐藏 5h）</option>' +
-            '<option value="off"' + (cfg.quotaPreset === 'off' ? ' selected' : '') + '>关闭额度区块</option>' +
-          '</select>' +
-        '</div>' +
-        '<div class="ctrl-row">' +
-          '<span class="ctrl-row-label">周额度每日参考线</span>' +
-          '<div class="seg">' +
-            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'off' ? ' is-active' : '') + '" data-quota-daily="off">关闭</button>' +
-            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'even' ? ' is-active' : '') + '" data-quota-daily="even">均分</button>' +
-            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'custom' ? ' is-active' : '') + '" data-quota-daily="custom">自定义</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="ctrl-row">' +
-          '<span class="ctrl-row-label">追踪当前账号（家人群组）</span>' +
-          '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.quotaTrackAcct ? 'true' : 'false') + '" data-toggle="quotaTrackAcct"><span class="switch-thumb"></span></button>' +
-        '</div>' +
       '</div>' +
 
       '<div class="ctrl-sec">' +
@@ -539,10 +893,6 @@
         '<div class="ctrl-slider-wrap">' +
           '<div class="ctrl-slider-top"><span>生成速度 (t/s)</span><span class="ctrl-row-val" id="val-tps">' + cfg.tps + '</span></div>' +
           '<input type="range" class="ctrl-slider" id="rng-tps" min="8" max="240" value="' + cfg.tps + '" />' +
-        '</div>' +
-        '<div class="ctrl-slider-wrap">' +
-          '<div class="ctrl-slider-top"><span>上下文占比 (%)</span><span class="ctrl-row-val" id="val-ctx">' + cfg.ctxPct + '%</span></div>' +
-          '<input type="range" class="ctrl-slider" id="rng-ctx" min="2" max="98" value="' + cfg.ctxPct + '" />' +
         '</div>' +
         '<div class="ctrl-slider-wrap">' +
           '<div class="ctrl-slider-top"><span>会话缓存命中率 (%)</span><span class="ctrl-row-val" id="val-cache">' + cfg.cachePct + '%</span></div>' +
@@ -553,6 +903,14 @@
           '<input type="range" class="ctrl-slider" id="rng-wait" min="60" max="240" value="' + cfg.waitSec + '" />' +
         '</div>' +
       '</div>';
+
+    root.querySelectorAll('[data-pos-ctrl]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.telemetryPosition = btn.getAttribute('data-pos-ctrl') === 'top-right' ? 'top-right' : 'bottom';
+        renderControls();
+        postState();
+      });
+    });
 
     root.querySelectorAll('[data-preset]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -579,6 +937,30 @@
       });
     });
 
+    root.querySelectorAll('[data-ctx-limit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.contextLimit = Number(btn.getAttribute('data-ctx-limit')) || 256000;
+        renderControls();
+        postState();
+      });
+    });
+
+    root.querySelectorAll('[data-ctx-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.ctxBreakdownMode = btn.getAttribute('data-ctx-view') === 'legacy' ? 'legacy' : 'channels';
+        renderControls();
+        postState();
+      });
+    });
+
+    root.querySelectorAll('[data-compact-cnt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.compactionCount = Number(btn.getAttribute('data-compact-cnt')) || 0;
+        renderControls();
+        postState();
+      });
+    });
+
     root.querySelectorAll('[data-toggle]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var k = btn.getAttribute('data-toggle');
@@ -589,11 +971,20 @@
     });
 
     var selCtx = document.getElementById('sel-ctx-mode');
-    if (selCtx) selCtx.addEventListener('change', function () { cfg.ctxMode = selCtx.value; postState(); });
+    if (selCtx) {
+      selCtx.addEventListener('change', function () {
+        cfg.ctxMode = selCtx.value;
+        renderControls();
+        postState();
+      });
+    }
     var selSpd = document.getElementById('sel-speed-mode');
     if (selSpd) selSpd.addEventListener('change', function () { cfg.speedMode = selSpd.value; postState(); });
     var selQuota = document.getElementById('sel-quota-preset');
     if (selQuota) selQuota.addEventListener('change', function () { cfg.quotaPreset = selQuota.value; postState(); });
+    var selQuotaHealth = document.getElementById('sel-quota-health');
+    if (selQuotaHealth) selQuotaHealth.addEventListener('change', function () { cfg.quotaHealth = selQuotaHealth.value; postState(); });
+
     root.querySelectorAll('[data-quota-daily]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         cfg.quotaDailyMode = btn.getAttribute('data-quota-daily');
@@ -602,14 +993,49 @@
       });
     });
 
+    var btnRandCtx = document.getElementById('btn-randomize-ctx');
+    if (btnRandCtx) {
+      btnRandCtx.addEventListener('click', function () {
+        randomizeContextBreakdown();
+        renderControls();
+        postState();
+      });
+    }
+    var btnResetCtx = document.getElementById('btn-reset-ctx');
+    if (btnResetCtx) {
+      btnResetCtx.addEventListener('click', function () {
+        cfg.customBreakdownRatios = null;
+        cfg.customBreakdownTag = '';
+        renderControls();
+        postState();
+      });
+    }
+
     var bindRange = function (id, valId, key, suffix) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('input', function () {
         cfg[key] = Number(el.value);
-        if (key === 'ctxPct') cfg.ctxMode = 'normal';
+        if (key === 'ctxPct') {
+          cfg.ctxMode = 'normal';
+          var selEl = document.getElementById('sel-ctx-mode');
+          if (selEl) selEl.value = 'normal';
+        }
         var vEl = document.getElementById(valId);
-        if (vEl) vEl.textContent = el.value + (suffix || '');
+        if (vEl) {
+          if (key === 'ctxPct') {
+            var tok = Math.round(((cfg.contextLimit || 256000) * Number(el.value)) / 100).toLocaleString('en-US');
+            vEl.textContent = el.value + '% · ' + tok;
+            var noteEl = document.getElementById('note-ctx-breakdown');
+            if (noteEl) {
+              noteEl.textContent = cfg.customBreakdownRatios
+                ? '当前随机档位：' + cfg.customBreakdownTag + ' · 总量严格对齐 ' + tok + ' (' + el.value + '%)。'
+                : '以当前上下文占比（' + tok + ' / ' + formatLimitStr(cfg.contextLimit) + '）为总量基准，按真实会话成分范围随机分配各通道。';
+            }
+          } else {
+            vEl.textContent = el.value + (suffix || '');
+          }
+        }
         postState();
       });
     };
@@ -681,12 +1107,17 @@
   window.StageComposer = {
     init: function () {
       renderControls();
+      document.querySelectorAll('[data-composer-pos]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          cfg.telemetryPosition = btn.getAttribute('data-composer-pos') === 'top-right' ? 'top-right' : 'bottom';
+          renderControls();
+          postState();
+        });
+      });
       document.querySelectorAll('[data-composer-width]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           cfg.boxWidth = Number(btn.getAttribute('data-composer-width')) || 640;
-          document.querySelectorAll('[data-composer-width]').forEach(function (b) {
-            b.classList.toggle('is-active', b === btn);
-          });
+          syncTopStageBarButtons();
           postState();
         });
       });
@@ -700,6 +1131,9 @@
     onThemeChange: function () { postState(); },
     onConfigPatch: function (patch) {
       if (!patch || typeof patch !== 'object') return;
+      if (patch.telemetryPosition) {
+        cfg.telemetryPosition = patch.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
+      }
       if (patch.telemetryCacheMode) cfg.cacheMode = patch.telemetryCacheMode;
       if (patch.modules && typeof patch.modules.i18n === 'boolean') cfg.i18nOn = patch.modules.i18n;
       renderControls();

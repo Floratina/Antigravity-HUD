@@ -37,8 +37,105 @@ const MIME_MAP = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml; charset=utf-8',
   '.png': 'image/png',
-  '.ico': 'image/x-icon'
+  '.ico': 'image/x-icon',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2'
 };
+
+// Locate local Google Sans fallback font files (e.g. Windows user Fonts dir) so
+// Dev Studio renders authentic Google Sans even when offline, while loading
+// Google Sans Flex variable webfont online to match Antigravity's native UI.
+const LOCAL_FONT_CANDIDATES = {
+  'google-sans-regular.ttf': ['GoogleSansStatic-Regular.ttf', 'GoogleSans-Regular.ttf', 'ProductSans-Regular.ttf'],
+  'google-sans-italic.ttf': ['GoogleSansStatic-Italic.ttf', 'GoogleSans-Italic.ttf'],
+  'google-sans-bold.ttf': ['GoogleSansStatic-Bold.ttf', 'GoogleSans-Bold.ttf', 'ProductSans-Bold.ttf'],
+  'google-sans-bold-italic.ttf': ['GoogleSansStatic-BoldItalic.ttf', 'GoogleSans-BoldItalic.ttf']
+};
+
+let cachedLocalFontsMap = null;
+
+function discoverLocalFonts() {
+  if (cachedLocalFontsMap) return cachedLocalFontsMap;
+  const dirs = [];
+  if (process.env.LOCALAPPDATA) {
+    dirs.push(path.join(process.env.LOCALAPPDATA, 'Microsoft', 'Windows', 'Fonts'));
+  }
+  if (process.env.WINDIR) {
+    dirs.push(path.join(process.env.WINDIR, 'Fonts'));
+  }
+  dirs.push(path.join(os.homedir(), 'Library', 'Fonts'), '/Library/Fonts', '/usr/share/fonts');
+
+  const found = {};
+  for (const [routeKey, names] of Object.entries(LOCAL_FONT_CANDIDATES)) {
+    for (const dir of dirs) {
+      if (!dir || !fs.existsSync(dir)) continue;
+      let matchedPath = '';
+      for (const fname of names) {
+        const fp = path.join(dir, fname);
+        if (fs.existsSync(fp)) {
+          matchedPath = fp;
+          break;
+        }
+      }
+      if (matchedPath) {
+        found[routeKey] = matchedPath;
+        break;
+      }
+    }
+  }
+  cachedLocalFontsMap = found;
+  return found;
+}
+
+function buildLocalFontsCss() {
+  const fonts = discoverLocalFonts();
+  const rules = [];
+  if (fonts['google-sans-regular.ttf']) {
+    rules.push(`@font-face {
+  font-family: "Google Sans";
+  font-style: normal;
+  font-weight: 300 500;
+  font-display: swap;
+  src: local("Google Sans"), local("Google Sans Static"), url("/live/fonts/google-sans-regular.ttf") format("truetype");
+}`);
+  }
+  if (fonts['google-sans-italic.ttf']) {
+    rules.push(`@font-face {
+  font-family: "Google Sans";
+  font-style: italic;
+  font-weight: 300 500;
+  font-display: swap;
+  src: local("Google Sans Italic"), local("Google Sans Static Italic"), url("/live/fonts/google-sans-italic.ttf") format("truetype");
+}`);
+  }
+  if (fonts['google-sans-bold.ttf']) {
+    rules.push(`@font-face {
+  font-family: "Google Sans";
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+  src: local("Google Sans Bold"), local("Google Sans Static Bold"), url("/live/fonts/google-sans-bold.ttf") format("truetype");
+}`);
+  }
+  if (fonts['google-sans-bold-italic.ttf']) {
+    rules.push(`@font-face {
+  font-family: "Google Sans";
+  font-style: italic;
+  font-weight: 600 700;
+  font-display: swap;
+  src: local("Google Sans Bold Italic"), local("Google Sans Static Bold Italic"), url("/live/fonts/google-sans-bold-italic.ttf") format("truetype");
+}`);
+  }
+  return rules.length > 0 ? rules.join('\n\n') + '\n' : '/* No local Google Sans fallback files detected */\n';
+}
+
+const STUDIO_FONTS_HEAD_HTML =
+  '<link rel="preconnect" href="https://fonts.googleapis.com" />\n' +
+  '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n' +
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..700&display=swap" />\n' +
+  '<link rel="stylesheet" href="/live/fonts.css" />';
 
 function stripBom(str) {
   return typeof str === 'string' ? str.replace(/^\uFEFF/, '') : '';
@@ -117,6 +214,7 @@ function buildRealHudRuntimeJs(mode) {
     theme: false,
     i18n: true,
     metrics: true,
+    quota: true,
     sshRemote: false,
     deadlockHealer: true,
     zoomShortcuts: true,
@@ -135,6 +233,7 @@ function buildRealHudRuntimeJs(mode) {
     version: '2.0.0',
     enabled: true,
     telemetryCacheMode: 'session',
+    telemetryPosition: 'bottom',
     modules: Object.assign({}, MODULES, { quota: true }),
     typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
     quota: {
@@ -299,7 +398,7 @@ const STAGE_THEME_CSS = `
     --glass-border: rgba(15, 23, 42, 0.10);
     --primary: #2b7fff;
     --primary-foreground: #ffffff;
-    --font-sans: "Google Sans Flex", "Google Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-sans: "Google Sans Flex", "Google Sans", "Google Sans Static", "PingFang UI SC Static", "PingFang UI SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     color-scheme: light;
   }
@@ -339,45 +438,110 @@ function buildComposerStageHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Composer Stage</title>
+${STUDIO_FONTS_HEAD_HTML}
 <style>${STAGE_THEME_CSS}
   body {
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: stretch;
     align-items: center;
-    padding: 20px 18px 22px;
+    padding: 14px 18px 20px;
     overflow: hidden;
   }
   .stage-conv {
     width: 100%;
-    max-width: 860px;
+    max-width: var(--stage-box-width, 640px);
+    height: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    justify-content: space-between;
+    align-items: stretch;
     gap: 12px;
+    transition: max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .mock-titlebar {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 6px 0 10px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--foreground) 2.2%, var(--background));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: opacity 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  }
+  body.dark .mock-titlebar {
+    background: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
+  }
+  body[data-stage-pos="bottom"] .mock-titlebar {
+    opacity: 0.42;
+  }
+  .mock-titlebar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .mock-titlebar-name {
+    font-size: 12.5px;
+    font-weight: 450;
+    color: var(--foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mock-titlebar-toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .mock-tb-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    flex-shrink: 0;
   }
   .stage-hint {
     position: fixed;
-    top: 12px;
     left: 16px;
+    top: 12px;
     font-size: 11.5px;
     color: var(--muted-foreground);
     opacity: 0.78;
     user-select: none;
+    pointer-events: none;
+    z-index: 2;
+  }
+  body[data-stage-pos="top-right"] .stage-hint {
+    top: auto;
+    bottom: 10px;
   }
   .composer-shell {
     width: 100%;
-    max-width: var(--stage-box-width, 640px);
     border-radius: 16px;
     border: 1px solid var(--border);
     background: color-mix(in srgb, var(--foreground) 2.2%, var(--background));
     padding: 12px 12px 8px;
     box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
-    transition: max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.18s ease;
   }
   body.dark .composer-shell {
     background: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26);
+  }
+  body[data-stage-pos="top-right"] .composer-shell {
+    opacity: 0.45;
   }
   .composer-input-mock {
     min-height: 38px;
@@ -436,9 +600,22 @@ function buildComposerStageHtml() {
 </style>
 <link id="ag-live-css" rel="stylesheet" href="/live/hud.css" />
 </head>
-<body>
-  <div class="stage-hint" id="stage-hint">输入框底栏与浮窗 · 真实组件渲染</div>
-  <div class="stage-conv" data-testid="conversation-view" data-cascade-id="00000000-0000-4000-8000-000000000001">
+<body data-stage-pos="bottom">
+  <div class="stage-hint" id="stage-hint">状态栏与浮窗 · 真实组件渲染</div>
+  <div class="stage-conv" id="stage-conv" data-testid="conversation-view" data-cascade-id="00000000-0000-4000-8000-000000000001">
+    <div class="mock-titlebar @container/titlebar" id="mock-titlebar">
+      <div class="mock-titlebar-left">
+        <span class="mock-titlebar-name">Antigravity HUD 调试会话</span>
+      </div>
+      <div class="mock-titlebar-toolbar shrink-0" data-testid="pane-titlebar-toolbar">
+        <button type="button" class="mock-tb-ico" aria-label="侧栏" tabindex="-1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+        </button>
+        <button type="button" class="mock-tb-ico" aria-label="更多" tabindex="-1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </div>
+    </div>
     <div id="antigravity.agentSidePanelInputBox" class="composer-shell">
       <div class="composer-input-mock">询问任何问题，输入 @ 提及文件，或输入 / 使用快捷指令…</div>
       <div class="composer-toolbar-row">
@@ -467,14 +644,33 @@ function buildComposerStageHtml() {
     document.body.classList.toggle('dark', dark);
   }
 
+  function updateStageHint(state, pill) {
+    var hint = document.getElementById('stage-hint');
+    if (!hint || !pill) return;
+    var rowMode = pill.getAttribute('data-ag-row-mode') || 'middle';
+    var w = state.boxWidth || 640;
+    if (rowMode === 'topbar') {
+      var density = pill.getAttribute('data-ag-topbar-density') || 'normal';
+      hint.textContent = '容器宽 ' + w + 'px · 右上角顶栏 · 密度：' + density;
+    } else {
+      hint.textContent = '容器宽 ' + w + 'px · 输入框底栏 · 布局：' + rowMode;
+    }
+  }
+
   function applyState(state) {
     if (!state) return;
+    var prevPos = lastState ? (lastState.telemetryPosition === 'top-right' ? 'top-right' : 'bottom') : '';
+    var prevWidth = lastState ? lastState.boxWidth : 0;
     lastState = state;
     applyTheme(state.theme || 'light');
 
+    var posMode = state.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
+    document.body.setAttribute('data-stage-pos', posMode);
+
+    var conv = document.getElementById('stage-conv');
     var box = document.getElementById('antigravity.agentSidePanelInputBox');
-    if (box && state.boxWidth) {
-      box.style.setProperty('--stage-box-width', state.boxWidth + 'px');
+    if (conv && state.boxWidth) {
+      conv.style.setProperty('--stage-box-width', state.boxWidth + 'px');
     }
 
     var modelLabel = state.curModel || 'Gemini 4 Neon (High)';
@@ -496,6 +692,7 @@ function buildComposerStageHtml() {
     }
 
     window.__ag_hud_runtime_cfg.telemetryCacheMode = state.cacheMode === 'step' ? 'step' : 'session';
+    window.__ag_hud_runtime_cfg.telemetryPosition = posMode;
     window.__ag_hud_runtime_cfg.modules.i18n = state.i18nOn !== false;
     window.__ag_hud_runtime_cfg.modules.metrics = true;
     window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
@@ -518,6 +715,8 @@ function buildComposerStageHtml() {
       forceOnline: true
     }, state.probe || {});
 
+    var posOrWidthChanged = prevPos !== posMode || prevWidth !== state.boxWidth;
+
     if (state.noDataFallback) {
       // Simulate a fresh conversation with no DB stats yet, only live executing/warning/error status
       window.__ag_metrics_by_cid = {};
@@ -533,6 +732,7 @@ function buildComposerStageHtml() {
         tt0.removeAttribute('data-prefs');
       }
       E.applyPendingWaitVisuals();
+      updateStageHint(state, pill0);
       return;
     }
 
@@ -550,7 +750,7 @@ function buildComposerStageHtml() {
       window.__ag_render_metrics(payload);
     }
 
-    var pill = E.ensureMetricsPill(true, true);
+    var pill = E.ensureMetricsPill(true, posOrWidthChanged);
     E.applyPendingWaitVisuals();
 
     var tt = E.ensureMetricsTooltipEl();
@@ -576,15 +776,23 @@ function buildComposerStageHtml() {
         window.__ag_sync_hud_controls(tt);
       }
       if (pill) {
-        E.positionMetricsTooltip(pill, tt, box);
+        if (posOrWidthChanged) tt.__agLastBoxSig = '';
+        E.positionMetricsTooltip(pill, tt, box, { preserveLeft: !posOrWidthChanged });
+        if (posOrWidthChanged) {
+          setTimeout(function () {
+            var curPill = E.ensureMetricsPill(true, true);
+            if (curPill && tt.getAttribute('data-visible') === '1') {
+              tt.__agLastBoxSig = '';
+              E.positionMetricsTooltip(curPill, tt, box, { preserveLeft: false });
+              updateStageHint(state, curPill);
+            }
+          }, 240);
+        }
       }
       E.applyPendingWaitVisuals();
     }
 
-    var hint = document.getElementById('stage-hint');
-    if (hint && pill) {
-      hint.textContent = '容器宽 ' + (state.boxWidth || 640) + 'px · 底栏布局：' + (pill.getAttribute('data-ag-row-mode') || 'middle');
-    }
+    updateStageHint(state, pill);
   }
 
   window.addEventListener('message', function (ev) {
@@ -604,8 +812,10 @@ function buildComposerStageHtml() {
       var pill = E.ensureMetricsPill(true, false);
       var tt = document.getElementById('ag-live-metrics-tooltip');
       if (pill && tt && tt.getAttribute('data-visible') === '1') {
-        E.positionMetricsTooltip(pill, tt, box);
+        tt.__agLastBoxSig = '';
+        E.positionMetricsTooltip(pill, tt, box, { preserveLeft: false });
       }
+      updateStageHint(lastState, pill);
     }
   });
 
@@ -623,6 +833,7 @@ function buildTurnStageHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Turn Metrics Stage</title>
+${STUDIO_FONTS_HEAD_HTML}
 <style>${STAGE_THEME_CSS}
   body {
     display: flex;
@@ -634,10 +845,11 @@ function buildTurnStageHtml() {
   }
   .msg-frame {
     width: 100%;
-    max-width: 680px;
+    max-width: var(--stage-turn-width, 680px);
     display: flex;
     flex-direction: column;
     gap: 14px;
+    transition: max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .msg-body {
     font-size: 13.5px;
@@ -745,8 +957,14 @@ function buildTurnStageHtml() {
 
   function applyState(state) {
     if (!state) return;
+    var prevW = lastState ? lastState.boxWidth : 0;
     lastState = state;
     applyTheme(state.theme || 'light');
+
+    var frameEl = document.getElementById('msg-frame');
+    if (frameEl && state.boxWidth) {
+      frameEl.style.setProperty('--stage-turn-width', state.boxWidth + 'px');
+    }
 
     // Shift vertical position slightly so both 'above' and 'below' placements always have ample headroom
     document.body.style.justifyContent = state.placement === 'below' ? 'flex-start' : 'center';
@@ -766,6 +984,13 @@ function buildTurnStageHtml() {
     if (state.pinTooltip && res.tooltipHtml) {
       tt.setAttribute('data-visible', '1');
       positionPinned(badge, tt, state.placement || 'above');
+      if (prevW !== state.boxWidth) {
+        setTimeout(function () {
+          if (lastState && lastState.pinTooltip) {
+            positionPinned(badge, tt, lastState.placement || 'above');
+          }
+        }, 240);
+      }
     } else {
       tt.removeAttribute('data-visible');
     }
@@ -804,6 +1029,7 @@ function buildPluginCardStageHtml() {
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Plugin Detail Card Stage</title>
+${STUDIO_FONTS_HEAD_HTML}
 <style>${STAGE_THEME_CSS}
   body {
     padding: 28px 28px 40px;
@@ -1057,8 +1283,9 @@ function buildAuxPaneLiveHtml() {
   if (!html) {
     return '<!DOCTYPE html><html><body><p>未能从 rust-daemon/src/web_ui.rs 读取 AUX_PANE_HTML。</p></body></html>';
   }
-  // Point /preload.js to our safe mock bridge, and expose `refreshStatus` hook right before setInterval
+  // Point /preload.js to our safe mock bridge, inject Studio fonts, and expose `refreshStatus` hook right before setInterval
   return html
+    .replace('</head>', `${STUDIO_FONTS_HEAD_HTML}\n</head>`)
     .replace('<script src="/preload.js"></script>', '<script src="/live/aux-preload.js"></script>')
     .replace(
       '\n  refreshStatus();\n  setInterval(',
@@ -1318,12 +1545,6 @@ function syncCoreAssetsToPlugin({ i18nOnly = false } = {}) {
         fs.copyFileSync(sp, path.join(stDst, f));
         copied.push(`core/styles/${f}`);
       }
-    }
-    const userCssSrc = path.join(ROOT_DIR, 'user', 'custom.css');
-    const userDstDir = path.join(PLUGIN_DIR, 'user');
-    if (fs.existsSync(userCssSrc) && fs.existsSync(userDstDir)) {
-      fs.copyFileSync(userCssSrc, path.join(userDstDir, 'custom.css'));
-      copied.push('user/custom.css');
     }
   }
 
@@ -2238,6 +2459,29 @@ export function createStudioServer() {
       }
 
       // Live real-source preview endpoints
+      if (method === 'GET' && pathname === '/live/fonts.css') {
+        sendResponse(res, 200, 'text/css; charset=utf-8', buildLocalFontsCss());
+        return;
+      }
+      if (method === 'GET' && pathname.startsWith('/live/fonts/')) {
+        const fontKey = pathname.slice('/live/fonts/'.length);
+        const fonts = discoverLocalFonts();
+        const fontPath = Object.prototype.hasOwnProperty.call(fonts, fontKey) ? fonts[fontKey] : '';
+        if (!fontPath || !fs.existsSync(fontPath)) {
+          sendResponse(res, 404, 'text/plain; charset=utf-8', 'Font Not Found');
+          return;
+        }
+        const buf = fs.readFileSync(fontPath);
+        const ext = path.extname(fontPath).toLowerCase();
+        res.writeHead(200, {
+          'Content-Type': MIME_MAP[ext] || 'application/octet-stream',
+          'Content-Length': buf.length,
+          'Cache-Control': 'public, max-age=86400',
+          'X-Content-Type-Options': 'nosniff'
+        });
+        res.end(buf);
+        return;
+      }
       if (method === 'GET' && pathname === '/live/hud.css') {
         sendResponse(res, 200, 'text/css; charset=utf-8', getCombinedHudCss());
         return;

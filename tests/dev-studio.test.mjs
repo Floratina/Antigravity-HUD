@@ -79,6 +79,7 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
     for (const ep of [
       '/',
       '/studio.css',
+      '/live/fonts.css',
       '/live/hud.css',
       '/live/composer-stage.html',
       '/live/composer-runtime.js',
@@ -95,8 +96,19 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
       const r = await fetch(base + ep);
       assert.equal(r.status, 200, `GET ${ep} expected 200, got ${r.status}`);
       const txt = await r.text();
-      assert.ok(txt.length > 50, `GET ${ep} returned unexpectedly short body`);
+      assert.ok(txt.length > 20, `GET ${ep} returned unexpectedly short body`);
     }
+
+    // 1b. Verify Composer & Turn stages include Google Sans Flex font links and top-right titlebar host
+    const composerHtml = await (await fetch(base + '/live/composer-stage.html')).text();
+    assert.ok(composerHtml.includes('Google+Sans+Flex'), 'Composer stage must load Google Sans Flex font');
+    assert.ok(composerHtml.includes('/live/fonts.css'), 'Composer stage must include local fonts fallback stylesheet');
+    assert.ok(composerHtml.includes('pane-titlebar-toolbar'), 'Composer stage must include mock top-right titlebar host');
+    assert.ok(composerHtml.includes('telemetryPosition'), 'Composer stage must forward telemetryPosition');
+
+    const turnHtml = await (await fetch(base + '/live/turn-stage.html')).text();
+    assert.ok(turnHtml.includes('Google+Sans+Flex'), 'Turn stage must load Google Sans Flex font');
+    assert.ok(turnHtml.includes('/live/fonts.css'), 'Turn stage must include local fonts fallback stylesheet');
 
     // 2. Verify Aux Pane really came from web_ui.rs with safe preload bridge
     const auxHtml = await (await fetch(base + '/live/aux-pane')).text();

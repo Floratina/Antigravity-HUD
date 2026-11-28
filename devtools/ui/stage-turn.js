@@ -31,7 +31,7 @@
     },
     {
       id: 'multi-step',
-      label: '多步工具链 (6 步)',
+      label: '多步工具链 (XHigh→Xhigh)',
       tone: 'run',
       turn: {
         steps: 6,
@@ -210,11 +210,64 @@
         tps: 117,
         e2eTps: 116.8
       }
+    },
+    {
+      id: 'zero-cache',
+      label: '零缓存冷启动 (0.0%)',
+      tone: 'warn',
+      turn: {
+        steps: 1,
+        model: 'Gemini 4 Argon (High)',
+        lastCtx: 48600,
+        limitStr: '256k',
+        ctxPct: 19,
+        promptTok: 48600,
+        promptStr: '49k',
+        inTok: 48600,
+        cacheWrite: 0,
+        cacheRead: 0,
+        cacheRate: '0.0%',
+        outTok: 1840,
+        outStr: '1.8k',
+        thinkTok: 640,
+        respTok: 1200,
+        streamDur: 22.8,
+        totDur: 26.4,
+        tps: 70,
+        e2eTps: 69.7
+      }
+    },
+    {
+      id: 'no-model',
+      label: '无模型名边界 (无顶栏)',
+      tone: 'ok',
+      turn: {
+        steps: 2,
+        model: '',
+        lastCtx: 52000,
+        limitStr: '256k',
+        ctxPct: 20,
+        promptTok: 98000,
+        promptStr: '98k',
+        inTok: 12000,
+        cacheWrite: 0,
+        cacheRead: 86000,
+        cacheRate: '87.8%',
+        outTok: 940,
+        outStr: '940',
+        thinkTok: 280,
+        respTok: 660,
+        streamDur: 11.4,
+        totDur: 13.1,
+        tps: 72,
+        e2eTps: 71.8
+      }
     }
   ];
 
   var cfg = {
     presetId: 'standard',
+    boxWidth: 680,
     pinTooltip: true,
     placement: 'above',
     turn: JSON.parse(JSON.stringify(TURN_PRESETS[0].turn))
@@ -231,8 +284,19 @@
     return String(Math.round(val));
   }
 
-  function recalcDerived() {
+  function parseLimitTokens(limitStr) {
+    var s = String(limitStr || '256k').trim().toLowerCase();
+    if (s.endsWith('m')) return Math.round(parseFloat(s) * 1000000) || 1000000;
+    if (s.endsWith('k')) return Math.round(parseFloat(s) * 1000) || 256000;
+    return Number(s) || 256000;
+  }
+
+  function recalcDerived(syncLastCtxFromPct) {
     var t = cfg.turn;
+    if (syncLastCtxFromPct) {
+      var lim = parseLimitTokens(t.limitStr);
+      t.lastCtx = Math.round((lim * (Number(t.ctxPct) || 0)) / 100);
+    }
     t.promptTok = (Number(t.inTok) || 0) + (Number(t.cacheWrite) || 0) + (Number(t.cacheRead) || 0);
     t.promptStr = fmtTokShort(t.promptTok);
     t.outTok = (Number(t.thinkTok) || 0) + (Number(t.respTok) || 0);
@@ -248,6 +312,7 @@
       type: 'studio-apply-state',
       state: {
         theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
+        boxWidth: cfg.boxWidth,
         pinTooltip: cfg.pinTooltip,
         placement: cfg.placement,
         turn: cfg.turn
@@ -286,23 +351,32 @@
             '<button type="button" class="seg-btn' + (cfg.placement === 'below' ? ' is-active' : '') + '" data-turn-place="below">下方 (below)</button>' +
           '</div>' +
         '</div>' +
-        '<p class="ctrl-note">关闭「常驻固定展开」后，可把鼠标悬停到左侧消息末尾统计条上测试真实 Hover 触发与收起延迟。</p>' +
+        '<p class="ctrl-note">关闭「常驻固定展开」后，可把鼠标悬停到左侧消息末尾统计条上测试真实 Hover 触发与收起延迟；切换窄栏 360px 可测试模型名省略截断。</p>' +
       '</div>' +
 
       '<div class="ctrl-sec">' +
-        '<div class="ctrl-sec-title"><span>典型与边界场景预设</span><span>8 态</span></div>' +
+        '<div class="ctrl-sec-title"><span>典型与边界场景预设</span><span>' + TURN_PRESETS.length + ' 态</span></div>' +
         '<div class="preset-grid">' + presetHtml + '</div>' +
       '</div>' +
 
       '<div class="ctrl-sec">' +
         '<div class="ctrl-sec-title"><span>字段实时微调</span></div>' +
         '<div class="field-blk">' +
-          '<label class="field-lbl">模型名称（清空可测无模型名边界）</label>' +
+          '<label class="field-lbl">模型名称（清空可测无模型名边界；XHigh 会自动规范为 Xhigh）</label>' +
           '<input type="text" class="ctrl-input" id="inp-turn-model" value="' + String(t.model || '').replace(/"/g, '&quot;') + '" />' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">调用步数 (steps)</span>' +
           '<input type="number" class="ctrl-input" style="width:96px;" id="inp-turn-steps" min="1" max="99" value="' + (t.steps || 1) + '" />' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">上下文窗口上限</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (t.limitStr === '200k' ? ' is-active' : '') + '" data-turn-limit="200k">200k</button>' +
+            '<button type="button" class="seg-btn' + (t.limitStr === '256k' ? ' is-active' : '') + '" data-turn-limit="256k">256k</button>' +
+            '<button type="button" class="seg-btn' + (t.limitStr === '512k' ? ' is-active' : '') + '" data-turn-limit="512k">512k</button>' +
+            '<button type="button" class="seg-btn' + (t.limitStr === '1M' ? ' is-active' : '') + '" data-turn-limit="1M">1M</button>' +
+          '</div>' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">上下文占比 (%)</span>' +
@@ -343,6 +417,15 @@
       });
     });
 
+    root.querySelectorAll('[data-turn-limit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.turn.limitStr = btn.getAttribute('data-turn-limit');
+        recalcDerived(true);
+        renderControls();
+        postState();
+      });
+    });
+
     root.querySelectorAll('[data-turn-preset]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var pid = btn.getAttribute('data-turn-preset');
@@ -355,13 +438,13 @@
       });
     });
 
-    var bindInput = function (id, fn) {
+    var bindInput = function (id, fn, syncCtx) {
       var el = document.getElementById(id);
-      if (el) el.addEventListener('input', function () { fn(el.value); recalcDerived(); postState(); });
+      if (el) el.addEventListener('input', function () { fn(el.value); recalcDerived(Boolean(syncCtx)); postState(); });
     };
     bindInput('inp-turn-model', function (v) { cfg.turn.model = v; });
     bindInput('inp-turn-steps', function (v) { cfg.turn.steps = Math.max(1, Number(v) || 1); });
-    bindInput('inp-turn-ctxpct', function (v) { cfg.turn.ctxPct = Math.max(0, Math.min(100, Number(v) || 0)); });
+    bindInput('inp-turn-ctxpct', function (v) { cfg.turn.ctxPct = Math.max(0, Math.min(100, Number(v) || 0)); }, true);
     bindInput('inp-turn-cw', function (v) { cfg.turn.cacheWrite = Math.max(0, Number(v) || 0); });
     bindInput('inp-turn-think', function (v) { cfg.turn.thinkTok = Math.max(0, Number(v) || 0); });
     bindInput('inp-turn-resp', function (v) { cfg.turn.respTok = Math.max(0, Number(v) || 0); });
@@ -374,6 +457,15 @@
   window.StageTurn = {
     init: function () {
       renderControls();
+      document.querySelectorAll('[data-turn-width]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          cfg.boxWidth = Number(btn.getAttribute('data-turn-width')) || 680;
+          document.querySelectorAll('[data-turn-width]').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          postState();
+        });
+      });
       var btnRel = document.getElementById('btn-reload-turn');
       if (btnRel) btnRel.addEventListener('click', function () { window.StageTurn.reloadFrame(); });
     },

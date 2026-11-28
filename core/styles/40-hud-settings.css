@@ -3,6 +3,10 @@
  * Preferences Drawer (follows stageshow native craft rules)
  * ============================================================================ */
 
+:root {
+  --ag-native-font: "Google Sans Flex", "Google Sans", "PingFang UI SC Static", "PingFang UI SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 /* 1. Shared Native Segmented Control & Switch */
 .ag-hud-seg {
   display: inline-flex;

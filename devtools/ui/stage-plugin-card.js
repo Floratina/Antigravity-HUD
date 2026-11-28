@@ -72,6 +72,10 @@
       '<div class="ctrl-sec">' +
         '<div class="ctrl-sec-title"><span>卡片当前配置态（双向联动）</span></div>' +
         '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">仪表盘显示位置</span>' +
+          '<span class="ctrl-row-val">' + (cfg.telemetryPosition === 'top-right' ? '窗口右上角' : '对话框底部') + '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">缓存命中口径</span>' +
           '<span class="ctrl-row-val">' + (cfg.telemetryCacheMode === 'step' ? '单步调用' : '会话累计') + '</span>' +
         '</div>' +

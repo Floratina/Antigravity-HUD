@@ -530,7 +530,7 @@ switch (subcommand) {
     await runInstall({ forceSyncUser: false, skipBuild: hasFlag('--skip-build') });
     break;
   case 'sync':
-    await runInstall({ forceSyncUser: true, skipBuild: true });
+    await runInstall({ forceSyncUser: hasFlag('--sync-user'), skipBuild: true });
     break;
   case 'pack':
     runPack({ skipBuild: hasFlag('--skip-build') });

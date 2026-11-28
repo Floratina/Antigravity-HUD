@@ -4,6 +4,10 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Antigravity HUD · Dev Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,300..700&display=swap" />
+  <link rel="stylesheet" href="/live/fonts.css" />
   <link rel="stylesheet" href="/studio.css" />
 </head>
 <body>
@@ -35,7 +39,7 @@
         <button type="button" class="seg-btn" data-theme-btn="dark">深色</button>
       </div>
 
-      <button type="button" class="btn-subtle" id="btn-sync-all" title="将开发目录的 core/ 与 user/custom.css 同步到本机已安装的插件目录">
+      <button type="button" class="btn-subtle" id="btn-sync-all" title="将开发目录的 core/ 同步到本机已安装的插件目录（不覆盖个人 user/ 配置）">
         同步到插件
       </button>
 
@@ -52,14 +56,19 @@
         <div class="stage-pane">
           <div class="stage-bar">
             <div class="stage-bar-left">
-              <span class="stage-label">输入框底栏与两级浮窗</span>
+              <span class="stage-label">状态栏与两级浮窗</span>
               <span class="stage-meta" id="composer-state-badge">就绪</span>
             </div>
             <div class="stage-bar-right">
-              <div class="seg" role="group" aria-label="输入框宽度">
-                <button type="button" class="seg-btn" data-composer-width="360">窄栏 360px</button>
-                <button type="button" class="seg-btn is-active" data-composer-width="640">常规 640px</button>
-                <button type="button" class="seg-btn" data-composer-width="860">宽栏 860px</button>
+              <div class="seg" role="group" aria-label="仪表盘显示位置">
+                <button type="button" class="seg-btn is-active" data-composer-pos="bottom">底部栏</button>
+                <button type="button" class="seg-btn" data-composer-pos="top-right">右上角</button>
+              </div>
+              <div class="seg" role="group" aria-label="容器宽度">
+                <button type="button" class="seg-btn" data-composer-width="290">极窄 290</button>
+                <button type="button" class="seg-btn" data-composer-width="360">窄 360</button>
+                <button type="button" class="seg-btn is-active" data-composer-width="640">常规 640</button>
+                <button type="button" class="seg-btn" data-composer-width="860">宽 860</button>
               </div>
               <button type="button" class="btn-ghost" id="btn-reload-composer">重载画框</button>
             </div>
@@ -82,6 +91,10 @@
               <span class="stage-meta" id="turn-state-badge">标准单步</span>
             </div>
             <div class="stage-bar-right">
+              <div class="seg" role="group" aria-label="消息区域宽度">
+                <button type="button" class="seg-btn" data-turn-width="360">窄栏 360px</button>
+                <button type="button" class="seg-btn is-active" data-turn-width="680">常规 680px</button>
+              </div>
               <button type="button" class="btn-ghost" id="btn-reload-turn">重载画框</button>
             </div>
           </div>

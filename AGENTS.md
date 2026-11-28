@@ -50,12 +50,12 @@ Antigravity-HUD-dev/
 │   │   ├── 60-i18n-engine.js      # WeakMap 原地文本与属性汉化引擎
 │   │   ├── 70-hud-settings-ui.js  # 原生插件详情页内嵌状态与分项开关卡片 + 配置双向同步
 │   │   └── 90-tail.js             # DOM 挂载收尾与 custom.js 钩子调用
-│   └── styles/                    # 基础样式层（30-telemetry.css、40-hud-settings.css）
+│   └── styles/                    # 核心默认样式层（30-telemetry.css 原生仪表盘与动效、40-hud-settings.css）
 ├── user/                          # 用户热重载配置层（保存后约 1s 自动重新打包注入）
 │   ├── config.json                # 分项功能开关与布局配置（支持界面双向写回）
-│   ├── custom.css                 # 原生风格视觉覆写、动效与排版规则
+│   ├── custom.css                 # 可选用户自定义样式覆写模板（默认留空）
 │   ├── i18n.override.json         # 自定义汉化词条覆盖
-│   └── custom.js                  # 可选前端脚本钩子
+│   └── custom.js                  # 可选前端脚本钩子模板（默认留空）
 ├── scripts/
 │   ├── hud-plugin.mjs             # 开发期构建、插件目录同步、状态检查与旧版常驻清理工具
 │   └── verify-rust-parity.mjs     # SQLite / Protobuf 解析回归对比工具
