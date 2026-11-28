@@ -169,18 +169,23 @@
     let dotTitle = '状态：就绪';
     let noteHtml = '';
     let noteClass = '';
+    let noteKey = '';
 
     if (visualState === 'error') {
       const errDetail = hardErrMsg || daemonProblem || '请求异常';
       chipClass = 'is-error';
       if (offlineProblem) {
         chipText = '离线';
+        noteKey = 'error:offline';
       } else if (unconnProblem) {
         chipText = '未连接';
+        noteKey = 'error:unconn';
       } else if (apiErrMsg) {
         chipText = '错误';
+        noteKey = 'error:api';
       } else {
         chipText = '服务断连';
+        noteKey = 'error:daemon';
       }
       dotTitle = '状态：异常 · ' + errDetail;
       noteClass = 'is-visible is-error';
@@ -189,6 +194,7 @@
       chipClass = 'is-slow';
       if (unconnSlow) {
         chipText = '连接中';
+        noteKey = 'slow:unconn';
         dotTitle = '状态：连接中（' + fmtWaitDuration(unconnDurSec) + '）';
         noteClass = 'is-visible';
         noteHtml =
@@ -203,6 +209,7 @@
             ? '第 ' + live.execAttempt + '/' + live.execMaxAttempts + ' 次重试'
             : '正在重新连接模型');
         chipText = '重试中';
+        noteKey = 'slow:retry';
         dotTitle = '状态：重试中 · ' + retryBrief;
         noteClass = 'is-visible';
         noteHtml = '<strong>正在重试</strong><br/>' + escapeStatusHtml(retryBrief);
@@ -210,6 +217,7 @@
         const waitStr = fmtWaitDuration(waitDurSec);
         if (effKind === 'compact') {
           chipText = '压缩中';
+          noteKey = modelSwitched ? 'slow:compact:switched' : 'slow:compact';
           dotTitle = '状态：压缩上下文（' + waitStr + '）';
           noteClass = 'is-visible';
           noteHtml =
@@ -221,6 +229,7 @@
               : '<br/>正在整理对话历史。');
         } else if (effKind === 'tool') {
           chipText = '工具执行';
+          noteKey = 'slow:tool';
           dotTitle = '状态：等待工具返回（' + waitStr + '）';
           noteClass = 'is-visible';
           noteHtml =
@@ -229,6 +238,7 @@
             '）</strong><br/>正在等待命令或子任务完成。';
         } else {
           chipText = '等待响应';
+          noteKey = modelSwitched ? 'slow:wait:switched' : 'slow:wait';
           dotTitle = '状态：等待响应（' + waitStr + '）';
           noteClass = 'is-visible';
           noteHtml =
@@ -269,6 +279,7 @@
       chipClass,
       noteHtml,
       noteClass,
+      noteKey,
       shouldStartWaitTimer: Boolean(isExecuting || isStreamUnconnected)
     };
   }

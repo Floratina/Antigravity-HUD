@@ -574,3 +574,149 @@ test('50-telemetry-ui locates deeply nested side-question header actions contain
   assert.equal(ctx.targetContainer, actionsWrap);
   assert.equal(ctx.prependToContainer, true);
 });
+
+test('40-status-machine & 50-telemetry-ui animate toast expand/collapse and sequential chip/toast fade swap', async () => {
+  const part40 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '40-status-machine.js'), 'utf8');
+  const part50 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '50-telemetry-ui.js'), 'utf8');
+
+  const timers = [];
+  const fakeSetTimeout = (fn, ms) => {
+    const id = timers.length + 1;
+    timers.push({ id, fn, ms, cleared: false });
+    return id;
+  };
+  const fakeClearTimeout = (id) => {
+    const t = timers.find((x) => x.id === id);
+    if (t) t.cleared = true;
+  };
+  const flushTimers = () => {
+    const pending = timers.splice(0, timers.length);
+    for (const t of pending) {
+      if (!t.cleared) t.fn();
+    }
+  };
+
+  function makeEl(className = '') {
+    const attrs = {};
+    return {
+      className,
+      textContent: '',
+      innerHTML: '',
+      isConnected: true,
+      children: [],
+      get offsetWidth() { return 100; },
+      get offsetHeight() { return 40; },
+      getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+      setAttribute(k, v) { attrs[k] = String(v); },
+      removeAttribute(k) { delete attrs[k]; },
+      querySelector(sel) {
+        return this.children.find((c) => sel.startsWith('.') && c.className.split(/\s+/).includes(sel.slice(1))) || null;
+      }
+    };
+  }
+
+  const tt = makeEl('');
+  tt.setAttribute('data-visible', '1');
+  const chipEl = makeEl('ag-tt-live-chip');
+  const noteEl = makeEl('ag-tt-wait-note');
+  const cardEl = makeEl('ag-tt-wait-note-card');
+  noteEl.children.push(cardEl);
+  tt.children.push(chipEl, noteEl);
+
+  const win = {
+    location: { pathname: '/' },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    __ag_cleanup_fns: []
+  };
+  const sandbox = {
+    window: win,
+    document: {
+      body: { classList: { contains: () => false } },
+      hidden: false,
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    },
+    history: { pushState: () => {}, replaceState: () => {} },
+    MODULES: { metrics: false },
+    SELECTORS: { inputBoxId: 'antigravity.agentSidePanelInputBox' },
+    setTimeout: fakeSetTimeout,
+    clearTimeout: fakeClearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {}
+  };
+  vm.runInNewContext(
+    part40 +
+      '\n' +
+      part50 +
+      '\nwindow.__test_computeStatus = computeStatusSnapshot;\nwindow.__test_syncOverlay = syncTooltipLiveOverlay;\n',
+    sandbox
+  );
+
+  // Verify noteKey stability across seconds tick and uniqueness across toast types (including model-switch variants)
+  const sWait1 = win.__test_computeStatus({ st: { pendingKind: 'llm', lastModelLabel: 'Gemini 4 Neon' }, curModel: 'Gemini 4 Neon', waitSec: 70 });
+  const sWait2 = win.__test_computeStatus({ st: { pendingKind: 'llm', lastModelLabel: 'Gemini 4 Neon' }, curModel: 'Gemini 4 Neon', waitSec: 71 });
+  const sWaitSwitched = win.__test_computeStatus({ st: { pendingKind: 'llm', lastModelLabel: 'Gemini 4 Neon' }, curModel: 'Claude Sonnet', waitSec: 71 });
+  const sRetry = win.__test_computeStatus({ st: { pendingKind: 'llm', pendingRetrying: true, retryReason: '429' }, waitSec: 72 });
+  const sErr = win.__test_computeStatus({ st: { pendingKind: 'idle', lastErrorMsg: 'Network failure' } });
+  const sIdle = win.__test_computeStatus({ st: { pendingKind: 'idle' } });
+  assert.equal(sWait1.noteKey, 'slow:wait');
+  assert.equal(sWait2.noteKey, 'slow:wait');
+  assert.equal(sWaitSwitched.noteKey, 'slow:wait:switched');
+  assert.equal(sRetry.noteKey, 'slow:retry');
+  assert.equal(sErr.noteKey, 'error:api');
+  assert.equal(sIdle.noteKey, '');
+
+  // 1. Initial sync on idle (no animation)
+  win.__test_syncOverlay(tt, sIdle);
+  assert.equal(noteEl.getAttribute('data-open'), '0');
+  assert.equal(chipEl.getAttribute('data-visible'), '0');
+
+  // 2. Appear: idle -> slow:wait expands toast & fades in chip
+  win.__test_syncOverlay(tt, sWait1);
+  assert.equal(noteEl.getAttribute('data-open'), '1');
+  assert.equal(noteEl.getAttribute('data-switching'), null);
+  assert.ok(cardEl.innerHTML.includes('1m10s'));
+  assert.equal(chipEl.getAttribute('data-visible'), '1');
+  assert.equal(chipEl.textContent, '等待响应');
+
+  // 3. Same toast ticking 1m10s -> 1m11s updates in place with no switch fade
+  win.__test_syncOverlay(tt, sWait2);
+  assert.equal(noteEl.getAttribute('data-switching'), null);
+  assert.ok(cardEl.innerHTML.includes('1m11s'));
+
+  // 4. Switch toast slow:wait -> error:api: fast fade-out first, old text preserved until opacity 0
+  win.__test_syncOverlay(tt, sErr);
+  assert.equal(noteEl.getAttribute('data-open'), '1');
+  assert.equal(noteEl.getAttribute('data-switching'), 'out');
+  assert.ok(cardEl.innerHTML.includes('1m11s'), 'Old toast stays during fade-out (no crossfade)');
+  assert.equal(chipEl.getAttribute('data-switching'), 'out');
+  assert.equal(chipEl.textContent, '等待响应', 'Old chip stays during fade-out (no crossfade)');
+
+  // After fade-out timer: content swaps atomically and fades in
+  flushTimers();
+  assert.equal(noteEl.getAttribute('data-switching'), 'in');
+  assert.ok(cardEl.innerHTML.includes('连接异常'));
+  assert.ok(noteEl.className.includes('is-error'));
+  assert.equal(chipEl.getAttribute('data-switching'), 'in');
+  assert.equal(chipEl.textContent, '错误');
+
+  // After fade-in settle timer: switching attribute clears
+  flushTimers();
+  assert.equal(noteEl.getAttribute('data-switching'), null);
+  assert.equal(chipEl.getAttribute('data-switching'), null);
+
+  // 5. Disappear: error -> idle collapses toast & fades out chip while keeping content until done
+  win.__test_syncOverlay(tt, sIdle);
+  assert.equal(noteEl.getAttribute('data-open'), '0');
+  assert.ok(cardEl.innerHTML.includes('连接异常'), 'Toast preserves content while collapsing');
+  assert.equal(chipEl.getAttribute('data-visible'), '0');
+  assert.equal(chipEl.textContent, '错误', 'Chip preserves text while fading out');
+
+  flushTimers();
+  assert.equal(cardEl.innerHTML, '');
+  assert.equal(chipEl.textContent, '');
+});

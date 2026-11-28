@@ -399,7 +399,7 @@
   z-index: 2147483647;
   box-sizing: border-box;
   width: min(388px, calc(100vw - 24px)) !important;
-  padding: 12px 15px 9px !important;
+  padding: 12px 0 9px !important;
   border-radius: 14px !important;
   background-color: var(--ag-tt-bg) !important;
   border: none !important;
@@ -491,8 +491,11 @@
   padding-bottom: 9px !important;
 }
 
+#ag-live-metrics-tooltip .ag-tt-wrap {
+  padding: 0 15px !important;
+}
+
 #ag-live-metrics-tooltip *,
-#ag-live-metrics-tooltip .ag-tt-gen-chip,
 #ag-live-metrics-tooltip .ag-tt-wait-note code {
   box-sizing: border-box;
   font-family: var(--ag-native-font) !important;
@@ -502,7 +505,6 @@
 
 #ag-live-metrics-tooltip .ag-tt-hdr-left,
 #ag-live-metrics-tooltip .ag-tt-live-chip,
-#ag-live-metrics-tooltip .ag-tt-gen-chip,
 #ag-live-metrics-tooltip .ag-tt-bento-lbl,
 #ag-live-metrics-tooltip .ag-tt-bento-unit,
 #ag-live-metrics-tooltip .ag-tt-bar-name,
@@ -532,15 +534,6 @@
   gap: 8px !important;
 }
 
-#ag-live-metrics-tooltip .ag-tt-gen-chip {
-  font-size: 11.5px !important;
-  color: var(--ag-tt-ink-3) !important;
-  background-color: transparent !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  letter-spacing: 0 !important;
-}
-
 #ag-live-metrics-tooltip .ag-tt-live-chip {
   font-size: 11.5px !important;
   color: var(--ag-tt-brand) !important;
@@ -548,10 +541,29 @@
   padding: 1px 7px !important;
   border-radius: 5px !important;
   letter-spacing: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-live-chip[data-visible="1"] {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 #ag-live-metrics-tooltip .ag-tt-live-chip:empty {
-  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-live-chip[data-switching="out"] {
+  opacity: 0 !important;
+  transition: opacity 0.025s ease-in !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-live-chip[data-switching="in"] {
+  opacity: 1 !important;
+  transition: opacity 0.135s ease-out !important;
 }
 
 #ag-live-metrics-tooltip .ag-tt-live-chip.is-slow {
@@ -574,11 +586,33 @@
   background-color: rgba(251, 113, 133, 0.16) !important;
 }
 
-/* Status Notice (Warning / Error / Info): borderless soft semantic fill */
+/* Status Notice (Warning / Error / Info): aligned surface + continuous Grid expand/collapse & sequential fade swap */
 #ag-live-metrics-tooltip .ag-tt-wait-note {
-  display: none;
+  display: grid !important;
+  grid-template-rows: 0fr !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-wait-note[data-open="1"] {
+  grid-template-rows: 1fr !important;
   margin-bottom: 10px !important;
-  padding: 8px 11px !important;
+  pointer-events: auto !important;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-wait-note-inner {
+  overflow: hidden !important;
+  min-height: 0 !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-wait-note-card {
+  padding: 8px 12px !important;
   border-radius: 9px !important;
   border: none !important;
   box-shadow: none !important;
@@ -586,13 +620,34 @@
   color: var(--ag-tt-ink-2) !important;
   font-size: 12px !important;
   line-height: 1.5 !important;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-#ag-live-metrics-tooltip .ag-tt-wait-note.is-visible {
-  display: block;
+#ag-live-metrics-tooltip .ag-tt-wait-note[data-open="1"] .ag-tt-wait-note-card {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.22s ease 0.04s,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-wait-note {
+#ag-live-metrics-tooltip .ag-tt-wait-note[data-open="1"][data-switching="out"] .ag-tt-wait-note-card {
+  opacity: 0 !important;
+  transform: translateY(0) !important;
+  transition: opacity 0.025s ease-in !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-wait-note[data-open="1"][data-switching="in"] .ag-tt-wait-note-card {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+  transition: opacity 0.135s ease-out !important;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-wait-note-card {
   background-color: color-mix(in srgb, #F59E0B 11%, var(--ag-tt-bg)) !important;
   border: none !important;
   box-shadow: none !important;
@@ -608,14 +663,14 @@
   color: #FCD34D !important;
 }
 
-#ag-live-metrics-tooltip .ag-tt-wait-note.is-error {
+#ag-live-metrics-tooltip .ag-tt-wait-note.is-error .ag-tt-wait-note-card {
   border: none !important;
   box-shadow: none !important;
   background-color: rgba(239, 68, 68, 0.09) !important;
   color: var(--ag-tt-ink-2) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-wait-note.is-error {
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-wait-note.is-error .ag-tt-wait-note-card {
   border: none !important;
   box-shadow: none !important;
   background-color: color-mix(in srgb, #EF4444 12%, var(--ag-tt-bg)) !important;
@@ -630,14 +685,14 @@
   color: #FCA5A5 !important;
 }
 
-#ag-live-metrics-tooltip .ag-tt-wait-note.is-info {
+#ag-live-metrics-tooltip .ag-tt-wait-note.is-info .ag-tt-wait-note-card {
   border: none !important;
   box-shadow: none !important;
   background-color: color-mix(in srgb, var(--primary, #2B7FFF) 10%, var(--ag-tt-bg)) !important;
   color: var(--ag-tt-ink-2) !important;
 }
 
-:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-wait-note.is-info {
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-live-metrics-tooltip .ag-tt-wait-note.is-info .ag-tt-wait-note-card {
   border: none !important;
   box-shadow: none !important;
   background-color: color-mix(in srgb, var(--primary, #268BD2) 13%, var(--ag-tt-bg)) !important;
@@ -1256,10 +1311,13 @@
   transform: rotate(180deg) !important;
 }
 
-/* Disable expand transition during silent post-close reset */
+/* Disable expand/overlay transitions during silent reset */
 #ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-l2,
 #ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-footer-summary,
-#ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-chevron {
+#ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-chevron,
+#ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-wait-note,
+#ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-wait-note-card,
+#ag-live-metrics-tooltip[data-ag-no-expand-anim="1"] .ag-tt-live-chip {
   transition: none !important;
 }
 

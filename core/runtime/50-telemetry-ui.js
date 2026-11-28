@@ -266,23 +266,281 @@
     } catch (e) {}
   }
 
+  function clearLiveOverlayTimers(tt) {
+    if (!tt || !tt.__agLiveOverlay) return;
+    const ov = tt.__agLiveOverlay;
+    if (ov.chipTimer) {
+      clearTimeout(ov.chipTimer);
+      ov.chipTimer = null;
+    }
+    if (ov.noteTimer) {
+      clearTimeout(ov.noteTimer);
+      ov.noteTimer = null;
+    }
+  }
+
+  function writeChipDomInstant(chipEl, text, toneClass) {
+    if (!chipEl) return;
+    const cls = 'ag-tt-live-chip' + (toneClass ? ' ' + toneClass : '');
+    chipEl.removeAttribute('data-switching');
+    if (chipEl.className !== cls) chipEl.className = cls;
+    if (chipEl.textContent !== text) chipEl.textContent = text;
+    chipEl.setAttribute('data-visible', text ? '1' : '0');
+  }
+
+  function writeNoteDomInstant(noteEl, open, toneClass, html) {
+    if (!noteEl) return;
+    const cardEl = noteEl.querySelector('.ag-tt-wait-note-card') || noteEl;
+    const cls = 'ag-tt-wait-note' + (open ? ' is-visible' + (toneClass ? ' ' + toneClass : '') : '');
+    noteEl.removeAttribute('data-switching');
+    if (noteEl.className !== cls) noteEl.className = cls;
+    noteEl.setAttribute('data-open', open ? '1' : '0');
+    const targetHtml = open ? html : '';
+    if (noteEl.getAttribute('data-ag-note-html') !== targetHtml) {
+      noteEl.setAttribute('data-ag-note-html', targetHtml);
+      cardEl.innerHTML = targetHtml;
+    }
+  }
+
+  function restoreLiveOverlayDomInstant(tt) {
+    if (!tt || !tt.__agLiveOverlay || !tt.__agLiveOverlay.initialized) return;
+    clearLiveOverlayTimers(tt);
+    const ov = tt.__agLiveOverlay;
+    const prevNoAnim = tt.getAttribute('data-ag-no-expand-anim');
+    tt.setAttribute('data-ag-no-expand-anim', '1');
+    writeChipDomInstant(tt.querySelector('.ag-tt-live-chip'), ov.chipText, ov.chipClass);
+    writeNoteDomInstant(tt.querySelector('.ag-tt-wait-note'), ov.noteOpen, ov.noteTone, ov.noteHtml);
+    void tt.offsetHeight;
+    if (prevNoAnim == null) tt.removeAttribute('data-ag-no-expand-anim');
+    else tt.setAttribute('data-ag-no-expand-anim', prevNoAnim);
+  }
+
   function syncTooltipLiveOverlay(tt, snap, ownerPill, ownerBox) {
     if (!tt || !snap) return;
     const chipEl = tt.querySelector('.ag-tt-live-chip');
-    if (chipEl) {
-      if (chipEl.textContent !== snap.chipText) chipEl.textContent = snap.chipText;
-      const targetChipClass = 'ag-tt-live-chip' + (snap.chipClass ? ' ' + snap.chipClass : '');
-      if (chipEl.className !== targetChipClass) chipEl.className = targetChipClass;
-    }
     const noteEl = tt.querySelector('.ag-tt-wait-note');
+    const isCapture = Boolean(document.body && document.body.classList && document.body.classList.contains('is-capture-mode'));
+    const canAnimate = Boolean(
+      tt.getAttribute('data-visible') === '1' && !document.hidden && !isCapture
+    );
+
+    const nextChipText = String(snap.chipText || '');
+    const nextChipTone = String(snap.chipClass || '').trim();
+    const nextNoteHtml = String(snap.noteHtml || '');
+    const rawNoteClass = String(snap.noteClass || '');
+    const nextNoteOpen = Boolean(nextNoteHtml && /\bis-visible\b/.test(rawNoteClass));
+    const nextNoteTone = nextNoteOpen ? rawNoteClass.replace(/\bis-visible\b/g, '').trim() : '';
+    const nextNoteKey = nextNoteOpen
+      ? String(snap.noteKey || (nextNoteTone + '|' + nextNoteHtml.split('<br')[0]))
+      : '';
+
+    let ov = tt.__agLiveOverlay;
+    if (!ov || !ov.initialized) {
+      ov = {
+        initialized: true,
+        chipText: nextChipText,
+        chipClass: nextChipTone,
+        chipTimer: null,
+        noteKey: nextNoteKey,
+        noteTone: nextNoteTone,
+        noteHtml: nextNoteHtml,
+        noteOpen: nextNoteOpen,
+        noteTimer: null
+      };
+      tt.__agLiveOverlay = ov;
+      const prevNoAnim = tt.getAttribute('data-ag-no-expand-anim');
+      tt.setAttribute('data-ag-no-expand-anim', '1');
+      writeChipDomInstant(chipEl, nextChipText, nextChipTone);
+      writeNoteDomInstant(noteEl, nextNoteOpen, nextNoteTone, nextNoteHtml);
+      void tt.offsetHeight;
+      if (prevNoAnim == null) tt.removeAttribute('data-ag-no-expand-anim');
+      else tt.setAttribute('data-ag-no-expand-anim', prevNoAnim);
+      return;
+    }
+
+    if (!canAnimate) {
+      clearLiveOverlayTimers(tt);
+      ov.chipText = nextChipText;
+      ov.chipClass = nextChipTone;
+      ov.noteKey = nextNoteKey;
+      ov.noteTone = nextNoteTone;
+      ov.noteHtml = nextNoteHtml;
+      ov.noteOpen = nextNoteOpen;
+      const prevNoAnim = tt.getAttribute('data-ag-no-expand-anim');
+      tt.setAttribute('data-ag-no-expand-anim', '1');
+      writeChipDomInstant(chipEl, nextChipText, nextChipTone);
+      writeNoteDomInstant(noteEl, nextNoteOpen, nextNoteTone, nextNoteHtml);
+      void tt.offsetHeight;
+      if (prevNoAnim == null) tt.removeAttribute('data-ag-no-expand-anim');
+      else tt.setAttribute('data-ag-no-expand-anim', prevNoAnim);
+      return;
+    }
+
+    // 1. Top-right status chip: fade in/out on appear/disappear; fast sequential fade-out -> fade-in on switch
+    if (chipEl) {
+      const prevChipText = ov.chipText;
+      const prevChipTone = ov.chipClass;
+      const chipChanged = prevChipText !== nextChipText || prevChipTone !== nextChipTone;
+      if (chipChanged) {
+        if (ov.chipTimer) {
+          clearTimeout(ov.chipTimer);
+          ov.chipTimer = null;
+        }
+        ov.chipText = nextChipText;
+        ov.chipClass = nextChipTone;
+
+        if (!prevChipText && nextChipText) {
+          // Appear: smooth fade-in
+          chipEl.removeAttribute('data-switching');
+          chipEl.setAttribute('data-visible', '0');
+          chipEl.className = 'ag-tt-live-chip' + (nextChipTone ? ' ' + nextChipTone : '');
+          chipEl.textContent = nextChipText;
+          void chipEl.offsetWidth;
+          chipEl.setAttribute('data-visible', '1');
+        } else if (prevChipText && !nextChipText) {
+          // Disappear: keep text while fading out, then clear
+          chipEl.removeAttribute('data-switching');
+          chipEl.setAttribute('data-visible', '0');
+          ov.chipTimer = setTimeout(() => {
+            ov.chipTimer = null;
+            if (!tt.isConnected || ov.chipText) return;
+            const curChip = tt.querySelector('.ag-tt-live-chip');
+            if (curChip) {
+              curChip.textContent = '';
+              curChip.className = 'ag-tt-live-chip';
+            }
+          }, 195);
+        } else {
+          // Switch between two active chips: fast fade-out, swap at opacity 0, fast fade-in (no crossfade)
+          chipEl.setAttribute('data-visible', '1');
+          chipEl.setAttribute('data-switching', 'out');
+          ov.chipTimer = setTimeout(() => {
+            ov.chipTimer = null;
+            if (!tt.isConnected) return;
+            const curChip = tt.querySelector('.ag-tt-live-chip');
+            if (!curChip) return;
+            if (!ov.chipText) {
+              curChip.removeAttribute('data-switching');
+              curChip.setAttribute('data-visible', '0');
+              curChip.textContent = '';
+              curChip.className = 'ag-tt-live-chip';
+              return;
+            }
+            curChip.className = 'ag-tt-live-chip' + (ov.chipClass ? ' ' + ov.chipClass : '');
+            curChip.textContent = ov.chipText;
+            void curChip.offsetWidth;
+            curChip.setAttribute('data-switching', 'in');
+            ov.chipTimer = setTimeout(() => {
+              ov.chipTimer = null;
+              if (!tt.isConnected) return;
+              const settledChip = tt.querySelector('.ag-tt-live-chip');
+              if (settledChip && settledChip.getAttribute('data-switching') === 'in') {
+                settledChip.removeAttribute('data-switching');
+              }
+            }, 145);
+          }, 28);
+        }
+      }
+    }
+
+    // 2. Status toast: Grid expand/collapse on appear/disappear; fast sequential fade-out -> fade-in on switch
     if (noteEl) {
-      const targetNoteClass = 'ag-tt-wait-note' + (snap.noteClass ? ' ' + snap.noteClass : '');
-      if (noteEl.className !== targetNoteClass) noteEl.className = targetNoteClass;
-      if (noteEl.getAttribute('data-ag-note-html') !== snap.noteHtml) {
-        noteEl.setAttribute('data-ag-note-html', snap.noteHtml);
-        noteEl.innerHTML = snap.noteHtml;
-        if (ownerPill && tt.getAttribute('data-visible') === '1') {
-          positionMetricsTooltip(ownerPill, tt, ownerBox, { preserveLeft: true });
+      const cardEl = noteEl.querySelector('.ag-tt-wait-note-card') || noteEl;
+      const prevOpen = ov.noteOpen;
+      const prevKey = ov.noteKey;
+      const prevHtml = ov.noteHtml;
+      const prevTone = ov.noteTone;
+
+      if (!prevOpen && nextNoteOpen) {
+        // Appear: populate while collapsed, then expand smoothly
+        if (ov.noteTimer) {
+          clearTimeout(ov.noteTimer);
+          ov.noteTimer = null;
+        }
+        ov.noteOpen = true;
+        ov.noteKey = nextNoteKey;
+        ov.noteTone = nextNoteTone;
+        ov.noteHtml = nextNoteHtml;
+
+        noteEl.removeAttribute('data-switching');
+        noteEl.className = 'ag-tt-wait-note is-visible' + (nextNoteTone ? ' ' + nextNoteTone : '');
+        noteEl.setAttribute('data-ag-note-html', nextNoteHtml);
+        cardEl.innerHTML = nextNoteHtml;
+        noteEl.setAttribute('data-open', '0');
+        void noteEl.offsetHeight;
+        noteEl.setAttribute('data-open', '1');
+      } else if (prevOpen && !nextNoteOpen) {
+        // Disappear: preserve content during collapse animation, then clear
+        if (ov.noteTimer) {
+          clearTimeout(ov.noteTimer);
+          ov.noteTimer = null;
+        }
+        ov.noteOpen = false;
+        ov.noteKey = '';
+        ov.noteTone = '';
+        ov.noteHtml = '';
+
+        noteEl.removeAttribute('data-switching');
+        noteEl.setAttribute('data-open', '0');
+        ov.noteTimer = setTimeout(() => {
+          ov.noteTimer = null;
+          if (!tt.isConnected || ov.noteOpen) return;
+          const curNote = tt.querySelector('.ag-tt-wait-note');
+          if (!curNote) return;
+          const curCard = curNote.querySelector('.ag-tt-wait-note-card') || curNote;
+          curNote.className = 'ag-tt-wait-note';
+          curNote.setAttribute('data-ag-note-html', '');
+          curCard.innerHTML = '';
+        }, 260);
+      } else if (prevOpen && nextNoteOpen && prevKey !== nextNoteKey) {
+        // Switch between two distinct toasts: fast fade-out, swap at opacity 0, fast fade-in (no crossfade)
+        if (ov.noteTimer) {
+          clearTimeout(ov.noteTimer);
+          ov.noteTimer = null;
+        }
+        ov.noteOpen = true;
+        ov.noteKey = nextNoteKey;
+        ov.noteTone = nextNoteTone;
+        ov.noteHtml = nextNoteHtml;
+
+        noteEl.setAttribute('data-open', '1');
+        noteEl.setAttribute('data-switching', 'out');
+        ov.noteTimer = setTimeout(() => {
+          ov.noteTimer = null;
+          if (!tt.isConnected) return;
+          const curNote = tt.querySelector('.ag-tt-wait-note');
+          if (!curNote) return;
+          const curCard = curNote.querySelector('.ag-tt-wait-note-card') || curNote;
+          if (!ov.noteOpen) {
+            curNote.removeAttribute('data-switching');
+            curNote.setAttribute('data-open', '0');
+            return;
+          }
+          curNote.className = 'ag-tt-wait-note is-visible' + (ov.noteTone ? ' ' + ov.noteTone : '');
+          curNote.setAttribute('data-ag-note-html', ov.noteHtml);
+          curCard.innerHTML = ov.noteHtml;
+          void curCard.offsetWidth;
+          curNote.setAttribute('data-switching', 'in');
+          ov.noteTimer = setTimeout(() => {
+            ov.noteTimer = null;
+            if (!tt.isConnected) return;
+            const settledNote = tt.querySelector('.ag-tt-wait-note');
+            if (settledNote && settledNote.getAttribute('data-switching') === 'in') {
+              settledNote.removeAttribute('data-switching');
+            }
+          }, 145);
+        }, 28);
+      } else if (prevOpen && nextNoteOpen && (prevHtml !== nextNoteHtml || prevTone !== nextNoteTone)) {
+        // Same toast updating in place (e.g. live elapsed seconds tick): no flicker
+        ov.noteTone = nextNoteTone;
+        ov.noteHtml = nextNoteHtml;
+        if (noteEl.getAttribute('data-switching') !== 'out') {
+          const targetClass = 'ag-tt-wait-note is-visible' + (nextNoteTone ? ' ' + nextNoteTone : '');
+          if (noteEl.className !== targetClass) noteEl.className = targetClass;
+          if (noteEl.getAttribute('data-ag-note-html') !== nextNoteHtml) {
+            noteEl.setAttribute('data-ag-note-html', nextNoteHtml);
+            cardEl.innerHTML = nextNoteHtml;
+          }
         }
       }
     }
@@ -459,6 +717,12 @@
 
     tt.setAttribute('data-ag-raw-tt', html);
     tt.innerHTML = html;
+    if (sameCid && isVisible) {
+      restoreLiveOverlayDomInstant(tt);
+    } else {
+      clearLiveOverlayTimers(tt);
+      tt.__agLiveOverlay = null;
+    }
     if (typeof window.__ag_sync_hud_controls === 'function') {
       window.__ag_sync_hud_controls(tt);
     }
@@ -2119,6 +2383,8 @@
           window.__ag_tt_hover_opened_at = 0;
           const tt = document.getElementById('ag-live-metrics-tooltip');
           if (tt) {
+            clearLiveOverlayTimers(tt);
+            tt.__agLiveOverlay = null;
             tt.removeAttribute('data-visible');
             tt.removeAttribute('data-expanded');
             tt.removeAttribute('data-ag-raw-tt');
@@ -2282,6 +2548,11 @@
     window.removeEventListener('scroll', _onTurnScroll, true);
     clearTurnTooltipTimers();
     cancelMetricsDisableRemoveTimer();
+    const activeTt = document.getElementById('ag-live-metrics-tooltip');
+    if (activeTt) {
+      clearLiveOverlayTimers(activeTt);
+      activeTt.__agLiveOverlay = null;
+    }
     activeTurnBadgeEl = null;
     window.__ag_tt_pinned = false;
     window.__ag_tt_hover_opened_at = 0;

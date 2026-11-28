@@ -485,16 +485,14 @@
 
   const AG_ICO_IN =
     '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M12 21V11"/>' +
-    '<path d="m16 15-4-4-4 4"/>' +
-    '<path d="M8 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/>' +
+    '<path d="m5 12 7-7 7 7"/>' +
+    '<path d="M12 19V5"/>' +
     '</svg>';
 
   const AG_ICO_OUT =
     '<svg class="ag-metric-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<path d="M12 3v10"/>' +
-    '<path d="m8 9 4 4 4-4"/>' +
-    '<path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/>' +
+    '<path d="M12 5v14"/>' +
+    '<path d="m19 12-7 7-7-7"/>' +
     '</svg>';
 
   const AG_CTX_BREAKDOWN_CHANNELS = [
@@ -594,7 +592,6 @@
 
   function renderMetricsTooltipFromStats(stats, runtimeCfg, quotaPayload, nowMs) {
     if (!stats) return '';
-    const genIdx = Number(stats.genIdx) || 1;
     const hasStepTps = stats.stepTps != null && Number.isFinite(Number(stats.stepTps));
     const stepTps = hasStepTps ? Number(stats.stepTps) : null;
     const hasSessionAvgTps = stats.sessionAvgTps != null && Number.isFinite(Number(stats.sessionAvgTps));
@@ -637,7 +634,7 @@
     const turnDur = Number(stats.turnDur) || 0;
 
     const userStepsCount = Number(stats.userStepsCount) || 0;
-    const validCount = Number(stats.validCount) || genIdx;
+    const validCount = Number(stats.validCount) || Number(stats.genIdx) || 1;
     const totalIn = Number(stats.totalIn) || 0;
     const totalCacheWrite = Number(stats.totalCacheWrite) || 0;
     const totalCache = Number(stats.totalCache) || 0;
@@ -664,23 +661,8 @@
       ? '已取消'
       : '暂无样本';
     const hasStepCache = parseFloat(lastCacheRate) > 0;
-    const liveChipClass =
-      lastErrorMsg && !compactingNow && !generatingPending && !pendingRetrying
-        ? ' is-error'
-        : pendingRetrying
-        ? ' is-slow'
-        : '';
-    const liveChipText =
-      lastErrorMsg && !compactingNow && !generatingPending && !pendingRetrying
-        ? '错误'
-        : pendingRetrying
-        ? '重试中'
-        : compactingNow
-        ? '压缩中'
-        : generatingPending
-        ? '生成中'
-        : '';
-    const liveChipHtml = '<span class="ag-tt-live-chip' + liveChipClass + '">' + liveChipText + '</span>';
+    // Live status chip is owned by syncTooltipLiveOverlay so state transitions never rebuild the tooltip DOM
+    const liveChipHtml = '<span class="ag-tt-live-chip" data-visible="0"></span>';
     const ctxBentoValHtml = hasCompactedEst
       ? '<span class="ag-tt-pill ag-tt-compacted-val">' + compactedCtxPct + '%</span>'
       : compactedPending
@@ -897,11 +879,13 @@
       '<span class="ag-tt-hdr-left">最近调用</span>' +
       '<span class="ag-tt-hdr-right">' +
       liveChipHtml +
-      '<span class="ag-tt-gen-chip">Gen #' +
-      genIdx +
-      '</span></span>' +
+      '</span>' +
       '</div>' +
-      '<div class="ag-tt-wait-note" id="ag-tt-wait-note"></div>' +
+      '<div class="ag-tt-wait-note" id="ag-tt-wait-note" data-open="0">' +
+      '<div class="ag-tt-wait-note-inner">' +
+      '<div class="ag-tt-wait-note-card"></div>' +
+      '</div>' +
+      '</div>' +
       '<div class="ag-tt-bento">' +
       '<div class="ag-tt-bento-cell">' +
       '<div class="ag-tt-bento-lbl">生成速度</div>' +
