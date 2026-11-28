@@ -1004,8 +1004,8 @@
 
 #ag-live-metrics-tooltip .ag-tt-ctx-val {
   color: var(--ag-tt-ink) !important;
-  font-weight: 450 !important;
-  font-variant-numeric: tabular-nums !important;
+  font-weight: 400 !important;
+  font-variant-numeric: normal !important;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -1171,8 +1171,8 @@
 
 #ag-live-metrics-tooltip .ag-tt-quota-bar-val {
   color: var(--ag-tt-ink) !important;
-  font-weight: 450 !important;
-  font-variant-numeric: tabular-nums;
+  font-weight: 400 !important;
+  font-variant-numeric: normal !important;
   white-space: nowrap;
   flex-shrink: 0;
 }
