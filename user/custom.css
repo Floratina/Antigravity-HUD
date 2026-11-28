@@ -567,6 +567,78 @@
   font-variant-numeric: tabular-nums !important;
 }
 
+/* Native-styled Model Quota Section inside L1 Tooltip */
+#ag-live-metrics-tooltip .ag-tt-quota {
+  margin-top: 10px !important;
+  padding-top: 9px !important;
+  border-top: 1px solid var(--ag-tt-hairline) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-hdr {
+  margin-bottom: 7px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-title {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  color: var(--ag-tt-ink-3) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-tier {
+  font-size: 11.5px !important;
+  color: var(--ag-tt-ink-3) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-grid {
+  gap: 8px 14px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-col {
+  gap: 8px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-col-hdr {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--ag-tt-ink) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-bar-item {
+  gap: 3.5px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-bar-top {
+  font-size: 11.5px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-bar-lbl {
+  color: var(--ag-tt-ink-2) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-bar-val {
+  font-weight: 450 !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-track {
+  height: 6px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-sub {
+  font-size: 10.5px !important;
+  color: var(--ag-tt-ink-3) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-acct {
+  font-size: 10.5px !important;
+  color: var(--ag-tt-ink-2) !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-fullrow {
+  margin-top: 9px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--ag-tt-hairline) !important;
+}
+
 /* Expanded L2 Section: clean whitespace & solid hairlines (no dashed lines or inner vertical rules) */
 #ag-live-metrics-tooltip .ag-tt-l2 {
   margin-top: 10px !important;

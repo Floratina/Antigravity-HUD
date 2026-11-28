@@ -6,12 +6,15 @@ mod config;
 mod launcher;
 mod ls_log;
 mod protobuf;
+mod quota;
+mod quota_ledger;
 mod sqlite_metrics;
 mod ssh_remote;
 mod web_ui;
 
 use cdp::{CdpManager, DaemonEvent};
 use config::{BASE_VERSION, BundleController, parse_cli_args, resolve_root_dir};
+use quota::QuotaWorkerHandle;
 use sqlite_metrics::{MetricsParseOutcome, MetricsReader};
 use std::env;
 use std::io::{Read, Write};
@@ -158,17 +161,38 @@ fn main() {
 
     let (event_tx, event_rx) = mpsc::channel::<DaemonEvent>();
     let mut metrics_reader = MetricsReader::new();
-    let mut cdp_mgr = CdpManager::new(event_tx, cli.run_once);
+    let mut cdp_mgr = CdpManager::new(event_tx.clone(), cli.run_once);
 
     let shared_state: SharedHudState = Arc::new(Mutex::new(HudLiveStatus::default()));
     sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
 
-    if !cli.run_once {
+    let collect_conv_dirs = |b: &BundleController| -> Vec<std::path::PathBuf> {
+        b.active_config
+            .endpoints
+            .iter()
+            .map(|e| e.conversations_dir.clone())
+            .collect()
+    };
+
+    let quota_worker: Option<QuotaWorkerHandle> = if !cli.run_once {
         let _ = web_ui::start_if_configured(Arc::clone(&shared_state));
         if bundle.active_config.enabled {
             spawn_startup_launcher_provision(Arc::clone(&shared_state));
         }
-    }
+        let tx_quota = event_tx.clone();
+        let ledger_path = bundle.user_dir().join("quota-ledger.json");
+        Some(quota::spawn_quota_worker(
+            ledger_path,
+            bundle.active_config.enabled && bundle.active_config.modules.quota,
+            bundle.active_config.quota.track_account_usage,
+            collect_conv_dirs(&bundle),
+            move |payload| {
+                let _ = tx_quota.send(DaemonEvent::QuotaUpdated(payload));
+            },
+        ))
+    } else {
+        None
+    };
 
     cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
     sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
@@ -202,6 +226,14 @@ fn main() {
                             &mut metrics_reader,
                         );
                     }
+                    DaemonEvent::RequestQuotaRefresh => {
+                        if let Some(ref qw) = quota_worker {
+                            qw.request_refresh();
+                        }
+                    }
+                    DaemonEvent::QuotaUpdated(payload) => {
+                        cdp_mgr.on_quota_updated(payload, &bundle);
+                    }
                     DaemonEvent::SyncHostThemeMode {
                         target_id,
                         channel,
@@ -211,8 +243,15 @@ fn main() {
                     }
                     DaemonEvent::UpdateConfig { raw_patch } => {
                         match bundle.apply_user_config_patch(&raw_patch) {
-                            Ok(()) => {
-                                cdp_mgr.on_config_updated(&mut bundle, &mut metrics_reader);
+                            Ok(applied_seq) => {
+                                cdp_mgr.on_config_updated(&mut bundle, &mut metrics_reader, applied_seq);
+                                if let Some(ref qw) = quota_worker {
+                                    qw.update_settings(
+                                        bundle.active_config.enabled && bundle.active_config.modules.quota,
+                                        bundle.active_config.quota.track_account_usage,
+                                        collect_conv_dirs(&bundle),
+                                    );
+                                }
                                 sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                             }
                             Err(err) => {
@@ -232,6 +271,13 @@ fn main() {
             }
             Err(RecvTimeoutError::Timeout) => {
                 cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
+                if let Some(ref qw) = quota_worker {
+                    qw.update_settings(
+                        bundle.active_config.enabled && bundle.active_config.modules.quota,
+                        bundle.active_config.quota.track_account_usage,
+                        collect_conv_dirs(&bundle),
+                    );
+                }
                 sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                 let _ = std::io::stdout().flush();
                 next_tick = Instant::now() + tick_interval;
@@ -241,6 +287,13 @@ fn main() {
 
         if Instant::now() >= next_tick {
             cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
+            if let Some(ref qw) = quota_worker {
+                qw.update_settings(
+                    bundle.active_config.enabled && bundle.active_config.modules.quota,
+                    bundle.active_config.quota.track_account_usage,
+                    collect_conv_dirs(&bundle),
+                );
+            }
             sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
             let _ = std::io::stdout().flush();
             next_tick = Instant::now() + tick_interval;

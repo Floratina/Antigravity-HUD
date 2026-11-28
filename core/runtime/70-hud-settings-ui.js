@@ -10,6 +10,55 @@
     uiFontSize: { min: 12, max: 18, def: 14 }
   };
 
+  const HUD_WEEKDAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const HUD_DEFAULT_DAILY_WEIGHTS = [14, 14, 14, 14, 14, 15, 15];
+
+  function normalizeHudQuota(raw) {
+    if (typeof window.__ag_normalize_quota_cfg === 'function') {
+      return window.__ag_normalize_quota_cfg(raw);
+    }
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const db = src.dailyBudget && typeof src.dailyBudget === 'object' ? src.dailyBudget : {};
+    let weights = HUD_DEFAULT_DAILY_WEIGHTS.slice();
+    if (Array.isArray(db.weights) && db.weights.length === 7) {
+      let sum = 0;
+      const cleaned = [];
+      for (let i = 0; i < 7; i++) {
+        const n = Number(db.weights[i]);
+        const v = Number.isFinite(n) ? Math.round(Math.min(100, Math.max(0, n)) * 10) / 10 : 0;
+        cleaned.push(v);
+        sum += v;
+      }
+      if (sum > 0) weights = cleaned;
+    }
+    return {
+      dailyBudget: {
+        enabled: Boolean(db.enabled),
+        mode: db.mode === 'custom' ? 'custom' : 'even',
+        weights
+      },
+      trackAccountUsage: Boolean(src.trackAccountUsage)
+    };
+  }
+
+  function getHudQuotaConfig() {
+    const cfg = window.__ag_hud_runtime_cfg || {};
+    return normalizeHudQuota(cfg.quota);
+  }
+
+  function formatDailyWeightSummary(weights) {
+    const arr = Array.isArray(weights) && weights.length === 7 ? weights : HUD_DEFAULT_DAILY_WEIGHTS;
+    let sum = 0;
+    for (let i = 0; i < 7; i++) sum += Math.max(0, Number(arr[i]) || 0);
+    if (sum <= 0) sum = 7;
+    const parts = [];
+    for (let i = 0; i < 7; i++) {
+      const pct = ((Math.max(0, Number(arr[i]) || 0) / sum) * 100);
+      parts.push(HUD_WEEKDAY_LABELS[i] + ' ' + Math.round(pct) + '%');
+    }
+    return '按权重自动折算：' + parts.join(' · ');
+  }
+
   function clampHudFontSize(val, field) {
     const b = HUD_TYPO_BOUNDS[field] || HUD_TYPO_BOUNDS.uiFontSize;
     const n = Number(val);
@@ -43,7 +92,9 @@
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
+    const prevQuotaMod = MODULES.quota !== false;
     const prevI18n = MODULES.i18n !== false;
+    let quotaChanged = false;
 
     if (typeof patch.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = patch.telemetryCacheMode === 'step' ? 'step' : 'session';
@@ -65,10 +116,28 @@
         } catch (e) {}
       }
     }
+    if (patch.quota && typeof patch.quota === 'object') {
+      const curQuota = getHudQuotaConfig();
+      const nextQuota = normalizeHudQuota({
+        trackAccountUsage:
+          typeof patch.quota.trackAccountUsage === 'boolean'
+            ? patch.quota.trackAccountUsage
+            : curQuota.trackAccountUsage,
+        dailyBudget: Object.assign(
+          {},
+          curQuota.dailyBudget,
+          patch.quota.dailyBudget && typeof patch.quota.dailyBudget === 'object' ? patch.quota.dailyBudget : {}
+        )
+      });
+      cfg.quota = nextQuota;
+      patch = Object.assign({}, patch, { quota: nextQuota });
+      quotaChanged = true;
+    }
 
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
+    const nextQuotaMod = MODULES.quota !== false;
     const nextI18n = MODULES.i18n !== false;
 
     syncAllHudConfigControls();
@@ -84,7 +153,11 @@
     }
 
     if (
-      (nextCacheMode !== prevCacheMode || nextPosition !== prevPosition || nextMetrics !== prevMetrics) &&
+      (nextCacheMode !== prevCacheMode ||
+        nextPosition !== prevPosition ||
+        nextMetrics !== prevMetrics ||
+        nextQuotaMod !== prevQuotaMod ||
+        quotaChanged) &&
       typeof window.__ag_rerender_cached_telemetry === 'function'
     ) {
       try {
@@ -92,9 +165,13 @@
       } catch (e) {}
     }
 
+    const nextSeq = (Number(window.__ag_cfg_seq) || 0) + 1;
+    window.__ag_cfg_seq = nextSeq;
+    const wirePatch = Object.assign({}, patch, { _seq: nextSeq });
+
     if (typeof window.__agHudUpdateConfig === 'function') {
       try {
-        window.__agHudUpdateConfig(JSON.stringify(patch));
+        window.__agHudUpdateConfig(JSON.stringify(wirePatch));
       } catch (e) {}
     }
   }
@@ -109,11 +186,23 @@
       return true;
     }
 
+    const incomingSeq = Number(cfgUpdate.appliedSeq) || 0;
+    const localSeq = Number(window.__ag_cfg_seq) || 0;
+    if (incomingSeq > 0 && localSeq > 0 && incomingSeq < localSeq) {
+      // Ignore stale in-flight echo so rapid successive clicks never bounce back
+      if (typeof cfgUpdate.version === 'string' && cfgUpdate.version) {
+        window.__ag_patch_version = cfgUpdate.version;
+      }
+      return true;
+    }
+
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
+    const prevQuotaMod = MODULES.quota !== false;
     const prevI18n = MODULES.i18n !== false;
+    const prevQuotaJson = JSON.stringify(getHudQuotaConfig());
     const hadI18nDict = typeof window.__ag_i18n_has_dict === 'function' && window.__ag_i18n_has_dict();
 
     if (typeof cfgUpdate.telemetryCacheMode === 'string') {
@@ -134,6 +223,9 @@
         } catch (e) {}
       }
     }
+    if (cfgUpdate.quota && typeof cfgUpdate.quota === 'object') {
+      cfg.quota = normalizeHudQuota(cfgUpdate.quota);
+    }
     if (typeof cfgUpdate.cssText === 'string' && cfgUpdate.cssText) {
       const baseStyle = document.getElementById('ag-codex-theme');
       if (baseStyle && baseStyle.textContent !== cfgUpdate.cssText) {
@@ -152,7 +244,9 @@
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
+    const nextQuotaMod = MODULES.quota !== false;
     const nextI18n = MODULES.i18n !== false;
+    const quotaChanged = JSON.stringify(getHudQuotaConfig()) !== prevQuotaJson;
 
     syncAllHudConfigControls();
 
@@ -174,7 +268,11 @@
     }
 
     if (
-      (nextCacheMode !== prevCacheMode || nextPosition !== prevPosition || nextMetrics !== prevMetrics) &&
+      (nextCacheMode !== prevCacheMode ||
+        nextPosition !== prevPosition ||
+        nextMetrics !== prevMetrics ||
+        nextQuotaMod !== prevQuotaMod ||
+        quotaChanged) &&
       typeof window.__ag_rerender_cached_telemetry === 'function'
     ) {
       try {
@@ -251,7 +349,88 @@
       return true;
     }
 
+    const quotaBudgetToggle = target.closest('[data-ag-quota-budget-toggle]');
+    if (quotaBudgetToggle) {
+      e.preventDefault();
+      e.stopPropagation();
+      const curQ = getHudQuotaConfig();
+      sendHudConfigPatch({
+        quota: {
+          dailyBudget: Object.assign({}, curQ.dailyBudget, { enabled: !curQ.dailyBudget.enabled })
+        }
+      });
+      return true;
+    }
+
+    const quotaModeBtn = target.closest('[data-ag-quota-mode]');
+    if (quotaModeBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const modeVal = quotaModeBtn.getAttribute('data-ag-quota-mode') === 'custom' ? 'custom' : 'even';
+      const curQ = getHudQuotaConfig();
+      sendHudConfigPatch({
+        quota: {
+          dailyBudget: Object.assign({}, curQ.dailyBudget, { mode: modeVal })
+        }
+      });
+      return true;
+    }
+
+    const quotaResetBtn = target.closest('[data-ag-quota-reset-weights]');
+    if (quotaResetBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const curQ = getHudQuotaConfig();
+      sendHudConfigPatch({
+        quota: {
+          dailyBudget: Object.assign({}, curQ.dailyBudget, { weights: HUD_DEFAULT_DAILY_WEIGHTS.slice() })
+        }
+      });
+      return true;
+    }
+
+    const quotaTrackToggle = target.closest('[data-ag-quota-track-toggle]');
+    if (quotaTrackToggle) {
+      e.preventDefault();
+      e.stopPropagation();
+      const curQ = getHudQuotaConfig();
+      sendHudConfigPatch({
+        quota: { trackAccountUsage: !curQ.trackAccountUsage }
+      });
+      return true;
+    }
+
     return false;
+  }
+
+  let _quotaWeightDebounce = null;
+  function handleHudConfigControlInput(e) {
+    const input = e && e.target && e.target.closest ? e.target.closest('[data-ag-quota-day]') : null;
+    if (!input) return;
+    const dayIdx = Number(input.getAttribute('data-ag-quota-day'));
+    if (!Number.isInteger(dayIdx) || dayIdx < 0 || dayIdx > 6) return;
+    const card = input.closest('#ag-hud-plugin-card');
+    const curQ = getHudQuotaConfig();
+    const nextWeights = curQ.dailyBudget.weights.slice();
+    const rawNum = Number(input.value);
+    nextWeights[dayIdx] = Number.isFinite(rawNum) ? Math.round(Math.min(100, Math.max(0, rawNum)) * 10) / 10 : 0;
+
+    if (card) {
+      const sumEl = card.querySelector('[data-ag-quota-weights-summary]');
+      if (sumEl) sumEl.textContent = formatDailyWeightSummary(nextWeights);
+    }
+
+    if (_quotaWeightDebounce) clearTimeout(_quotaWeightDebounce);
+    const delay = e.type === 'change' ? 0 : 260;
+    _quotaWeightDebounce = setTimeout(() => {
+      _quotaWeightDebounce = null;
+      const latestQ = getHudQuotaConfig();
+      sendHudConfigPatch({
+        quota: {
+          dailyBudget: Object.assign({}, latestQ.dailyBudget, { mode: 'custom', weights: nextWeights })
+        }
+      });
+    }, delay);
   }
 
   window.__ag_handle_hud_cfg_click = handleHudConfigControlClick;
@@ -296,14 +475,49 @@
     );
   }
 
+  function buildDailyWeightsGridHtml(weights) {
+    const arr = Array.isArray(weights) && weights.length === 7 ? weights : HUD_DEFAULT_DAILY_WEIGHTS;
+    let cells = '';
+    for (let i = 0; i < 7; i++) {
+      const val = arr[i];
+      cells +=
+        '<label class="ag-hud-day-cell">' +
+        '<span class="ag-hud-day-lbl">' +
+        HUD_WEEKDAY_LABELS[i] +
+        '</span>' +
+        '<input type="number" class="ag-hud-day-input" min="0" max="100" step="1" value="' +
+        escapeStatusHtml(String(val)) +
+        '" data-ag-quota-day="' +
+        i +
+        '" aria-label="' +
+        HUD_WEEKDAY_LABELS[i] +
+        '权重" />' +
+        '</label>';
+    }
+    return (
+      '<div class="ag-hud-day-grid">' +
+      cells +
+      '</div>' +
+      '<div class="ag-hud-day-foot">' +
+      '<span class="ag-hud-day-summary" data-ag-quota-weights-summary="1">' +
+      escapeStatusHtml(formatDailyWeightSummary(arr)) +
+      '</span>' +
+      '<button type="button" class="ag-hud-link-btn" data-ag-quota-reset-weights="1">恢复均分</button>' +
+      '</div>'
+    );
+  }
+
   function buildHudPluginCardInnerHtml() {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
     const typo = getHudTypographyConfig();
+    const quota = getHudQuotaConfig();
+    const db = quota.dailyBudget;
     const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const telemetryPos = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const i18nOn = mods.i18n !== false;
     const metricsOn = mods.metrics !== false;
+    const quotaOn = mods.quota !== false;
     const sshOn = Boolean(mods.sshRemote);
     const fixesOn = mods.deadlockHealer !== false && mods.zoomShortcuts !== false;
     const customOn = mods.customCss !== false || mods.customJs !== false;
@@ -340,6 +554,77 @@
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (metricsOn ? 'true' : 'false') +
       '" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-hud-row-group">' +
+      '<div class="ag-hud-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">模型额度监控</div>' +
+      '<div class="ag-hud-row-desc">在悬浮面板中展示各模型池的周/月限额、5 小时限额与重置倒计时</div>' +
+      '</div>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (quotaOn ? 'true' : 'false') +
+      '" data-ag-cfg-mod="quota"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-hud-sub-drawer" data-ag-quota-drawer="1" data-open="' +
+      (quotaOn ? '1' : '0') +
+      '" aria-hidden="' +
+      (quotaOn ? 'false' : 'true') +
+      '">' +
+      '<div class="ag-hud-sub-drawer-inner">' +
+      '<div class="ag-hud-sub-list">' +
+      '<div class="ag-hud-sub-block">' +
+      '<div class="ag-hud-sub-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">周额度每日分配参考线</div>' +
+      '<div class="ag-hud-row-desc">在周限额进度条上显示每日参考分隔线，仅在全局设置中配置</div>' +
+      '</div>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (db.enabled ? 'true' : 'false') +
+      '" data-ag-quota-budget-toggle="1"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-hud-sub-drawer" data-ag-quota-budget-drawer="1" data-open="' +
+      (db.enabled ? '1' : '0') +
+      '" aria-hidden="' +
+      (db.enabled ? 'false' : 'true') +
+      '">' +
+      '<div class="ag-hud-sub-drawer-inner">' +
+      '<div class="ag-hud-quota-budget-panel">' +
+      '<div class="ag-hud-quota-budget-mode-row">' +
+      '<span class="ag-hud-quota-budget-lbl">分配方式（按周一至周日）</span>' +
+      '<span class="ag-hud-seg" role="group" aria-label="周额度每日分配方式">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (db.mode !== 'custom' ? ' is-active' : '') +
+      '" data-ag-quota-mode="even">平均分配</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (db.mode === 'custom' ? ' is-active' : '') +
+      '" data-ag-quota-mode="custom">自定义</button>' +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-hud-sub-drawer" data-ag-quota-custom-drawer="1" data-open="' +
+      (db.mode === 'custom' ? '1' : '0') +
+      '" aria-hidden="' +
+      (db.mode === 'custom' ? 'false' : 'true') +
+      '">' +
+      '<div class="ag-hud-sub-drawer-inner">' +
+      buildDailyWeightsGridHtml(db.weights) +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="ag-hud-sub-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">追踪当前账号的使用额度</div>' +
+      '<div class="ag-hud-row-desc">为家人群组共享容量准备，按账号与周期记录本机调用归因，区分当前账号与群组其他成员的估算占比</div>' +
+      '</div>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (quota.trackAccountUsage ? 'true' : 'false') +
+      '" data-ag-quota-track-toggle="1"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
@@ -441,6 +726,9 @@
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
     const typo = getHudTypographyConfig();
+    const quota = getHudQuotaConfig();
+    const quotaOn = mods.quota !== false;
+    const db = quota.dailyBudget;
     const roots = specificRoot
       ? [specificRoot]
       : [document.getElementById('ag-hud-plugin-card'), document.getElementById('ag-live-metrics-tooltip')];
@@ -488,6 +776,47 @@
           const cur = typo[field];
           btn.disabled = delta < 0 ? cur <= b.min : cur >= b.max;
         }
+      }
+      const quotaDrawers = root.querySelectorAll('[data-ag-quota-drawer]');
+      for (let i = 0; i < quotaDrawers.length; i++) {
+        quotaDrawers[i].setAttribute('data-open', quotaOn ? '1' : '0');
+        quotaDrawers[i].setAttribute('aria-hidden', quotaOn ? 'false' : 'true');
+      }
+      const budgetToggles = root.querySelectorAll('[data-ag-quota-budget-toggle]');
+      for (let i = 0; i < budgetToggles.length; i++) {
+        budgetToggles[i].setAttribute('aria-checked', db.enabled ? 'true' : 'false');
+      }
+      const budgetDrawers = root.querySelectorAll('[data-ag-quota-budget-drawer]');
+      for (let i = 0; i < budgetDrawers.length; i++) {
+        budgetDrawers[i].setAttribute('data-open', db.enabled ? '1' : '0');
+        budgetDrawers[i].setAttribute('aria-hidden', db.enabled ? 'false' : 'true');
+      }
+      const customDrawers = root.querySelectorAll('[data-ag-quota-custom-drawer]');
+      for (let i = 0; i < customDrawers.length; i++) {
+        customDrawers[i].setAttribute('data-open', db.mode === 'custom' ? '1' : '0');
+        customDrawers[i].setAttribute('aria-hidden', db.mode === 'custom' ? 'false' : 'true');
+      }
+      const modeBtns = root.querySelectorAll('[data-ag-quota-mode]');
+      for (let i = 0; i < modeBtns.length; i++) {
+        const mv = modeBtns[i].getAttribute('data-ag-quota-mode');
+        modeBtns[i].classList.toggle('is-active', mv === db.mode);
+      }
+      const trackToggles = root.querySelectorAll('[data-ag-quota-track-toggle]');
+      for (let i = 0; i < trackToggles.length; i++) {
+        trackToggles[i].setAttribute('aria-checked', quota.trackAccountUsage ? 'true' : 'false');
+      }
+      const dayInputs = root.querySelectorAll('[data-ag-quota-day]');
+      for (let i = 0; i < dayInputs.length; i++) {
+        const inp = dayInputs[i];
+        const idx = Number(inp.getAttribute('data-ag-quota-day'));
+        if (Number.isInteger(idx) && idx >= 0 && idx < 7 && document.activeElement !== inp) {
+          const nextValStr = String(db.weights[idx]);
+          if (inp.value !== nextValStr) inp.value = nextValStr;
+        }
+      }
+      const sumEls = root.querySelectorAll('[data-ag-quota-weights-summary]');
+      for (let i = 0; i < sumEls.length; i++) {
+        sumEls[i].textContent = formatDailyWeightSummary(db.weights);
       }
     }
   }
@@ -561,6 +890,12 @@
     card.addEventListener('click', (e) => {
       handleHudConfigControlClick(e);
     });
+    card.addEventListener('input', (e) => {
+      handleHudConfigControlInput(e);
+    });
+    card.addEventListener('change', (e) => {
+      handleHudConfigControlInput(e);
+    });
 
     if (anchor.parentElement) {
       anchor.parentElement.insertBefore(card, anchor.nextSibling);
@@ -605,6 +940,10 @@
     scheduleHudPluginCardCheck();
 
     window.__ag_cleanup_fns.push(() => {
+      if (_quotaWeightDebounce) {
+        clearTimeout(_quotaWeightDebounce);
+        _quotaWeightDebounce = null;
+      }
       if (_hudCardRaf) {
         cancelAnimationFrame(_hudCardRaf);
         _hudCardRaf = 0;

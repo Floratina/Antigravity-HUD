@@ -135,8 +135,12 @@ function buildRealHudRuntimeJs(mode) {
     version: '2.0.0',
     enabled: true,
     telemetryCacheMode: 'session',
-    modules: Object.assign({}, MODULES),
+    modules: Object.assign({}, MODULES, { quota: true }),
     typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
+    quota: {
+      dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] },
+      trackAccountUsage: false
+    },
     sshHostsCount: 0
   };
   function teardownHudUi() {}
@@ -212,6 +216,7 @@ ${part70}
     buildHudPluginCardInnerHtml: typeof buildHudPluginCardInnerHtml === 'function' ? buildHudPluginCardInnerHtml : null,
     syncAllHudConfigControls: typeof syncAllHudConfigControls === 'function' ? syncAllHudConfigControls : null,
     handleHudConfigControlClick: typeof handleHudConfigControlClick === 'function' ? handleHudConfigControlClick : null,
+    handleHudConfigControlInput: typeof handleHudConfigControlInput === 'function' ? handleHudConfigControlInput : null,
     formatTurnBadgeData: typeof formatTurnBadgeData === 'function' ? formatTurnBadgeData : null,
     ensureMetricsPill: typeof ensureMetricsPill === 'function' ? ensureMetricsPill : null,
     ensureMetricsTooltipEl: typeof ensureMetricsTooltipEl === 'function' ? ensureMetricsTooltipEl : null,
@@ -493,8 +498,15 @@ function buildComposerStageHtml() {
     window.__ag_hud_runtime_cfg.telemetryCacheMode = state.cacheMode === 'step' ? 'step' : 'session';
     window.__ag_hud_runtime_cfg.modules.i18n = state.i18nOn !== false;
     window.__ag_hud_runtime_cfg.modules.metrics = true;
+    window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
+    window.__ag_hud_runtime_cfg.quota = Object.assign(
+      { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+      state.quotaConfig || {}
+    );
     E.MODULES.i18n = state.i18nOn !== false;
     E.MODULES.metrics = true;
+    E.MODULES.quota = state.quotaOn !== false;
+    window.__ag_quota_payload = state.quotaPayload || null;
 
     window.__ag_studio_probe = Object.assign({
       live: null,
@@ -843,6 +855,14 @@ function buildPluginCardStageHtml() {
       E.handleHudConfigControlClick(e);
     });
   }
+  if (card && E.handleHudConfigControlInput) {
+    card.addEventListener('input', function (e) {
+      E.handleHudConfigControlInput(e);
+    });
+    card.addEventListener('change', function (e) {
+      E.handleHudConfigControlInput(e);
+    });
+  }
 
   function applyState(state) {
     if (!state) return;
@@ -855,10 +875,15 @@ function buildPluginCardStageHtml() {
       version: state.version || '2.0.0',
       enabled: true,
       telemetryCacheMode: state.telemetryCacheMode === 'step' ? 'step' : 'session',
+      telemetryPosition: state.telemetryPosition === 'top-right' ? 'top-right' : 'bottom',
       modules: Object.assign({}, E.MODULES, state.modules || {}),
       typography: Object.assign(
         { enabled: false, replyFontSize: 15, uiFontSize: 14 },
         state.typography || {}
+      ),
+      quota: Object.assign(
+        { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+        state.quota || {}
       ),
       sshHostsCount: Number(state.sshHostsCount) || 0
     };

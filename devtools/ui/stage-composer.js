@@ -35,6 +35,9 @@
     hasTtft: true,
     zeroCache: false,
     compactionCount: 1,
+    quotaPreset: 'pro',      // pro | ultra | free-monthly | off
+    quotaDailyMode: 'even',  // off | even | custom
+    quotaTrackAcct: false,
     tps: 68,
     ctxPct: 42,
     cachePct: 87.4,
@@ -252,12 +255,159 @@
       totalResp: 12720
     };
 
+    function buildMockQuotaPayload() {
+      if (cfg.quotaPreset === 'off') return null;
+      var now = Date.now();
+      var wkReset = new Date(now + (4 * 24 + 21) * 3600000).toISOString();
+      var h5Reset = new Date(now + (4 * 60 + 13) * 60000).toISOString();
+      var moReset = new Date(now + 22 * 86400000).toISOString();
+      var argonReset = new Date(now + (3 * 24 + 18) * 3600000).toISOString();
+      var acctGemWk = cfg.quotaTrackAcct
+        ? { selfUsedPct: 12.4, externalUsedPct: 13.6, baselineUsedPct: 0, localTokens: 184000, localCalls: 14, externalDetected: true }
+        : null;
+      var acctGem5h = cfg.quotaTrackAcct
+        ? { selfUsedPct: 5.0, externalUsedPct: 0, baselineUsedPct: 0, localTokens: 42000, localCalls: 4, externalDetected: false }
+        : null;
+      var acctArgon = cfg.quotaTrackAcct
+        ? { selfUsedPct: 20.0, externalUsedPct: 14.0, baselineUsedPct: 0, localTokens: 96000, localCalls: 6, externalDetected: true }
+        : null;
+
+      if (cfg.quotaPreset === 'free-monthly') {
+        return {
+          available: true,
+          isStale: false,
+          fetchedAtMs: now,
+          trackAccountUsage: cfg.quotaTrackAcct,
+          account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
+          pools: [
+            {
+              poolKey: 'Gemini',
+              poolLabel: 'Gemini 模型',
+              isAvailable: true,
+              has5h: false,
+              hasLong: true,
+              shortWindow: null,
+              longWindow: {
+                windowKind: 'monthly',
+                periodDays: 30,
+                remainingPct: 82,
+                usedPct: 18,
+                resetTime: moReset,
+                accountUsage: acctGemWk
+              }
+            },
+            {
+              poolKey: 'Claude & GPT',
+              poolLabel: 'Claude 与 GPT 模型',
+              isAvailable: true,
+              has5h: false,
+              hasLong: true,
+              shortWindow: null,
+              longWindow: {
+                windowKind: 'weekly',
+                periodDays: 7,
+                remainingPct: 60,
+                usedPct: 40,
+                resetTime: wkReset
+              }
+            }
+          ]
+        };
+      }
+
+      var pools = [
+        {
+          poolKey: 'Gemini',
+          poolLabel: 'Gemini 模型',
+          isAvailable: true,
+          has5h: true,
+          hasLong: true,
+          longWindow: {
+            windowKind: 'weekly',
+            periodDays: 7,
+            remainingPct: 74,
+            usedPct: 26,
+            resetTime: wkReset,
+            accountUsage: acctGemWk
+          },
+          shortWindow: {
+            windowKind: '5h',
+            remainingPct: 95,
+            usedPct: 5,
+            resetTime: h5Reset,
+            accountUsage: acctGem5h
+          }
+        },
+        {
+          poolKey: 'Claude & GPT',
+          poolLabel: 'Claude 与 GPT 模型',
+          isAvailable: true,
+          has5h: true,
+          hasLong: true,
+          longWindow: {
+            windowKind: 'weekly',
+            periodDays: 7,
+            remainingPct: 100,
+            usedPct: 0,
+            resetTime: null
+          },
+          shortWindow: {
+            windowKind: '5h',
+            remainingPct: 100,
+            usedPct: 0,
+            resetTime: null
+          }
+        }
+      ];
+
+      if (cfg.quotaPreset === 'pro') {
+        pools.push({
+          poolKey: 'Argon',
+          poolLabel: 'Gemini 4 Argon',
+          isAvailable: true,
+          has5h: false,
+          hasLong: true,
+          shortWindow: null,
+          longWindow: {
+            windowKind: 'weekly',
+            periodDays: 7,
+            remainingPct: 66,
+            usedPct: 34,
+            resetTime: argonReset,
+            accountUsage: acctArgon
+          }
+        });
+      }
+
+      return {
+        available: true,
+        isStale: false,
+        fetchedAtMs: now,
+        trackAccountUsage: cfg.quotaTrackAcct,
+        account: {
+          tierBadge: cfg.quotaPreset === 'ultra' ? 'Google AI Ultra · 5x' : 'Google AI Pro',
+          emailMasked: 'fl***na@gmail.com'
+        },
+        pools: pools
+      };
+    }
+
     return {
       theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
       boxWidth: cfg.boxWidth,
       curModel: probe.curModel,
       cacheMode: cfg.cacheMode,
       i18nOn: cfg.i18nOn,
+      quotaOn: cfg.quotaPreset !== 'off',
+      quotaConfig: {
+        dailyBudget: {
+          enabled: cfg.quotaDailyMode !== 'off',
+          mode: cfg.quotaDailyMode === 'custom' ? 'custom' : 'even',
+          weights: [10, 10, 10, 10, 10, 25, 25]
+        },
+        trackAccountUsage: cfg.quotaTrackAcct
+      },
+      quotaPayload: buildMockQuotaPayload(),
       popoverMode: cfg.popoverMode,
       noDataFallback: noDataFallback,
       status: st,
@@ -361,6 +511,27 @@
           '<span class="ctrl-row-label">零缓存命中 (0.0%)</span>' +
           '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.zeroCache ? 'true' : 'false') + '" data-toggle="zeroCache"><span class="switch-thumb"></span></button>' +
         '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">模型额度订阅预设</span>' +
+          '<select class="ctrl-select" style="width:176px;" id="sel-quota-preset">' +
+            '<option value="pro"' + (cfg.quotaPreset === 'pro' ? ' selected' : '') + '>Pro（4 条 + Argon 整行）</option>' +
+            '<option value="ultra"' + (cfg.quotaPreset === 'ultra' ? ' selected' : '') + '>Ultra 5x（双列 4 条）</option>' +
+            '<option value="free-monthly"' + (cfg.quotaPreset === 'free-monthly' ? ' selected' : '') + '>免费/月限（自动隐藏 5h）</option>' +
+            '<option value="off"' + (cfg.quotaPreset === 'off' ? ' selected' : '') + '>关闭额度区块</option>' +
+          '</select>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">周额度每日参考线</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'off' ? ' is-active' : '') + '" data-quota-daily="off">关闭</button>' +
+            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'even' ? ' is-active' : '') + '" data-quota-daily="even">均分</button>' +
+            '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'custom' ? ' is-active' : '') + '" data-quota-daily="custom">自定义</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">追踪当前账号（家人群组）</span>' +
+          '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.quotaTrackAcct ? 'true' : 'false') + '" data-toggle="quotaTrackAcct"><span class="switch-thumb"></span></button>' +
+        '</div>' +
       '</div>' +
 
       '<div class="ctrl-sec">' +
@@ -421,6 +592,15 @@
     if (selCtx) selCtx.addEventListener('change', function () { cfg.ctxMode = selCtx.value; postState(); });
     var selSpd = document.getElementById('sel-speed-mode');
     if (selSpd) selSpd.addEventListener('change', function () { cfg.speedMode = selSpd.value; postState(); });
+    var selQuota = document.getElementById('sel-quota-preset');
+    if (selQuota) selQuota.addEventListener('change', function () { cfg.quotaPreset = selQuota.value; postState(); });
+    root.querySelectorAll('[data-quota-daily]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.quotaDailyMode = btn.getAttribute('data-quota-daily');
+        renderControls();
+        postState();
+      });
+    });
 
     var bindRange = function (id, valId, key, suffix) {
       var el = document.getElementById(id);

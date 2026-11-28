@@ -7,10 +7,12 @@
     backend: 'rust-sidecar',
     version: '2.0.0',
     telemetryCacheMode: 'session',
+    telemetryPosition: 'bottom',
     sshHostsCount: 0,
     modules: {
       i18n: true,
       metrics: true,
+      quota: true,
       sshRemote: false,
       deadlockHealer: true,
       zoomShortcuts: true,
@@ -21,6 +23,14 @@
       enabled: false,
       replyFontSize: 15,
       uiFontSize: 14
+    },
+    quota: {
+      dailyBudget: {
+        enabled: false,
+        mode: 'even',
+        weights: [14, 14, 14, 14, 14, 15, 15]
+      },
+      trackAccountUsage: false
     }
   };
 
@@ -82,6 +92,17 @@
           '</span>' +
         '</div>' +
         '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">模型额度监控</span>' +
+          '<span class="ctrl-row-val">' +
+            (cfg.modules.quota !== false
+              ? (cfg.quota.dailyBudget.enabled
+                  ? (cfg.quota.dailyBudget.mode === 'custom' ? '自定义参考线' : '均分参考线')
+                  : '无参考线') +
+                (cfg.quota.trackAccountUsage ? ' · 追踪当前账号' : '')
+              : '关闭') +
+          '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">SSH 远程会话统计</span>' +
           '<span class="ctrl-row-val">' + (cfg.modules.sshRemote ? '开启' : '关闭') + '</span>' +
         '</div>' +
@@ -115,8 +136,17 @@
     onConfigPatch: function (patch) {
       if (!patch || typeof patch !== 'object') return;
       if (patch.telemetryCacheMode) cfg.telemetryCacheMode = patch.telemetryCacheMode;
+      if (patch.telemetryPosition) cfg.telemetryPosition = patch.telemetryPosition;
       if (patch.modules) Object.assign(cfg.modules, patch.modules);
       if (patch.typography) Object.assign(cfg.typography, patch.typography);
+      if (patch.quota) {
+        if (typeof patch.quota.trackAccountUsage === 'boolean') {
+          cfg.quota.trackAccountUsage = patch.quota.trackAccountUsage;
+        }
+        if (patch.quota.dailyBudget) {
+          Object.assign(cfg.quota.dailyBudget, patch.quota.dailyBudget);
+        }
+      }
       renderControls();
     },
     sync: function () { postState(); },

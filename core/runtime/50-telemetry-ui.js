@@ -910,6 +910,9 @@
         if (window.__ag_tt_pinned && window.__ag_tt_owner_pane && window.__ag_tt_owner_pane !== paneKey) {
           return;
         }
+        if (MODULES.quota !== false && typeof window.__agRequestQuotaRefresh === 'function') {
+          try { window.__agRequestQuotaRefresh(''); } catch (e) {}
+        }
         if (window.__ag_tt_show_timer) clearTimeout(window.__ag_tt_show_timer);
         window.__ag_tt_show_timer = setTimeout(() => {
           const res = hydrateTooltipForPane(paneKey);
@@ -955,6 +958,9 @@
           window.__ag_tt_hide_timer = null;
         }
         cancelTooltipResetExpandTimer();
+        if (MODULES.quota !== false && typeof window.__agRequestQuotaRefresh === 'function') {
+          try { window.__agRequestQuotaRefresh(''); } catch (e) {}
+        }
         const prevOwner = window.__ag_tt_owner_pane || '';
         const res = hydrateTooltipForPane(paneKey);
         if (!res || !res.tt || !res.tt.innerHTML.trim()) return;
@@ -1840,6 +1846,15 @@
         if (!document.hidden) applyPendingWaitVisuals();
       }, 1000);
     }
+    if (!window.__ag_quota_tick_timer) {
+      window.__ag_quota_tick_timer = setInterval(() => {
+        if (document.hidden || MODULES.quota === false || !window.__ag_quota_payload) return;
+        const tt = document.getElementById('ag-live-metrics-tooltip');
+        if (tt && tt.getAttribute('data-visible') === '1') {
+          hydrateTooltipForPane(window.__ag_tt_owner_pane || 'main');
+        }
+      }, 30000);
+    }
   }
 
   function stopMetricsRuntimeLoops() {
@@ -1850,6 +1865,10 @@
     if (window.__ag_live_probe_timer) {
       clearInterval(window.__ag_live_probe_timer);
       window.__ag_live_probe_timer = null;
+    }
+    if (window.__ag_quota_tick_timer) {
+      clearInterval(window.__ag_quota_tick_timer);
+      window.__ag_quota_tick_timer = null;
     }
     if (window.__ag_wait_tick_timer) {
       clearTimeout(window.__ag_wait_tick_timer);
@@ -1966,6 +1985,24 @@
       applyPendingWaitVisuals();
     }
     syncActivePillOpenAttr();
+  };
+
+  window.__ag_render_quota = function (quotaPayload) {
+    if (!quotaPayload || typeof quotaPayload !== 'object') return;
+    window.__ag_quota_payload = quotaPayload;
+    if (!MODULES.metrics || MODULES.quota === false) return;
+
+    const ownerKey = window.__ag_tt_owner_pane || 'main';
+    const tt = document.getElementById('ag-live-metrics-tooltip');
+    if (tt && tt.getAttribute('data-visible') === '1') {
+      const res = hydrateTooltipForPane(ownerKey);
+      if (res && res.tt) {
+        const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
+        if (pill) {
+          positionMetricsTooltip(pill, res.tt, res.pane ? res.pane.inputBox : null, { preserveLeft: true });
+        }
+      }
+    }
   };
 
   window.__ag_render_metrics = function (payload) {

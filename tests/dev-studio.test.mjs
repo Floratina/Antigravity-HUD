@@ -262,18 +262,196 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
   win.__ag_update_hud_config({ telemetryPosition: 'top-right' });
   assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'top-right');
   assert.equal(rerenderArg, true);
-  assert.deepEqual(sentPatches[sentPatches.length - 1], { telemetryPosition: 'top-right' });
+  const lastPatch = sentPatches[sentPatches.length - 1];
+  assert.equal(lastPatch.telemetryPosition, 'top-right');
+  assert.ok(lastPatch._seq >= 2, 'Config patches must carry monotonically increasing _seq');
 
-  // Live runtime config apply from Sidecar handles position rollback
+  // Stale appliedSeq from an older in-flight Sidecar echo must NOT roll back newer local state
   rerenderArg = null;
-  win.__ag_apply_runtime_config({ telemetryPosition: 'bottom' });
+  win.__ag_apply_runtime_config({ telemetryPosition: 'bottom', appliedSeq: lastPatch._seq - 1 });
+  assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'top-right');
+  assert.equal(rerenderArg, null);
+
+  // Up-to-date live runtime config apply from Sidecar handles position rollback
+  rerenderArg = null;
+  win.__ag_apply_runtime_config({ telemetryPosition: 'bottom', appliedSeq: lastPatch._seq });
   assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'bottom');
   assert.equal(rerenderArg, true);
+
+  // Quota settings exist in plugin detail card (global settings)
+  assert.ok(html.includes('模型额度监控'));
+  assert.ok(html.includes('周额度每日分配参考线'));
+  assert.ok(html.includes('追踪当前账号的使用额度'));
 
   // Teardown cleanly restores host DOM
   win.__ag_teardown_hud();
   assert.equal(attrs.get('data-ag-custom-typography'), undefined);
   assert.equal(nodesById.get('ag-hud-typography-vars'), undefined);
+});
+
+test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adaptive windows, daily dividers, and account tracking', () => {
+  const part45 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '45-telemetry-renderer.js'), 'utf8');
+  const win = {};
+  const sandbox = {
+    window: win,
+    MODULES: { metrics: true, quota: true },
+    escapeStatusHtml: (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  };
+  vm.runInNewContext(
+    part45 +
+      '\nwindow.__test_renderQuota = renderQuotaSectionHtml;\nwindow.__test_renderTooltip = renderMetricsTooltipFromStats;\nwindow.__test_buildPrefs = buildTooltipQuickPrefsHtml;\nwindow.__test_budgetMarks = computeWeeklyBudgetMarkers;',
+    sandbox
+  );
+
+  // Quick preferences drawer in popover must NOT expose daily budget or account tracking controls
+  const quickPrefsHtml = win.__test_buildPrefs();
+  assert.ok(!quickPrefsHtml.includes('周额度每日分配'));
+  assert.ok(!quickPrefsHtml.includes('追踪当前账号'));
+
+  const nowMs = Date.parse('2026-11-28T10:00:00Z');
+  const wkReset = '2026-12-03T07:00:00Z';
+  const h5Reset = '2026-11-28T14:13:00Z';
+  const proQuota = {
+    available: true,
+    isStale: false,
+    account: { tierBadge: 'Google AI Pro' },
+    pools: [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini 模型',
+        isAvailable: true,
+        has5h: true,
+        hasLong: true,
+        longWindow: {
+          windowKind: 'weekly',
+          periodDays: 7,
+          remainingPct: 74,
+          usedPct: 26,
+          resetTime: wkReset,
+          accountUsage: { selfUsedPct: 12, externalUsedPct: 14, baselineUsedPct: 0, localTokens: 150000, localCalls: 8, externalDetected: true }
+        },
+        shortWindow: { windowKind: '5h', remainingPct: 95, usedPct: 5, resetTime: h5Reset }
+      },
+      {
+        poolKey: 'Claude & GPT',
+        poolLabel: 'Claude 与 GPT 模型',
+        isAvailable: true,
+        has5h: true,
+        hasLong: true,
+        longWindow: { windowKind: 'weekly', periodDays: 7, remainingPct: 100, usedPct: 0, resetTime: null },
+        shortWindow: { windowKind: '5h', remainingPct: 100, usedPct: 0, resetTime: null }
+      },
+      {
+        poolKey: 'Argon',
+        poolLabel: 'Gemini 4 Argon',
+        isAvailable: true,
+        has5h: false,
+        hasLong: true,
+        longWindow: { windowKind: 'weekly', periodDays: 7, remainingPct: 66, usedPct: 34, resetTime: wkReset }
+      }
+    ]
+  };
+
+  // Pro tier with custom Monday-Sunday daily budget + account usage tracking
+  const htmlPro = win.__test_renderQuota(
+    proQuota,
+    {
+      modules: { quota: true },
+      quota: {
+        dailyBudget: { enabled: true, mode: 'custom', weights: [10, 10, 10, 10, 10, 25, 25] },
+        trackAccountUsage: true
+      }
+    },
+    nowMs
+  );
+  assert.ok(htmlPro.includes('Gemini 模型'));
+  assert.ok(htmlPro.includes('Claude 与 GPT 模型'));
+  assert.ok(htmlPro.includes('ag-tt-quota-fullrow'), 'Pro Argon must occupy a full bottom row');
+  assert.ok(htmlPro.includes('Gemini 4 Argon · 每周限额'));
+  assert.ok(htmlPro.includes('74% 剩余'));
+  assert.ok(htmlPro.includes('95% 剩余'));
+  assert.ok(htmlPro.includes('ag-tt-quota-tick'), 'Weekly bars must render daily budget ticks when enabled');
+  assert.ok(htmlPro.includes('ag-tt-quota-fill-self'), 'Account tracking renders dual self/other segments');
+  assert.ok(htmlPro.includes('本账号约 12%'));
+  assert.ok(htmlPro.includes('群组其他约 14%'));
+
+  // Verify custom weights Monday..Sunday sum ticks accurately (6 internal dividers)
+  const marks = win.__test_budgetMarks(
+    { enabled: true, mode: 'custom', weights: [10, 10, 10, 10, 10, 25, 25] },
+    wkReset,
+    0,
+    nowMs
+  );
+  assert.equal(marks.ticks.length, 6);
+  assert.ok(marks.todayTargetPct > 0 && marks.todayTargetPct <= 100);
+
+  // Free/monthly tier without 5h bucket: must automatically hide 5h limit & omit weekly ticks on monthly bar
+  const freeQuota = {
+    available: true,
+    isStale: false,
+    account: { tierBadge: 'Google AI Free' },
+    pools: [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini 模型',
+        isAvailable: true,
+        has5h: false,
+        hasLong: true,
+        shortWindow: null,
+        longWindow: { windowKind: 'monthly', periodDays: 30, remainingPct: 82, usedPct: 18, resetTime: '2026-12-20T10:00:00Z' }
+      },
+      {
+        poolKey: 'Claude & GPT',
+        poolLabel: 'Claude 与 GPT 模型',
+        isAvailable: true,
+        has5h: false,
+        hasLong: true,
+        shortWindow: null,
+        longWindow: { windowKind: 'weekly', periodDays: 7, remainingPct: 60, usedPct: 40, resetTime: wkReset }
+      }
+    ]
+  };
+  const htmlFree = win.__test_renderQuota(
+    freeQuota,
+    { modules: { quota: true }, quota: { dailyBudget: { enabled: true, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false } },
+    nowMs
+  );
+  assert.ok(!htmlFree.includes('5 小时限额'), 'Tiers without 5h bucket must not show 5h limit');
+  assert.ok(htmlFree.includes('每月限额'));
+  assert.ok(!htmlFree.includes('ag-tt-quota-fullrow'), 'No Argon row when pool is absent');
+
+  // Verify full tooltip DOM ordering: context -> L2 (response time / outputs / session totals) -> quota section
+  const fullTooltipHtml = win.__test_renderTooltip(
+    {
+      genIdx: 3,
+      ctx: 50000,
+      contextLimit: 256000,
+      ctxPct: 20,
+      stepCacheRate: '80.0%',
+      sessionCacheRate: '85.0%',
+      totDur: 5.2,
+      streamDur: 4.1,
+      outTok: 500,
+      thinkTok: 200,
+      respTok: 300,
+      totalIn: 10000,
+      totalCache: 40000,
+      totalOut: 1200,
+      totalThink: 400,
+      totalResp: 800,
+      userStepsCount: 2,
+      validCount: 3
+    },
+    { modules: { quota: true }, quota: { dailyBudget: { enabled: true, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: true } },
+    proQuota,
+    nowMs
+  );
+  const idxCtx = fullTooltipHtml.indexOf('当前上下文');
+  const idxL2 = fullTooltipHtml.indexOf('ag-tt-l2');
+  const idxSessionTotal = fullTooltipHtml.indexOf('累计输出');
+  const idxQuota = fullTooltipHtml.indexOf('ag-tt-quota');
+  assert.ok(idxCtx > 0 && idxL2 > idxCtx, 'L2 breakdown must follow current context');
+  assert.ok(idxSessionTotal > idxL2 && idxQuota > idxSessionTotal, 'Quota section must render below L2 breakdown when expanded');
 });
 
 test('50-telemetry-ui locates deeply nested side-question header actions container', () => {

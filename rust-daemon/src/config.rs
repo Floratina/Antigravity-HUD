@@ -5,9 +5,150 @@ use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
-use std::fs;
+use std::fs::{self, File};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::thread;
+use std::time::{Duration, UNIX_EPOCH};
+
+#[cfg(windows)]
+use std::os::windows::ffi::OsStrExt;
+
+#[cfg(windows)]
+const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
+#[cfg(windows)]
+const MOVEFILE_WRITE_THROUGH: u32 = 0x8;
+
+#[cfg(windows)]
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn MoveFileExW(
+        lp_existing_file_name: *const u16,
+        lp_new_file_name: *const u16,
+        dw_flags: u32,
+    ) -> i32;
+}
+
+pub fn atomic_replace_file(src: &Path, dst: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        let src_w: Vec<u16> = src.as_os_str().encode_wide().chain(Some(0)).collect();
+        let dst_w: Vec<u16> = dst.as_os_str().encode_wide().chain(Some(0)).collect();
+        let mut last_err = std::io::Error::other("MoveFileExW failed");
+        for attempt in 0..4 {
+            // SAFETY: Both pointers are valid null-terminated UTF-16 strings for the call duration.
+            let ok = unsafe {
+                MoveFileExW(
+                    src_w.as_ptr(),
+                    dst_w.as_ptr(),
+                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+                )
+            };
+            if ok != 0 {
+                return Ok(());
+            }
+            last_err = std::io::Error::last_os_error();
+            if attempt < 3 {
+                thread::sleep(Duration::from_millis(15 * (attempt as u64 + 1)));
+            }
+        }
+        Err(last_err)
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(src, dst)
+    }
+}
+
+pub fn backup_path_for(path: &Path) -> PathBuf {
+    let mut name = path
+        .file_name()
+        .map(|s| s.to_os_string())
+        .unwrap_or_else(|| "config.json".into());
+    name.push(".bak");
+    path.with_file_name(name)
+}
+
+pub fn write_file_atomic_with_backup(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("create dir error: {}", e))?;
+    }
+    let tmp_name = format!(
+        "{}.{}.tmp",
+        path.file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("config.json"),
+        std::process::id()
+    );
+    let tmp_path = path.with_file_name(tmp_name);
+    {
+        let mut f = File::create(&tmp_path).map_err(|e| format!("create temp file error: {}", e))?;
+        f.write_all(bytes)
+            .map_err(|e| format!("write temp file error: {}", e))?;
+        let _ = f.sync_all();
+    }
+
+    // Snapshot existing valid JSON to `.bak` before replacing the target file
+    if let Ok(existing_raw) = fs::read_to_string(path) {
+        if let Ok(Value::Object(_)) = serde_json::from_str::<Value>(strip_utf8_bom(&existing_raw)) {
+            let bak_path = backup_path_for(path);
+            let _ = fs::write(&bak_path, existing_raw.as_bytes());
+        }
+    }
+
+    if let Err(err) = atomic_replace_file(&tmp_path, path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(format!("atomic commit error: {}", err));
+    }
+    Ok(())
+}
+
+pub fn read_json_object_resilient(path: &Path) -> Result<Value, String> {
+    let bak_path = backup_path_for(path);
+    if !path.exists() {
+        if bak_path.exists() {
+            if let Ok(raw_bak) = fs::read_to_string(&bak_path) {
+                if let Ok(val @ Value::Object(_)) =
+                    serde_json::from_str::<Value>(strip_utf8_bom(&raw_bak))
+                {
+                    return Ok(val);
+                }
+            }
+        }
+        return Ok(Value::Object(Map::new()));
+    }
+
+    let mut last_err = String::new();
+    for attempt in 0..3 {
+        match fs::read_to_string(path) {
+            Ok(raw) => match serde_json::from_str::<Value>(strip_utf8_bom(&raw)) {
+                Ok(val @ Value::Object(_)) => return Ok(val),
+                Ok(_) => last_err = "root JSON is not an object".to_string(),
+                Err(e) => last_err = format!("JSON parse error: {}", e),
+            },
+            Err(e) => last_err = format!("read error: {}", e),
+        }
+        if attempt < 2 {
+            thread::sleep(Duration::from_millis(20 * (attempt as u64 + 1)));
+        }
+    }
+
+    // Fallback to `.bak` if primary file was truncated or corrupted
+    if bak_path.exists() {
+        if let Ok(raw_bak) = fs::read_to_string(&bak_path) {
+            if let Ok(val @ Value::Object(_)) =
+                serde_json::from_str::<Value>(strip_utf8_bom(&raw_bak))
+            {
+                return Ok(val);
+            }
+        }
+    }
+
+    Err(format!(
+        "failed to read valid JSON object from {:?}: {}",
+        path, last_err
+    ))
+}
 
 pub const BASE_VERSION: &str = "2.0.0";
 
@@ -280,6 +421,7 @@ pub struct ModulesConfig {
     pub theme: bool,
     pub i18n: bool,
     pub metrics: bool,
+    pub quota: bool,
     pub ssh_remote: bool,
     pub deadlock_healer: bool,
     pub zoom_shortcuts: bool,
@@ -294,6 +436,7 @@ impl Default for ModulesConfig {
             theme: false,
             i18n: true,
             metrics: true,
+            quota: true,
             ssh_remote: false,
             deadlock_healer: true,
             zoom_shortcuts: true,
@@ -302,6 +445,93 @@ impl Default for ModulesConfig {
             custom_js: true,
         }
     }
+}
+
+pub const DEFAULT_DAILY_BUDGET_WEIGHTS: [f64; 7] = [14.0, 14.0, 14.0, 14.0, 14.0, 15.0, 15.0];
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuotaDailyBudgetConfig {
+    pub enabled: bool,
+    pub mode: String,
+    pub weights: [f64; 7],
+}
+
+impl Default for QuotaDailyBudgetConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            mode: "even".to_string(),
+            weights: DEFAULT_DAILY_BUDGET_WEIGHTS,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuotaConfig {
+    pub daily_budget: QuotaDailyBudgetConfig,
+    pub track_account_usage: bool,
+}
+
+impl Default for QuotaConfig {
+    fn default() -> Self {
+        Self {
+            daily_budget: QuotaDailyBudgetConfig::default(),
+            track_account_usage: false,
+        }
+    }
+}
+
+pub fn sanitize_daily_weights(raw: &[f64]) -> [f64; 7] {
+    if raw.len() != 7 {
+        return DEFAULT_DAILY_BUDGET_WEIGHTS;
+    }
+    let mut out = [0.0f64; 7];
+    let mut sum = 0.0f64;
+    for (i, &v) in raw.iter().enumerate() {
+        let clean = if v.is_finite() {
+            (v.clamp(0.0, 100.0) * 10.0).round() / 10.0
+        } else {
+            0.0
+        };
+        out[i] = clean;
+        sum += clean;
+    }
+    if sum <= 0.0 {
+        DEFAULT_DAILY_BUDGET_WEIGHTS
+    } else {
+        out
+    }
+}
+
+pub fn parse_quota_config(val: Option<&Value>) -> QuotaConfig {
+    let mut cfg = QuotaConfig::default();
+    let Some(obj) = val.and_then(|v| v.as_object()) else {
+        return cfg;
+    };
+    if let Some(b) = obj.get("trackAccountUsage").and_then(|v| v.as_bool()) {
+        cfg.track_account_usage = b;
+    }
+    if let Some(db) = obj.get("dailyBudget").and_then(|v| v.as_object()) {
+        if let Some(b) = db.get("enabled").and_then(|v| v.as_bool()) {
+            cfg.daily_budget.enabled = b;
+        }
+        if let Some(m) = db.get("mode").and_then(|v| v.as_str()) {
+            cfg.daily_budget.mode = if m == "custom" {
+                "custom".to_string()
+            } else {
+                "even".to_string()
+            };
+        }
+        if let Some(arr) = db.get("weights").and_then(|v| v.as_array()) {
+            let nums: Vec<f64> = arr.iter().filter_map(|v| v.as_f64()).collect();
+            if nums.len() == 7 {
+                cfg.daily_budget.weights = sanitize_daily_weights(&nums);
+            }
+        }
+    }
+    cfg
 }
 
 pub const DEFAULT_REPLY_FONT_SIZE: f64 = 15.0;
@@ -366,6 +596,7 @@ pub struct ActiveConfig {
     pub fallback_context_limit: u64,
     pub modules: ModulesConfig,
     pub typography: TypographyConfig,
+    pub quota: QuotaConfig,
     pub ssh_hosts: Vec<String>,
     pub allowed_origins: Vec<String>,
     pub endpoints: Vec<ChannelEndpoint>,
@@ -382,6 +613,7 @@ impl Default for ActiveConfig {
             fallback_context_limit: 256_000,
             modules: ModulesConfig::default(),
             typography: TypographyConfig::default(),
+            quota: QuotaConfig::default(),
             ssh_hosts: Vec::new(),
             allowed_origins: DEFAULT_ALLOWED_ORIGINS.iter().map(|s| s.to_string()).collect(),
             endpoints: Vec::new(),
@@ -589,6 +821,8 @@ pub struct BundleController {
     user_dir: PathBuf,
     cli: CliArgs,
     cached_sig: String,
+    last_valid_user_cfg: Option<Value>,
+    pub last_applied_seq: u64,
     pub cached_inject_script: String,
     pub cached_patch_version: String,
     pub cached_base_css: String,
@@ -611,6 +845,8 @@ impl BundleController {
             user_dir,
             cli,
             cached_sig: String::new(),
+            last_valid_user_cfg: None,
+            last_applied_seq: 0,
             cached_inject_script: String::new(),
             cached_patch_version: String::new(),
             cached_base_css: String::new(),
@@ -624,16 +860,30 @@ impl BundleController {
         &self.root_dir
     }
 
-    pub fn apply_user_config_patch(&mut self, raw_patch: &str) -> Result<(), String> {
+    pub fn user_dir(&self) -> &Path {
+        &self.user_dir
+    }
+
+    pub fn apply_user_config_patch(&mut self, raw_patch: &str) -> Result<u64, String> {
         let patch_val: Value =
             serde_json::from_str(raw_patch).map_err(|e| format!("invalid config patch JSON: {}", e))?;
         let Some(patch_obj) = patch_val.as_object() else {
             return Err("config patch must be a JSON object".to_string());
         };
+        let patch_seq = patch_obj.get("_seq").and_then(|v| v.as_u64()).unwrap_or(0);
 
         let _ = fs::create_dir_all(&self.user_dir);
         let cfg_path = self.user_dir.join("config.json");
-        let mut cur_val = read_json_safe(&cfg_path);
+        let mut cur_val = match read_json_object_resilient(&cfg_path) {
+            Ok(v) => v,
+            Err(err) => {
+                if let Some(ref fallback) = self.last_valid_user_cfg {
+                    fallback.clone()
+                } else {
+                    return Err(format!("refusing to overwrite unreadable config.json: {}", err));
+                }
+            }
+        };
         if !cur_val.is_object() {
             cur_val = Value::Object(Map::new());
         }
@@ -662,6 +912,7 @@ impl BundleController {
             let allowed = [
                 "i18n",
                 "metrics",
+                "quota",
                 "sshRemote",
                 "deadlockHealer",
                 "zoomShortcuts",
@@ -707,21 +958,54 @@ impl BundleController {
                 }),
             );
         }
+        if let Some(quota_patch) = patch_obj.get("quota").and_then(|v| v.as_object()) {
+            let mut merged = parse_quota_config(cur_obj.get("quota"));
+            if let Some(b) = quota_patch.get("trackAccountUsage").and_then(|v| v.as_bool()) {
+                merged.track_account_usage = b;
+            }
+            if let Some(db_patch) = quota_patch.get("dailyBudget").and_then(|v| v.as_object()) {
+                if let Some(b) = db_patch.get("enabled").and_then(|v| v.as_bool()) {
+                    merged.daily_budget.enabled = b;
+                }
+                if let Some(m) = db_patch.get("mode").and_then(|v| v.as_str()) {
+                    merged.daily_budget.mode = if m == "custom" {
+                        "custom".to_string()
+                    } else {
+                        "even".to_string()
+                    };
+                }
+                if let Some(arr) = db_patch.get("weights").and_then(|v| v.as_array()) {
+                    let nums: Vec<f64> = arr.iter().filter_map(|v| v.as_f64()).collect();
+                    if nums.len() == 7 {
+                        merged.daily_budget.weights = sanitize_daily_weights(&nums);
+                    }
+                }
+            }
+            cur_obj.insert(
+                "quota".to_string(),
+                json!({
+                    "dailyBudget": {
+                        "enabled": merged.daily_budget.enabled,
+                        "mode": merged.daily_budget.mode,
+                        "weights": merged.daily_budget.weights,
+                    },
+                    "trackAccountUsage": merged.track_account_usage,
+                }),
+            );
+        }
 
         let serialized = serde_json::to_string_pretty(&cur_val)
             .map_err(|e| format!("serialize config error: {}", e))?
             + "\n";
-        let tmp_path = self.user_dir.join("config.json.tmp");
-        fs::write(&tmp_path, serialized.as_bytes())
-            .map_err(|e| format!("write temp config error: {}", e))?;
-        fs::rename(&tmp_path, &cfg_path)
-            .or_else(|_| fs::write(&cfg_path, serialized.as_bytes()))
-            .map_err(|e| format!("commit config error: {}", e))?;
-        let _ = fs::remove_file(&tmp_path);
+        write_file_atomic_with_backup(&cfg_path, serialized.as_bytes())?;
+        self.last_valid_user_cfg = Some(cur_val);
+        if patch_seq > self.last_applied_seq {
+            self.last_applied_seq = patch_seq;
+        }
         // Always invalidate cached file signature so same-tick / same-size updates
         // immediately rebuild `cached_inject_script` and `Page.addScriptToEvaluateOnNewDocument`.
         self.cached_sig.clear();
-        Ok(())
+        Ok(self.last_applied_seq)
     }
 
     pub fn rebuild_if_needed(&mut self) -> bool {
@@ -760,7 +1044,22 @@ impl BundleController {
         let user_cfg = if self.cli.safe_mode {
             Value::Object(Map::new())
         } else {
-            read_json_safe(&self.user_dir.join("config.json"))
+            let cfg_path = self.user_dir.join("config.json");
+            match read_json_object_resilient(&cfg_path) {
+                Ok(val) => {
+                    self.last_valid_user_cfg = Some(val.clone());
+                    val
+                }
+                Err(err) => {
+                    eprintln!("[Sidecar] Transient config read error (keeping active config): {}", err);
+                    if !self.cached_inject_script.is_empty() {
+                        return false;
+                    }
+                    self.last_valid_user_cfg
+                        .clone()
+                        .unwrap_or_else(|| Value::Object(Map::new()))
+                }
+            }
         };
 
         let enabled = if self.cli.safe_mode {
@@ -826,6 +1125,7 @@ impl BundleController {
             theme: false,
             i18n: has_i18n_files && bool_mod("i18n", true),
             metrics: has_metrics_files && bool_mod("metrics", true),
+            quota: has_metrics_files && bool_mod("quota", true),
             ssh_remote: has_metrics_files && bool_mod("sshRemote", false),
             deadlock_healer: has_guards_file && bool_mod("deadlockHealer", true),
             zoom_shortcuts: has_guards_file && bool_mod("zoomShortcuts", true),
@@ -838,6 +1138,12 @@ impl BundleController {
             TypographyConfig::default()
         } else {
             parse_typography_config(user_cfg.get("typography"))
+        };
+
+        let quota = if self.cli.safe_mode {
+            QuotaConfig::default()
+        } else {
+            parse_quota_config(user_cfg.get("quota"))
         };
 
         let ssh_hosts: Vec<String> = user_cfg
@@ -952,6 +1258,7 @@ impl BundleController {
             "telemetryPosition": telemetry_position,
             "modules": modules,
             "typography": typography,
+            "quota": quota,
             "themeVars": theme_vars,
             "selectors": selectors,
         }))
@@ -1008,6 +1315,7 @@ impl BundleController {
             "i18nSkip": skip_vec,
             "modules": modules,
             "typography": typography,
+            "quota": quota,
             "selectors": selectors,
             "userConfig": {
                 "enabled": enabled,
@@ -1017,6 +1325,7 @@ impl BundleController {
                 "contextLimit": context_limit_val,
                 "modules": modules,
                 "typography": typography,
+                "quota": quota,
                 "sshHosts": ssh_hosts,
                 "themeVars": theme_vars,
             },
@@ -1036,6 +1345,7 @@ impl BundleController {
             fallback_context_limit,
             modules,
             typography,
+            quota,
             ssh_hosts,
             allowed_origins,
             endpoints,
@@ -1194,6 +1504,67 @@ mod tests {
         assert_eq!(
             saved2.get("telemetryPosition").and_then(|v| v.as_str()),
             Some("bottom")
+        );
+
+        let _ = fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn test_quota_config_patch_seq_and_backup_recovery() {
+        let tmp_root = env::temp_dir().join(format!(
+            "agy_hud_quota_cfg_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&tmp_root);
+        let _ = fs::create_dir_all(tmp_root.join("core").join("runtime"));
+        let _ = fs::write(
+            tmp_root.join("core").join("runtime").join("50-telemetry-ui.js"),
+            "// metrics stub",
+        );
+        let _ = fs::write(
+            tmp_root.join("core").join("runtime").join("90-tail.js"),
+            "((b)=>{})(__AG_BOOT_PAYLOAD__);",
+        );
+
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        let seq1 = ctrl
+            .apply_user_config_patch(
+                r#"{"_seq":1,"telemetryPosition":"top-right","quota":{"dailyBudget":{"enabled":true,"mode":"custom","weights":[10,10,10,10,10,25,25]},"trackAccountUsage":true}}"#,
+            )
+            .expect("quota patch should succeed");
+        assert_eq!(seq1, 1);
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.telemetry_position, "top-right");
+        assert!(ctrl.active_config.modules.quota);
+        assert!(ctrl.active_config.quota.daily_budget.enabled);
+        assert_eq!(ctrl.active_config.quota.daily_budget.mode, "custom");
+        assert_eq!(
+            ctrl.active_config.quota.daily_budget.weights,
+            [10.0, 10.0, 10.0, 10.0, 10.0, 25.0, 25.0]
+        );
+        assert!(ctrl.active_config.quota.track_account_usage);
+
+        // Partial patch on trackAccountUsage preserves dailyBudget and telemetryPosition
+        let seq2 = ctrl
+            .apply_user_config_patch(r#"{"_seq":2,"quota":{"trackAccountUsage":false}}"#)
+            .expect("partial quota patch should succeed");
+        assert_eq!(seq2, 2);
+        assert!(ctrl.rebuild_if_needed());
+        assert!(!ctrl.active_config.quota.track_account_usage);
+        assert!(ctrl.active_config.quota.daily_budget.enabled);
+        assert_eq!(ctrl.active_config.quota.daily_budget.mode, "custom");
+        assert_eq!(ctrl.active_config.telemetry_position, "top-right");
+
+        // Backup file should exist after second write; corrupt primary and verify recovery
+        let cfg_path = tmp_root.join("user").join("config.json");
+        let bak_path = backup_path_for(&cfg_path);
+        assert!(bak_path.exists(), "backup file must be created before replacement");
+        fs::write(&cfg_path, b"{truncated").expect("simulate corrupted primary file");
+
+        let recovered = read_json_object_resilient(&cfg_path).expect("must recover from .bak");
+        assert_eq!(
+            recovered.get("telemetryPosition").and_then(|v| v.as_str()),
+            Some("top-right")
         );
 
         let _ = fs::remove_dir_all(&tmp_root);

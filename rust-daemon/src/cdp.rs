@@ -2,6 +2,7 @@
 
 use crate::config::{BundleController, ChannelEndpoint};
 use crate::ls_log::get_ls_log_sig;
+use crate::quota::QuotaPayload;
 use crate::sqlite_metrics::{
     MetricsParseOutcome, MetricsReader, get_db_signature, is_valid_uuid, now_epoch_ms,
 };
@@ -27,6 +28,8 @@ pub enum DaemonEvent {
         target_id: String,
         cascade_ids: Vec<String>,
     },
+    RequestQuotaRefresh,
+    QuotaUpdated(QuotaPayload),
     SyncHostThemeMode {
         target_id: String,
         channel: String,
@@ -369,6 +372,9 @@ fn spawn_ws_actor(
                                     });
                                 }
                             }
+                            "__agRequestQuotaRefresh" => {
+                                let _ = event_tx.send(DaemonEvent::RequestQuotaRefresh);
+                            }
                             _ => {}
                         }
                     } else if method == "Page.frameNavigated"
@@ -428,6 +434,7 @@ pub struct CdpManager {
     fallback_backoff_until: HashMap<u16, Instant>,
     target_meta_map: HashMap<String, TargetMeta>,
     target_theme_modes: HashMap<String, String>,
+    latest_quota_json: Option<String>,
     ssh_remote: SshRemoteController,
     last_discovery_at: Option<Instant>,
     run_once: bool,
@@ -442,6 +449,7 @@ impl CdpManager {
             fallback_backoff_until: HashMap::new(),
             target_meta_map: HashMap::new(),
             target_theme_modes: HashMap::new(),
+            latest_quota_json: None,
             ssh_remote: SshRemoteController::new(),
             last_discovery_at: None,
             run_once,
@@ -535,10 +543,48 @@ impl CdpManager {
         }
     }
 
+    fn push_quota_to_target(&self, target_id: &str, bundle: &BundleController) {
+        if !bundle.active_config.enabled || !bundle.active_config.modules.quota {
+            return;
+        }
+        let Some(ref quota_json) = self.latest_quota_json else {
+            return;
+        };
+        let Some(entry) = self.attached.get(target_id) else {
+            return;
+        };
+        if entry.is_swarm_iframe {
+            return;
+        }
+        let expr = format!(
+            "(typeof window.__ag_render_quota === 'function' && window.__ag_render_quota({}))",
+            quota_json
+        );
+        entry.call_fire_and_forget(
+            "Runtime.evaluate",
+            json!({ "expression": expr, "returnByValue": false }),
+        );
+    }
+
+    pub fn on_quota_updated(&mut self, payload: QuotaPayload, bundle: &BundleController) {
+        let Ok(serialized) = serde_json::to_string(&payload) else {
+            return;
+        };
+        self.latest_quota_json = Some(serialized);
+        if !bundle.active_config.enabled || !bundle.active_config.modules.quota {
+            return;
+        }
+        let ids: Vec<String> = self.attached.keys().cloned().collect();
+        for id in ids {
+            self.push_quota_to_target(&id, bundle);
+        }
+    }
+
     pub fn on_config_updated(
         &mut self,
         bundle: &mut BundleController,
         metrics_reader: &mut MetricsReader,
+        applied_seq: u64,
     ) {
         let prev_cfg = bundle.active_config.clone();
         bundle.rebuild_if_needed();
@@ -553,16 +599,19 @@ impl CdpManager {
 
         let i18n_turned_on = !prev_cfg.modules.i18n && next_cfg.modules.i18n;
         let metrics_turned_on = !prev_cfg.modules.metrics && next_cfg.modules.metrics;
+        let quota_turned_on = !prev_cfg.modules.quota && next_cfg.modules.quota;
         let ssh_changed = prev_cfg.modules.ssh_remote != next_cfg.modules.ssh_remote;
 
         let live_apply_expr = if can_live_apply {
             let mut payload = json!({
                 "version": bundle.cached_patch_version,
                 "enabled": next_cfg.enabled,
+                "appliedSeq": applied_seq,
                 "telemetryCacheMode": next_cfg.telemetry_cache_mode,
                 "telemetryPosition": next_cfg.telemetry_position,
                 "modules": next_cfg.modules,
                 "typography": next_cfg.typography,
+                "quota": next_cfg.quota,
             });
             if metrics_turned_on {
                 payload["cssText"] = Value::String(bundle.cached_base_css.clone());
@@ -603,8 +652,14 @@ impl CdpManager {
             if !live_applied {
                 let _ = self.inject_into_target(&id, bundle);
                 self.sync_metrics_for_target(&id, true, bundle, metrics_reader);
-            } else if metrics_turned_on || ssh_changed {
-                self.sync_metrics_for_target(&id, true, bundle, metrics_reader);
+                self.push_quota_to_target(&id, bundle);
+            } else {
+                if metrics_turned_on || ssh_changed {
+                    self.sync_metrics_for_target(&id, true, bundle, metrics_reader);
+                }
+                if quota_turned_on || metrics_turned_on {
+                    self.push_quota_to_target(&id, bundle);
+                }
             }
         }
     }
@@ -783,6 +838,7 @@ impl CdpManager {
         if !ok {
             if self.inject_into_target(target_id, bundle) {
                 self.sync_metrics_for_target(target_id, true, bundle, metrics_reader);
+                self.push_quota_to_target(target_id, bundle);
             }
         }
     }
@@ -1029,6 +1085,7 @@ impl CdpManager {
             let _ = entry.call_sync("Runtime.addBinding", json!({ "name": "__agRequestMetrics" }), 1200);
             let _ = entry.call_sync("Runtime.addBinding", json!({ "name": "__agSyncHostThemeMode" }), 1200);
             let _ = entry.call_sync("Runtime.addBinding", json!({ "name": "__agHudUpdateConfig" }), 1200);
+            let _ = entry.call_sync("Runtime.addBinding", json!({ "name": "__agRequestQuotaRefresh" }), 1200);
         }
 
         println!(
@@ -1065,6 +1122,7 @@ impl CdpManager {
         }
 
         self.sync_metrics_for_target(&tid, true, bundle, metrics_reader);
+        self.push_quota_to_target(&tid, bundle);
     }
 
     pub fn sync_tick(&mut self, bundle: &mut BundleController, metrics_reader: &mut MetricsReader) {

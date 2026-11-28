@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-28T09:56:28.073Z",
+  "generatedAt": "2026-11-28T10:54:18.753Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -31530,87 +31530,6 @@
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:23:31.779Z",
       "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <div> · #voice-picker-name"
-    },
-    "Fola, voice 1 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-0（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-0（属性 aria-label）"
-    },
-    "Arlo, voice 2 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-1（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-1（属性 aria-label）"
-    },
-    "Cleo, voice 3 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-2（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-2（属性 aria-label）"
-    },
-    "Finn, voice 4 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-3（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-3（属性 aria-label）"
-    },
-    "Gero, voice 5 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-4（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-4（属性 aria-label）"
-    },
-    "Lora, voice 6 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-5（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-5（属性 aria-label）"
-    },
-    "Neno, voice 7 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-6（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-6（属性 aria-label）"
-    },
-    "Olin, voice 8 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-7（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-7（属性 aria-label）"
-    },
-    "Tari, voice 9 of 9": {
-      "location": "系统设置 · 语音与听写",
-      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-8（属性 aria-label））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:23:31.780Z",
-      "liveDomContext": "弹出对话框「Choose Antigravity's Voice」内的 <button> · #voice-picker-dot-8（属性 aria-label）"
     },
     "Search references via Git Bash": {
       "location": "Worktree、分支与 Git",

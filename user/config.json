@@ -9,6 +9,7 @@
     "theme": false,
     "i18n": true,
     "metrics": true,
+    "quota": true,
     "sshRemote": false,
     "deadlockHealer": false,
     "zoomShortcuts": false,
@@ -20,6 +21,14 @@
     "enabled": false,
     "replyFontSize": 15,
     "uiFontSize": 14
+  },
+  "quota": {
+    "dailyBudget": {
+      "enabled": false,
+      "mode": "even",
+      "weights": [14, 14, 14, 14, 14, 15, 15]
+    },
+    "trackAccountUsage": false
   },
   "sshHosts": [],
   "themeVars": {}

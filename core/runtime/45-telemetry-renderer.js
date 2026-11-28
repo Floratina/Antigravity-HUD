@@ -73,6 +73,364 @@
     return s.endsWith('%') ? s.slice(0, -1) : s || '0.0';
   }
 
+  const AG_WEEKDAY_ZH = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+  function formatQuotaPctHud(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return '--';
+    const clamped = Math.max(0, Math.min(100, num));
+    if (clamped >= 99.95) return '100';
+    if (clamped <= 0.05) return '0';
+    const fixed1 = Math.round(clamped * 10) / 10;
+    return Number.isInteger(fixed1) ? String(fixed1) : fixed1.toFixed(1);
+  }
+
+  function formatQuotaCountdownHud(resetTime, resetMs, remainingPct, nowMs) {
+    const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    let targetMs = Number.isFinite(Number(resetMs)) && Number(resetMs) > 0 ? Number(resetMs) : 0;
+    if (!targetMs && typeof resetTime === 'string' && resetTime.trim()) {
+      const parsed = Date.parse(resetTime);
+      if (Number.isFinite(parsed) && parsed > 0) targetMs = parsed;
+    }
+    if (!targetMs) {
+      return Number(remainingPct) >= 99.9 ? '已满额' : '';
+    }
+    const diffMs = targetMs - now;
+    if (diffMs <= 0) {
+      return Number(remainingPct) >= 99.9 ? '已满额' : '即将重置';
+    }
+    const totalMin = Math.floor(diffMs / 60000);
+    if (totalMin < 1) return '即将重置';
+    const days = Math.floor(totalMin / 1440);
+    const hours = Math.floor((totalMin % 1440) / 60);
+    const mins = totalMin % 60;
+    if (days >= 1) {
+      return hours > 0 ? days + ' 天 ' + hours + ' 小时后重置' : days + ' 天后重置';
+    }
+    if (hours >= 1) {
+      return mins > 0 ? hours + ' 小时 ' + mins + ' 分钟后重置' : hours + ' 小时后重置';
+    }
+    return mins + ' 分钟后重置';
+  }
+
+  function computeWeeklyBudgetMarkers(dailyBudgetCfg, resetTime, resetMs, nowMs) {
+    if (!dailyBudgetCfg || !dailyBudgetCfg.enabled) return null;
+    const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    let targetMs = Number.isFinite(Number(resetMs)) && Number(resetMs) > 0 ? Number(resetMs) : 0;
+    if (!targetMs && typeof resetTime === 'string' && resetTime.trim()) {
+      const parsed = Date.parse(resetTime);
+      if (Number.isFinite(parsed) && parsed > 0) targetMs = parsed;
+    }
+
+    const weekMs = 7 * 86400000;
+    const hasCycleAnchor = targetMs > now - 3600000 && targetMs <= now + weekMs + 86400000;
+    const cycleStartMs = hasCycleAnchor ? targetMs - weekMs : 0;
+    const startWeekday = hasCycleAnchor ? (new Date(cycleStartMs).getDay() + 6) % 7 : 0;
+
+    const isCustom = dailyBudgetCfg.mode === 'custom';
+    const rawWeights =
+      isCustom && Array.isArray(dailyBudgetCfg.weights) && dailyBudgetCfg.weights.length === 7
+        ? dailyBudgetCfg.weights
+        : [1, 1, 1, 1, 1, 1, 1];
+
+    const ordered = [];
+    let totalW = 0;
+    for (let d = 0; d < 7; d++) {
+      const wd = isCustom ? (startWeekday + d) % 7 : d;
+      const w = Math.max(0, Number(rawWeights[wd]) || 0);
+      ordered.push({ dayIdx: d, weekdayIdx: wd, weekdayLabel: AG_WEEKDAY_ZH[wd], weight: w });
+      totalW += w;
+    }
+    if (totalW <= 0) {
+      for (let d = 0; d < 7; d++) {
+        ordered[d].weight = 1;
+      }
+      totalW = 7;
+    }
+
+    const ticks = [];
+    let accum = 0;
+    for (let d = 0; d < 7; d++) {
+      const pctShare = (ordered[d].weight / totalW) * 100;
+      accum += pctShare;
+      ordered[d].cumPct = Math.min(100, accum);
+      ordered[d].sharePct = pctShare;
+      if (d < 6 && accum > 0.5 && accum < 99.5) {
+        ticks.push({
+          pct: Number(accum.toFixed(2)),
+          dayIndex: d + 1,
+          weekdayLabel: ordered[d].weekdayLabel
+        });
+      }
+    }
+
+    let todayDayIdx = -1;
+    let todayTargetPct = null;
+    let todayWeekdayLabel = '';
+    if (hasCycleAnchor) {
+      const elapsedDays = Math.floor((now - cycleStartMs) / 86400000);
+      todayDayIdx = Math.max(0, Math.min(6, elapsedDays));
+      todayTargetPct = Number(ordered[todayDayIdx].cumPct.toFixed(1));
+      todayWeekdayLabel = ordered[todayDayIdx].weekdayLabel;
+    }
+
+    return {
+      isCustom,
+      ticks,
+      ordered,
+      todayDayIdx,
+      todayTargetPct,
+      todayWeekdayLabel
+    };
+  }
+
+  function renderQuotaBarItemHtml(bucket, opts) {
+    if (!bucket) return '';
+    const o = opts || {};
+    const winKind = bucket.windowKind === 'monthly' ? 'monthly' : bucket.windowKind === '5h' ? '5h' : 'weekly';
+    const defaultLabel = winKind === '5h' ? '5 小时限额' : winKind === 'monthly' ? '每月限额' : '每周限额';
+    const labelText = o.labelOverride || defaultLabel;
+    const remPct = Math.max(0, Math.min(100, Number(bucket.remainingPct) || 0));
+    const usedPct = Math.max(0, Math.min(100, Number(bucket.usedPct != null ? bucket.usedPct : 100 - remPct)));
+    const remStr = formatQuotaPctHud(remPct);
+    const toneClass = remPct <= 15 ? ' is-crit' : remPct <= 30 ? ' is-warn' : '';
+
+    const trackAcct = Boolean(o.trackAccountUsage);
+    const acct = trackAcct && bucket.accountUsage && typeof bucket.accountUsage === 'object' ? bucket.accountUsage : null;
+
+    let segsHtml = '';
+    let acctRowHtml = '';
+    let trackTipParts = [];
+
+    if (acct) {
+      const selfPct = Math.max(0, Math.min(usedPct, Number(acct.selfUsedPct) || 0));
+      const otherPct = Math.max(0, Number((usedPct - selfPct).toFixed(1)));
+      const extPct = Math.max(0, Number(acct.externalUsedPct) || 0);
+      const basePct = Math.max(0, Number(acct.baselineUsedPct) || 0);
+      const localTok = Number(acct.localTokens) || 0;
+      const localCalls = Number(acct.localCalls) || 0;
+
+      segsHtml =
+        '<div class="ag-tt-seg ag-tt-quota-fill ag-tt-quota-fill-self' +
+        toneClass +
+        '" style="width:' +
+        selfPct.toFixed(1) +
+        '%"></div>' +
+        '<div class="ag-tt-seg ag-tt-quota-fill-other' +
+        toneClass +
+        '" style="width:' +
+        otherPct.toFixed(1) +
+        '%"></div>';
+
+      const subPieces = [];
+      if (selfPct >= 0.1 || localCalls > 0) {
+        subPieces.push('本账号约 ' + formatQuotaPctHud(selfPct) + '%');
+      }
+      if (otherPct >= 0.1) {
+        subPieces.push((extPct >= 0.1 ? '群组其他约 ' : '追踪前 ') + formatQuotaPctHud(otherPct) + '%');
+      } else if (localTok > 0) {
+        subPieces.push(fmtTokHud(localTok) + ' tok');
+      }
+      if (subPieces.length === 0 && usedPct < 0.1) {
+        subPieces.push('本账号 0%');
+      }
+      const acctDetailTip =
+        '当前账号本机约 ' +
+        formatQuotaPctHud(selfPct) +
+        '%（' +
+        fmtTokHud(localTok) +
+        ' tok · ' +
+        localCalls +
+        ' 次）' +
+        (extPct >= 0.1 ? ' · 群组其他约 ' + formatQuotaPctHud(extPct) + '%' : '') +
+        (basePct >= 0.1 ? ' · 开启前基线 ' + formatQuotaPctHud(basePct) + '%' : '');
+      trackTipParts.push(acctDetailTip);
+
+      if (subPieces.length > 0) {
+        acctRowHtml =
+          '<div class="ag-tt-quota-acct" title="' +
+          escapeStatusHtml(acctDetailTip) +
+          '">' +
+          escapeStatusHtml(subPieces.join(' · ')) +
+          '</div>';
+      }
+    } else {
+      segsHtml =
+        '<div class="ag-tt-seg ag-tt-quota-fill' +
+        toneClass +
+        '" style="width:' +
+        usedPct.toFixed(1) +
+        '%"></div>';
+    }
+
+    let ticksHtml = '';
+    if (winKind === 'weekly' && o.dailyBudget && o.dailyBudget.enabled) {
+      const markers = computeWeeklyBudgetMarkers(o.dailyBudget, bucket.resetTime, bucket.resetMs, o.nowMs);
+      if (markers && markers.ticks.length > 0) {
+        let markBits = '';
+        for (let i = 0; i < markers.ticks.length; i++) {
+          markBits +=
+            '<span class="ag-tt-quota-tick" style="left:' + markers.ticks[i].pct + '%"></span>';
+        }
+        if (markers.todayTargetPct != null && markers.todayTargetPct > 0.5 && markers.todayTargetPct < 99.5) {
+          markBits +=
+            '<span class="ag-tt-quota-today" style="left:' + markers.todayTargetPct + '%"></span>';
+        }
+        ticksHtml = '<div class="ag-tt-quota-ticks" aria-hidden="true">' + markBits + '</div>';
+
+        const budgetTip =
+          (markers.isCustom ? '周额度每日参考（自定义 · 周一至周日）' : '周额度每日参考（7 天均分）') +
+          (markers.todayDayIdx >= 0
+            ? ' · 今日第 ' +
+              (markers.todayDayIdx + 1) +
+              '/7 天（' +
+              markers.todayWeekdayLabel +
+              '），建议累计 ≤ ' +
+              formatQuotaPctHud(markers.todayTargetPct) +
+              '%，当前已用 ' +
+              formatQuotaPctHud(usedPct) +
+              '%'
+            : ' · 当前已用 ' + formatQuotaPctHud(usedPct) + '%');
+        trackTipParts.push(budgetTip);
+      }
+    }
+
+    const countdownText = formatQuotaCountdownHud(bucket.resetTime, bucket.resetMs, remPct, o.nowMs);
+    const trackTitleAttr =
+      trackTipParts.length > 0 ? ' title="' + escapeStatusHtml(trackTipParts.join('\n')) + '"' : '';
+
+    return (
+      '<div class="ag-tt-quota-bar-item' +
+      (o.isFullRow ? ' is-fullrow' : '') +
+      '">' +
+      '<div class="ag-tt-quota-bar-top">' +
+      '<span class="ag-tt-quota-bar-lbl">' +
+      escapeStatusHtml(labelText) +
+      '</span>' +
+      '<span class="ag-tt-quota-bar-val' +
+      toneClass +
+      '">' +
+      escapeStatusHtml(remStr + '% 剩余') +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-tt-track ag-tt-quota-track' +
+      (acct ? ' is-dual' : '') +
+      '"' +
+      trackTitleAttr +
+      '>' +
+      segsHtml +
+      ticksHtml +
+      '</div>' +
+      (countdownText ? '<div class="ag-tt-quota-sub">' + escapeStatusHtml(countdownText) + '</div>' : '') +
+      acctRowHtml +
+      '</div>'
+    );
+  }
+
+  function renderQuotaSectionHtml(quotaPayload, runtimeCfg, nowMs) {
+    const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
+    const mods = cfg.modules || (typeof MODULES !== 'undefined' ? MODULES : {});
+    if (mods.quota === false) return '';
+    if (!quotaPayload || !quotaPayload.available || !Array.isArray(quotaPayload.pools) || quotaPayload.pools.length === 0) {
+      return '';
+    }
+
+    const quotaCfg = cfg.quota || {};
+    const dailyBudget = quotaCfg.dailyBudget || { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] };
+    const trackAccountUsage = Boolean(quotaCfg.trackAccountUsage);
+    const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+
+    const pools = quotaPayload.pools;
+    const findPool = (k) => {
+      for (let i = 0; i < pools.length; i++) {
+        if (pools[i] && pools[i].poolKey === k) return pools[i];
+      }
+      return null;
+    };
+
+    const geminiPool = findPool('Gemini');
+    const thirdPartyPool = findPool('Claude & GPT');
+    const extraFullPools = [];
+    for (let i = 0; i < pools.length; i++) {
+      const p = pools[i];
+      if (!p || !p.isAvailable) continue;
+      if (p.poolKey !== 'Gemini' && p.poolKey !== 'Claude & GPT') {
+        extraFullPools.push(p);
+      }
+    }
+
+    const renderColumn = (pool, fallbackTitle) => {
+      const title = (pool && pool.poolLabel) || fallbackTitle;
+      const bars = [];
+      if (pool && pool.longWindow) {
+        bars.push(
+          renderQuotaBarItemHtml(pool.longWindow, {
+            dailyBudget,
+            trackAccountUsage,
+            nowMs: now
+          })
+        );
+      }
+      if (pool && pool.shortWindow) {
+        bars.push(
+          renderQuotaBarItemHtml(pool.shortWindow, {
+            dailyBudget,
+            trackAccountUsage,
+            nowMs: now
+          })
+        );
+      }
+      if (bars.length === 0) {
+        bars.push('<div class="ag-tt-quota-empty">暂无数据</div>');
+      }
+      return (
+        '<div class="ag-tt-quota-col">' +
+        '<div class="ag-tt-quota-col-hdr">' +
+        escapeStatusHtml(title) +
+        '</div>' +
+        bars.join('') +
+        '</div>'
+      );
+    };
+
+    let fullRowsHtml = '';
+    for (let i = 0; i < extraFullPools.length; i++) {
+      const ep = extraFullPools[i];
+      const bucket = ep.longWindow || ep.shortWindow;
+      if (!bucket) continue;
+      const winText = bucket.windowKind === 'monthly' ? '每月限额' : bucket.windowKind === '5h' ? '5 小时限额' : '每周限额';
+      fullRowsHtml +=
+        '<div class="ag-tt-quota-fullrow">' +
+        renderQuotaBarItemHtml(bucket, {
+          labelOverride: (ep.poolLabel || ep.poolKey) + ' · ' + winText,
+          dailyBudget,
+          trackAccountUsage,
+          nowMs: now,
+          isFullRow: true
+        }) +
+        '</div>';
+    }
+
+    const tierBadge = quotaPayload.account && quotaPayload.account.tierBadge ? String(quotaPayload.account.tierBadge) : '';
+    const staleTag = quotaPayload.isStale ? ' · 缓存' : '';
+
+    return (
+      '<div class="ag-tt-quota">' +
+      '<div class="ag-tt-quota-hdr">' +
+      '<span class="ag-tt-quota-title">用量' +
+      escapeStatusHtml(staleTag) +
+      '</span>' +
+      (tierBadge ? '<span class="ag-tt-quota-tier">' + escapeStatusHtml(tierBadge) + '</span>' : '') +
+      '</div>' +
+      '<div class="ag-tt-quota-grid">' +
+      renderColumn(geminiPool, 'Gemini 模型') +
+      renderColumn(thirdPartyPool, 'Claude 与 GPT 模型') +
+      '</div>' +
+      fullRowsHtml +
+      '</div>'
+    );
+  }
+
   function buildDefaultStatusDotHtml(stats) {
     if (stats && typeof stats.statusDotHtml === 'string' && stats.statusDotHtml) {
       return stats.statusDotHtml;
@@ -234,7 +592,7 @@
     );
   }
 
-  function renderMetricsTooltipFromStats(stats, runtimeCfg) {
+  function renderMetricsTooltipFromStats(stats, runtimeCfg, quotaPayload, nowMs) {
     if (!stats) return '';
     const genIdx = Number(stats.genIdx) || 1;
     const hasStepTps = stats.stepTps != null && Number.isFinite(Number(stats.stepTps));
@@ -528,6 +886,9 @@
       '</svg>' +
       '</button>';
 
+    const activeQuota = quotaPayload !== undefined ? quotaPayload : window.__ag_quota_payload;
+    const quotaSectionHtml = renderQuotaSectionHtml(activeQuota, runtimeCfg, nowMs);
+
     return (
       '<div class="ag-tt-wrap ' +
       ctxLevelClass +
@@ -706,6 +1067,7 @@
       '</div>' +
       '</div>' +
       '</div>' +
+      quotaSectionHtml +
       prefsDrawerHtml +
       '<div class="ag-tt-footer-clip">' +
       '<div class="ag-tt-footer">' +
@@ -730,9 +1092,14 @@
     );
   }
 
-  function hydrateTelemetryHtmlInPlace(payload, runtimeCfg) {
+  function hydrateTelemetryHtmlInPlace(payload, runtimeCfg, quotaPayload, nowMs) {
     if (!payload || !payload.hasData || !payload.stats) return payload;
     payload.inlineHtml = renderInlineTelemetryFromStats(payload.stats, runtimeCfg);
-    payload.tooltipHtml = renderMetricsTooltipFromStats(payload.stats, runtimeCfg);
+    payload.tooltipHtml = renderMetricsTooltipFromStats(
+      payload.stats,
+      runtimeCfg,
+      quotaPayload !== undefined ? quotaPayload : window.__ag_quota_payload,
+      nowMs
+    );
     return payload;
   }

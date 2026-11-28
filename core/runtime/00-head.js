@@ -24,6 +24,7 @@
       theme: false,
       i18n: true,
       metrics: true,
+      quota: true,
       sshRemote: false,
       deadlockHealer: true,
       zoomShortcuts: true,
@@ -38,6 +39,35 @@
     reply: { min: 12, max: 20, def: 15 },
     ui: { min: 12, max: 18, def: 14 }
   };
+
+  const DEFAULT_DAILY_BUDGET_WEIGHTS = [14, 14, 14, 14, 14, 15, 15];
+
+  function normalizeQuotaConfig(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const db = src.dailyBudget && typeof src.dailyBudget === 'object' ? src.dailyBudget : {};
+    let weights = DEFAULT_DAILY_BUDGET_WEIGHTS.slice();
+    if (Array.isArray(db.weights) && db.weights.length === 7) {
+      let sum = 0;
+      const cleaned = [];
+      for (let i = 0; i < 7; i++) {
+        const n = Number(db.weights[i]);
+        const v = Number.isFinite(n) ? Math.round(Math.min(100, Math.max(0, n)) * 10) / 10 : 0;
+        cleaned.push(v);
+        sum += v;
+      }
+      if (sum > 0) weights = cleaned;
+    }
+    return {
+      dailyBudget: {
+        enabled: Boolean(db.enabled),
+        mode: db.mode === 'custom' ? 'custom' : 'even',
+        weights
+      },
+      trackAccountUsage: Boolean(src.trackAccountUsage)
+    };
+  }
+
+  window.__ag_normalize_quota_cfg = normalizeQuotaConfig;
 
   function normalizeTypographyConfig(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
@@ -55,6 +85,7 @@
   }
 
   const TYPOGRAPHY = normalizeTypographyConfig(boot.typography);
+  const QUOTA_CFG = normalizeQuotaConfig(boot.quota);
 
   window.__ag_hud_runtime_cfg = {
     backend: boot.backend || 'node-daemon',
@@ -64,6 +95,7 @@
     telemetryPosition: boot.telemetryPosition === 'top-right' ? 'top-right' : 'bottom',
     modules: Object.assign({}, MODULES),
     typography: Object.assign({}, TYPOGRAPHY),
+    quota: QUOTA_CFG,
     sshHostsCount:
       boot.userConfig && Array.isArray(boot.userConfig.sshHosts) ? boot.userConfig.sshHosts.length : 0
   };
@@ -350,7 +382,12 @@
       try { window.__ag_theme_mode_observer.disconnect(); } catch (e) {}
       window.__ag_theme_mode_observer = null;
     }
+    if (window.__ag_quota_tick_timer) {
+      try { clearInterval(window.__ag_quota_tick_timer); } catch (e) {}
+      window.__ag_quota_tick_timer = null;
+    }
     window.__ag_metrics_by_cid = {};
+    window.__ag_quota_payload = null;
     window.__ag_zoom_keydown_fn = null;
     window.__ag_settings_click_fn = null;
     window.__ag_i18n_collector = null;
