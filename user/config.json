@@ -3,6 +3,7 @@
   "channel": "auto",
   "preset": "codex-pure-white",
   "telemetryCacheMode": "session",
+  "telemetryPosition": "bottom",
   "contextLimit": "auto",
   "modules": {
     "theme": false,

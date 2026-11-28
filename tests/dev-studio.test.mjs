@@ -136,6 +136,7 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
 
   const attrs = new Map();
   const styleProps = new Map();
+  const nodesById = new Map();
   const fakeDocEl = {
     setAttribute: (k, v) => attrs.set(k, String(v)),
     getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
@@ -147,16 +148,39 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
     }
   };
   const fakeHead = {
-    appendChild: () => {},
-    insertBefore: () => {}
+    appendChild: (el) => {
+      if (el) {
+        el.parentNode = fakeHead;
+        if (el.id) nodesById.set(el.id, el);
+      }
+    },
+    insertBefore: (el) => {
+      if (el) {
+        el.parentNode = fakeHead;
+        if (el.id) nodesById.set(el.id, el);
+      }
+    }
   };
   const fakeDoc = {
     documentElement: fakeDocEl,
     head: fakeHead,
     body: null,
     getElementsByTagName: () => [fakeHead],
-    getElementById: () => null,
-    createElement: () => ({ id: '', textContent: '', style: {}, setAttribute: () => {}, remove: () => {} }),
+    getElementById: (id) => nodesById.get(id) || null,
+    createElement: () => {
+      const el = {
+        id: '',
+        textContent: '',
+        parentNode: null,
+        style: {},
+        setAttribute: () => {},
+        remove: () => {
+          if (el.id && nodesById.get(el.id) === el) nodesById.delete(el.id);
+          el.parentNode = null;
+        }
+      };
+      return el;
+    },
     querySelectorAll: () => [],
     addEventListener: () => {}
   };
@@ -195,31 +219,168 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
   };
   vm.runInNewContext(combined, sandbox);
 
-  // Disabled by default: no custom attribute or vars on <html>
+  // Disabled by default: no custom attribute or typography style tag
   assert.equal(attrs.get('data-ag-custom-typography'), undefined);
-  assert.equal(styleProps.size, 0);
+  assert.equal(nodesById.get('ag-hud-typography-vars'), undefined);
 
-  // Enable master switch & verify independent scales
+  // Enable master switch & verify dedicated <style id="ag-hud-typography-vars">
   win.__ag_update_hud_config({ typography: { enabled: true, replyFontSize: 15, uiFontSize: 14 } });
   assert.equal(attrs.get('data-ag-custom-typography'), '1');
-  assert.equal(styleProps.get('--ag-reply-font-size'), '15px');
-  assert.equal(styleProps.get('--ag-ui-font-size'), '14px');
-  assert.equal(styleProps.get('--ag-ui-font-scale'), '1');
-  assert.notEqual(styleProps.get('--ag-reply-font-scale'), '1');
+  const typoStyle = nodesById.get('ag-hud-typography-vars');
+  assert.ok(typoStyle, 'Expected dedicated #ag-hud-typography-vars style tag');
+  assert.ok(typoStyle.textContent.includes('--ag-reply-font-size: 15px'));
+  assert.ok(typoStyle.textContent.includes('--ag-ui-font-size: 14px'));
+  assert.ok(typoStyle.textContent.includes('--ag-ui-font-scale: 1;'));
+  assert.ok(!typoStyle.textContent.includes('--ag-reply-font-scale: 1;'));
   assert.equal(sentPatches.length, 1);
   assert.deepEqual(sentPatches[0].typography, { enabled: true, replyFontSize: 15, uiFontSize: 14 });
 
-  // Card HTML includes master switch and both sub-controls
+  // Heartbeat self-heals if host strips data-ag-custom-typography or #ag-hud-typography-vars
+  attrs.delete('data-ag-custom-typography');
+  typoStyle.remove();
+  win.__ag_hud_hb(Date.now(), '2.0.0-test');
+  assert.equal(attrs.get('data-ag-custom-typography'), '1');
+  assert.ok(nodesById.get('ag-hud-typography-vars'));
+
+  // Card HTML includes master switch, position control, and typography sub-controls
   const html = win.__test_buildCard();
+  assert.ok(html.includes('仪表盘显示位置'));
+  assert.ok(html.includes('对话框底部'));
+  assert.ok(html.includes('窗口右上角'));
   assert.ok(html.includes('自定义字号'));
   assert.ok(html.includes('回答区域字号'));
   assert.ok(html.includes('系统界面字号'));
   assert.ok(html.includes('15px'));
   assert.ok(html.includes('14px'));
 
+  // Position patch updates runtime config and triggers rerender callback with positionChanged=true
+  let rerenderArg = null;
+  win.__ag_rerender_cached_telemetry = (posChanged) => {
+    rerenderArg = posChanged;
+  };
+  assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'bottom');
+  win.__ag_update_hud_config({ telemetryPosition: 'top-right' });
+  assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'top-right');
+  assert.equal(rerenderArg, true);
+  assert.deepEqual(sentPatches[sentPatches.length - 1], { telemetryPosition: 'top-right' });
+
+  // Live runtime config apply from Sidecar handles position rollback
+  rerenderArg = null;
+  win.__ag_apply_runtime_config({ telemetryPosition: 'bottom' });
+  assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'bottom');
+  assert.equal(rerenderArg, true);
+
   // Teardown cleanly restores host DOM
   win.__ag_teardown_hud();
   assert.equal(attrs.get('data-ag-custom-typography'), undefined);
-  assert.equal(styleProps.get('--ag-reply-font-size'), undefined);
-  assert.equal(styleProps.get('--ag-ui-font-size'), undefined);
+  assert.equal(nodesById.get('ag-hud-typography-vars'), undefined);
+});
+
+test('50-telemetry-ui locates deeply nested side-question header actions container', () => {
+  const part50 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '50-telemetry-ui.js'), 'utf8');
+  const injected =
+    part50 +
+    '\nwindow.__test_findSideTopbarContext = findSideTopbarContext;\n';
+
+  function makeNode(tag, attrs = {}, rect = { left: 992, top: 70, width: 707, height: 40 }) {
+    const node = {
+      tagName: tag.toUpperCase(),
+      attrs: { ...attrs },
+      children: [],
+      parentElement: null,
+      style: {},
+      getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      removeAttribute(k) { delete this.attrs[k]; },
+      getBoundingClientRect() { return rect; },
+      appendChild(child) {
+        child.parentElement = this;
+        this.children.push(child);
+        return child;
+      },
+      contains(target) {
+        let c = target;
+        while (c) {
+          if (c === this) return true;
+          c = c.parentElement;
+        }
+        return false;
+      },
+      matches(sel) {
+        const parts = sel.split(',').map((s) => s.trim());
+        for (const p of parts) {
+          const m = p.match(/^\[data-testid="([^"]+)"\]$/);
+          if (m && this.attrs['data-testid'] === m[1]) return true;
+        }
+        return false;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        const walk = (n) => {
+          for (const ch of n.children) {
+            if (ch.matches(sel)) out.push(ch);
+            walk(ch);
+          }
+        };
+        walk(this);
+        return out;
+      },
+      querySelector(sel) {
+        return this.querySelectorAll(sel)[0] || null;
+      },
+      get lastElementChild() { return this.children[this.children.length - 1] || null; }
+    };
+    return node;
+  }
+
+  // Simulate deep 7-level nesting between sideHdrParent and side-question-tab-content
+  const body = makeNode('body', {}, { left: 0, top: 0, width: 1707, height: 1017 });
+  const sideRoot = body.appendChild(makeNode('div', {}, { left: 992, top: 70, width: 707, height: 939 }));
+  const sideHdr = sideRoot.appendChild(makeNode('div', {}, { left: 992, top: 70, width: 707, height: 40 }));
+  const titleWrap = sideHdr.appendChild(makeNode('div', {}, { left: 1004, top: 80, width: 500, height: 20 }));
+  titleWrap.appendChild(makeNode('span', { 'data-testid': 'side-question-tab-header-title' }, { left: 1004, top: 80, width: 500, height: 20 }));
+  const actionsWrap = sideHdr.appendChild(makeNode('div', {}, { left: 1631, top: 76, width: 60, height: 28 }));
+  const innerBtns = actionsWrap.appendChild(makeNode('div', {}, { left: 1631, top: 76, width: 60, height: 28 }));
+  const promoteSpan = innerBtns.appendChild(makeNode('span', {}, { left: 1631, top: 76, width: 28, height: 28 }));
+  promoteSpan.appendChild(makeNode('button', { 'data-testid': 'side-question-tab-promote' }, { left: 1631, top: 76, width: 28, height: 28 }));
+  innerBtns.appendChild(makeNode('button', { 'data-testid': 'side-question-tab-delete' }, { left: 1663, top: 76, width: 28, height: 28 }));
+
+  let deep = sideRoot;
+  for (let d = 0; d < 7; d++) {
+    deep = deep.appendChild(makeNode('div', {}, { left: 992, top: 110, width: 707, height: 899 }));
+  }
+  const sideContent = deep.appendChild(makeNode('div', { 'data-testid': 'side-question-tab-content' }, { left: 992, top: 110, width: 707, height: 899 }));
+
+  const win = {
+    location: { pathname: '/' },
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    __ag_cleanup_fns: []
+  };
+  const sandbox = {
+    window: win,
+    document: {
+      body,
+      hidden: false,
+      getElementById: () => null,
+      querySelector: (sel) => body.querySelector(sel),
+      querySelectorAll: (sel) => body.querySelectorAll(sel),
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    },
+    history: { pushState: () => {}, replaceState: () => {} },
+    MODULES: { metrics: false },
+    SELECTORS: { inputBoxId: 'antigravity.agentSidePanelInputBox' },
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {}
+  };
+  vm.runInNewContext(injected, sandbox);
+
+  const ctx = win.__test_findSideTopbarContext({ key: 'side', container: sideContent, inputBox: sideContent });
+  assert.ok(ctx, 'findSideTopbarContext must locate deeply nested side header');
+  assert.equal(ctx.headerRow, sideHdr);
+  assert.equal(ctx.targetContainer, actionsWrap);
+  assert.equal(ctx.prependToContainer, true);
 });

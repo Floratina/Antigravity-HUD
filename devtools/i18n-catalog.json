@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-27T14:32:02.704Z",
+  "generatedAt": "2026-11-28T08:37:07.798Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -164,9 +164,9 @@
     },
     "Artifacts": {
       "location": "代码审查、Diff 与文件变更",
-      "context": "展示本次对话生成的计划书、报告等交付工件（Artifact）列表标题",
+      "context": "展示本次对话生成的计划书、报告等构建产物（Artifact）列表标题",
       "uiRole": "标签页 / 标题",
-      "lastTranslation": "工件",
+      "lastTranslation": "构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -469,7 +469,7 @@
       "lastTranslation": "对话",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Shortcuts": {
@@ -729,7 +729,7 @@
       "lastTranslation": "插件市场",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Token Usage": {
@@ -3606,7 +3606,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "Markdown 工件宽度",
+      "lastTranslation": "Markdown 构建产物宽度",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -3616,7 +3616,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的功能开关或选项下方说明文字，解释开启或修改后的行为",
       "uiRole": "设置说明文字",
-      "lastTranslation": "Markdown 文档工件的默认阅读宽度。",
+      "lastTranslation": "Markdown 构建产物的默认阅读宽度。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -4046,7 +4046,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "工件审阅策略",
+      "lastTranslation": "构建产物审阅策略",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -4056,7 +4056,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的功能开关或选项下方说明文字，解释开启或修改后的行为",
       "uiRole": "设置说明文字",
-      "lastTranslation": "智能体创建计划书或报告等文档工件时请求人工审阅的方式。",
+      "lastTranslation": "智能体创建计划书、报告等构建产物时请求人工审阅的方式。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5326,7 +5326,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "已浏览工件",
+      "lastTranslation": "已浏览构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5336,7 +5336,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "已浏览工件",
+      "lastTranslation": "已浏览构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5386,7 +5386,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "已编辑工件",
+      "lastTranslation": "已编辑构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5396,7 +5396,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "已编辑工件",
+      "lastTranslation": "已编辑构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5529,7 +5529,7 @@
       "lastTranslation": "Google Workspace 办公套件",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Connect to Google Workspace, including Docs, Sheets, Slides, Drive, and Calendar.": {
@@ -5549,7 +5549,7 @@
       "lastTranslation": "使用 Google 技术构建",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Build on Google's developer platforms, including Android, Chrome, Gemini, and Google Cloud.": {
@@ -5559,7 +5559,7 @@
       "lastTranslation": "基于 Android、Chrome、Gemini 与 Google Cloud 等开发者平台构建应用。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Design, Creative & Media": {
@@ -5569,7 +5569,7 @@
       "lastTranslation": "设计、创意与媒体",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Design, creative, and media tools.": {
@@ -5579,7 +5579,7 @@
       "lastTranslation": "视觉设计、内容创意与多媒体工具。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Productivity & Project Management": {
@@ -5589,7 +5589,7 @@
       "lastTranslation": "效率与项目管理",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Plan work, track issues, sign documents, and manage your notes and files.": {
@@ -5599,7 +5599,7 @@
       "lastTranslation": "工作规划、问题跟踪、文档签署及笔记与文件管理工具。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Cloud Hosting & Deployment": {
@@ -5609,7 +5609,7 @@
       "lastTranslation": "云端托管与部署",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Deploy and host your apps, sites, and their backends.": {
@@ -5619,7 +5619,7 @@
       "lastTranslation": "应用、网站与后端服务的云端部署及托管工具。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Developer Tools": {
@@ -5629,7 +5629,7 @@
       "lastTranslation": "开发者工具",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "APIs, services, and tools to build, test, secure, and run your apps.": {
@@ -5639,7 +5639,7 @@
       "lastTranslation": "用于应用构建、测试、安全加固与运行维护的接口及工具。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Business": {
@@ -5649,7 +5649,7 @@
       "lastTranslation": "商业与企业服务",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Payments, CRM, accounting, data, identity, customer support, marketing, and workflow automation.": {
@@ -5659,7 +5659,7 @@
       "lastTranslation": "涵盖支付、客户关系、财务、身份认证、客服与工作流自动化的企业服务。",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "More Plugins": {
@@ -5669,7 +5669,7 @@
       "lastTranslation": "更多插件",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Explore other marketplace customizations": {
@@ -5679,14 +5679,14 @@
       "lastTranslation": "浏览插件市场中的更多扩展项",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Explored file and artifact": {
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "已浏览文件与工件",
+      "lastTranslation": "已浏览文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5696,7 +5696,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "已浏览文件与工件",
+      "lastTranslation": "已浏览文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5706,7 +5706,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "已浏览文件与工件",
+      "lastTranslation": "已浏览文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5716,7 +5716,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "已浏览文件与工件",
+      "lastTranslation": "已浏览文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5736,7 +5736,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "已编辑文件与工件",
+      "lastTranslation": "已编辑文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5746,7 +5746,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "已编辑文件与工件",
+      "lastTranslation": "已编辑文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5756,7 +5756,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "已编辑文件与工件",
+      "lastTranslation": "已编辑文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5766,7 +5766,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "已编辑文件与工件",
+      "lastTranslation": "已编辑文件与构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -5799,7 +5799,7 @@
       "lastTranslation": "收起",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Show less": {
@@ -6296,7 +6296,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "删除工件",
+      "lastTranslation": "删除构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -7026,7 +7026,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "工件批注",
+      "lastTranslation": "构建产物批注",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -7066,7 +7066,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "选中工件中的文本即可添加批注",
+      "lastTranslation": "选中构建产物中的文本即可添加批注",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -7076,7 +7076,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "智能体已更新此工件",
+      "lastTranslation": "智能体已更新此构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -7199,7 +7199,7 @@
       "lastTranslation": "已安装",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Enable Recommended Skills": {
@@ -7639,7 +7639,7 @@
       "lastTranslation": "搜索自定义项...",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "The conversation was compacted to fit within the context window.": {
@@ -10556,7 +10556,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的异常报错、限制说明或不可逆操作提醒文案",
       "uiRole": "错误 / 警告提示",
-      "lastTranslation": "无法导出工件",
+      "lastTranslation": "无法导出构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -10586,7 +10586,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "关闭工件更新提示",
+      "lastTranslation": "关闭构建产物更新提示",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -11506,7 +11506,7 @@
       "location": "系统设置 · 权限与安全",
       "context": "位于「系统设置 · 权限与安全」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "智能体全程不请求人工审阅，自主程度最高但处理不安全工件时的风险也最大。",
+      "lastTranslation": "智能体全程不请求人工审阅，自主程度最高但处理不安全构建产物时的风险也最大。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -12289,7 +12289,7 @@
       "lastTranslation": "按计划自动执行提示词任务（如每日晨间汇总昨日更改），历次运行记录均会显示在此处。",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "For example: Morning bug summary": {
@@ -16526,7 +16526,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的异常报错、限制说明或不可逆操作提醒文案",
       "uiRole": "错误 / 警告提示",
-      "lastTranslation": "无法将 HTML 工件上传至 Google Drive",
+      "lastTranslation": "无法将 HTML 构建产物上传至 Google Drive",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -17956,7 +17956,7 @@
       "location": "远程控制、SSH 与 WSL",
       "context": "位于「远程控制、SSH 与 WSL」的异常报错、限制说明或不可逆操作提醒文案",
       "uiRole": "错误 / 警告提示",
-      "lastTranslation": "错误：此处无法查看远程对话生成的工件。",
+      "lastTranslation": "错误：此处无法查看远程对话生成的构建产物。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -19119,7 +19119,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Google Sheets": {
@@ -19129,7 +19129,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Google Slides": {
@@ -19139,7 +19139,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Google Drive": {
@@ -19149,7 +19149,7 @@
       "lastTranslation": "",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "GitHub": {
@@ -19546,7 +19546,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "Markdown 工件宽度",
+      "lastTranslation": "Markdown 构建产物宽度",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -21599,7 +21599,7 @@
       "lastTranslation": "详情",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Marketplace notice": {
@@ -21609,7 +21609,7 @@
       "lastTranslation": "市场提示",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Customizations views": {
@@ -21619,7 +21619,7 @@
       "lastTranslation": "自定义分类视图",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Filter plugins": {
@@ -23266,7 +23266,7 @@
       "location": "代码审查、Diff 与文件变更",
       "context": "位于「代码审查、Diff 与文件变更」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "导出工件",
+      "lastTranslation": "导出构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -23349,7 +23349,7 @@
       "lastTranslation": "添加",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "View Stacked Diff": {
@@ -24869,7 +24869,7 @@
       "lastTranslation": "新增",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Constrain voice dictation to selected languages in priority order. Leave empty to auto-detect.": {
@@ -25666,7 +25666,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "包含 Google Docs、PDF 与 Office 等文档，智能体生成的其余内容均归入“工件”。",
+      "lastTranslation": "包含 Google Docs、PDF 与 Office 等文档，智能体生成的其余内容均归入“构建产物”。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -27366,7 +27366,7 @@
       "location": "系统设置 · 内置浏览器与数据",
       "context": "位于「系统设置 · 内置浏览器与数据」的异常报错、限制说明或不可逆操作提醒文案",
       "uiRole": "错误 / 警告提示",
-      "lastTranslation": "错误：网址参数中缺少工件 URI。",
+      "lastTranslation": "错误：网址参数中缺少构建产物 URI。",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -27859,7 +27859,7 @@
       "lastTranslation": "否",
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Loading skills…": {
@@ -28846,7 +28846,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
       "uiRole": "空状态提示",
-      "lastTranslation": "暂无已生成的工件",
+      "lastTranslation": "暂无已生成的构建产物",
       "edited": false,
       "source": "dict",
       "liveSeen": false,
@@ -28879,7 +28879,7 @@
       "lastTranslation": "精选推荐",
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Group Actions": {
@@ -29086,7 +29086,7 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
-      "lastTranslation": "Enter 立即发送消息。",
+      "lastTranslation": "Enter 立即发送消息",
       "edited": false,
       "source": "dom-engine",
       "liveSeen": false,
@@ -29096,7 +29096,7 @@
       "location": "系统设置 · 快捷键",
       "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
-      "lastTranslation": "Alt+Enter 将消息发送至等待队列。",
+      "lastTranslation": "Alt+Enter 将消息发送至等待队列",
       "edited": false,
       "source": "dom-engine",
       "liveSeen": false,
@@ -29106,7 +29106,7 @@
       "location": "系统设置 · 快捷键",
       "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "当输入框为空，Alt+Enter 会立即发送等待队列的消息。",
+      "lastTranslation": "当输入框为空，Alt+Enter 会立即发送等待队列的消息",
       "edited": false,
       "source": "dom-engine",
       "liveSeen": false,
@@ -29151,17 +29151,467 @@
       "source": "dict",
       "liveSeen": false,
       "liveDomContext": ""
+    },
+    "Cannot continue as a new conversation while side question is running": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "旁路提问的智能体运行时无法分叉为新对话",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "主界面 <div>"
+    },
+    "Continue as a New Conversation": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "lastTranslation": "作为新对话继续",
+      "edited": true,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "主界面 <div>"
+    },
+    "Unlock the power of agent swarms.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "解锁智能体的蜂群协作能力。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Conversation Forked": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "对话已分叉",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Branched from conversation": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "分叉自对话",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Artifacts were copied into this conversation's artifact directory:": {
+      "location": "代码审查、Diff 与文件变更",
+      "context": "位于「代码审查、Diff 与文件变更」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "构建产物已复制到当前对话的产物目录：",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Downloading Update": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "下载更新中",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <span> · #app-update-button"
+    },
+    "Restart to Update": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "重启以更新",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <span> · #app-update-button"
+    },
+    "Enter Queues after the turn": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "Enter 将消息发送至等待队列",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "主界面 <span>"
+    },
+    "Alt+Enter Sends immediately": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "Alt+Enter 立即发送消息",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "主界面 <span>"
+    },
+    "Runs on this machine": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "在这台设备上运行",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #location-local"
+    },
+    "Runs in a cloud environment": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "在云端环境运行",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #location-cloud"
+    },
+    "No hosts in ~/.ssh/config yet": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "~/.ssh/config 尚无主机",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <div>"
+    },
+    "Run until the specified goal is completely finished.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "设置一个目标，并持续运行直至彻底完成。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Compact the conversation now (summarize history to free up the context window).": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "立即压缩对话内容（总结上文的对话历史以释放上下文窗口）。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Invoke a browser agent for web tasks.": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "调起一个浏览器智能体以进行需要联网的任务。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Invoke a team of agents to autonomously tackle large projects.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "调起一组智能体以自主完成大型项目。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Interview me to align on a plan.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "向您提出问题，以便计划与您的想法磨合。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Plan carefully before executing a task.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "在执行任务前制定详细规划。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Browse rules": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "浏览规则",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "Search conversations": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：输入框与底部工具栏 <span> · #menu-option-description）",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "搜索对话",
+      "edited": true,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "(opens in your browser)": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "使用您的浏览器打开",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #model-selector-plan-footer"
+    },
+    "Connect to Google Workspace, including Docs, Sheets, Slides, Drive, Calendar, and Gmail.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "助您连接包括文档、电子表格、幻灯片、网盘、日历和邮件在内的 Google Workspace 应用程序。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
+    },
+    "Agent skills, databases, and interactive viewers for scientific research.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "为智能体打造的技能、数据库和科学研究所需的可视化图表。",
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
+    },
+    "Browse": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "浏览",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Recently opened": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "最近打开",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Attach terminal output": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "附加终端输出",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Browse MCP resources": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "浏览 MCP 资源",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Docs, Sheets, Slides, and folders": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "文档、表格、幻灯片与文件夹",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Search workspace files": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "搜索工作区文件",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Search workspace folders": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "搜索工作区文件夹",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Run an instruction on a recurring schedule or as a one-time timer.": {
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "按周期计划或一次性倒计时自动执行指令。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Reflect on recent successes or corrections to capture reusable skills or rules.": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "复盘近期的成功做法或纠偏经验，沉淀为可复用的技能或规则。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Invoke the Boost multi-agent orchestrator for complex tasks.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "调起 Boost 多智能体编排器以处理复杂任务。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Comprehensive guide and reference for the Antigravity Customization System. Use to explain how customizations work, their loading priority, discovery mechanisms, and to guide the creation of skills, rules, plugins, hooks, and MCP servers.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Antigravity 自定义系统指南与参考，涵盖加载优先级、发现机制，以及技能、规则、插件、钩子与 MCP 服务器的创建方法。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Provides a comprehensive guide, quick reference, and sitemap for Google Antigravity (AGY), including the Antigravity CLI (agy), Antigravity 2.0, Antigravity IDE, Python SDK, slash commands, keybindings, and customizations (skills, rules, MCP, sidecars). Activate this skill when the user asks questions about how to use, configure, or customize Antigravity, AGY, the agy CLI, the Antigravity IDE, or Antigravity 2.0.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Google Antigravity 综合指南与速查手册，涵盖桌面端、IDE、CLI、Python SDK、斜杠命令、快捷键与各项自定义配置。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Interactive guide to design and create a scheduled background automation. Use this skill when the user wants to create an automated or recurring scheduled task (e.g. \"summarize my emails every morning\", \"every Monday send me a to-do list\"). Also triggered by the /automation slash command.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "通过交互式引导设计与创建定时后台自动化任务（如每日晨间邮件汇总、每周待办清单等）。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "How to render rich interactive HTML widgets inline in the chat or as standalone artifacts. Use this skill when you want to show the user diagrams, data visualizations, interactive controls, educational walkthroughs, or any rich visual content beyond plain text and markdown.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "在对话内嵌或独立构建产物中渲染可交互 HTML 组件、数据图表、可视化控件与演示视图。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar. Use when adding a UI to an MCP tool, building or theming the app itself, packaging it as a plugin, or debugging an app that doesn't render or behave as expected.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "构建、打包与调试 Antigravity MCP 应用，使工具结果可在对话、侧边窗格或独立页面中渲染为交互式界面。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Migrates the user's MCP servers, skills, slash commands, subagents, and instruction files from other coding agents (Claude Code, Codex, Cursor, Gemini CLI) into one new Antigravity plugin. Use when the user wants to bring over, import, or migrate their setup or config from another agent or tool. Don't use for installing Marketplace plugins or authoring a new plugin from scratch (use the plugin skill).": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "将其他编程智能体（Claude Code、Codex、Cursor、Gemini CLI）中的 MCP、技能、指令与子智能体配置迁移为 Antigravity 插件。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Automatically migrate legacy workflows to modern skills across global and workspace configurations. Scans for existing workflows, creates target SKILL.md files, and safely archives old workflow files.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "扫描全局与工作区中的旧版工作流，自动转换为新版 SKILL.md 技能文件并安全归档旧文件。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "GitHub 交互与权限申请指南，在智能体受环境权限限制时引导按需申请操作授权。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "How to manage and create plugins — namespaced bundles of skills, agents, rules, MCP servers and hooks that install, enable and disable as a single unit. Use this skill when the user wants to enable, disable, install or uninstall a plugin, when they want to create a new plugin, or when a new customization should be packaged into a plugin rather than left loose. Also triggered by the /plugin slash command. Don't use for the underlying customization system itself — discovery roots, loading priority, or authoring a standalone skill, agent, rule, hook or MCP server outside a plugin; see the customizations guide skill for those.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "管理与创建插件包，将技能、智能体、规则、MCP 服务器与钩子封装为可统一安装和启停的扩展单元。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "How to write and run a dynamic workflow script with the `run_workflow` tool: a Python script that orchestrates many agents with `agent`, `parallel`, `pipeline`, and `phase`. Use when a task splits into many independent or staged pieces of agent work (fan out over files, modules, bugs, or review angles, then aggregate), or when the user asks for a workflow. Don't use for a single delegated task (use a subagent) or for legacy workflow files (see migrate-workflows).": {
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "编写并运行基于 Python 的多智能体动态编排工作流脚本，适用于并行拆分、分阶段流水线与结果汇总任务。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "(Preview & Quota Heavy) Run a swarm: several agents working in parallel on one task, each in its own conversation, collaborating through a shared message board. Use when the work splits into pieces that can be done at the same time, or when a second pair of eyes should check the first pair's work.": {
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "（预览 · 较高配额消耗）启动蜂群协作：多个智能体在独立会话中并行处理同一任务，并通过共享看板协同与交叉复核。",
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
     }
   },
   "discovered": {
     "Antigravity HUD": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
-      "uiRole": "界面文案",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：输入框与底部工具栏 <span> · #menu-option-label）",
+      "uiRole": "按钮 / 菜单项",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T13:29:25.696Z",
-      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-label"
     },
     "More actions for Antigravity HUD": {
       "location": "对话工作区与工具栏",
@@ -29293,6 +29743,9 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
       "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:13:13.026Z",
       "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
     },
     "Welcome back, Floratina. Where should we pick up?": {
@@ -29369,21 +29822,21 @@
     },
     "Outlook Mail": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <a> · #customization-card）",
-      "uiRole": "界面文案",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：输入框与底部工具栏 <span> · #menu-option-label）",
+      "uiRole": "按钮 / 菜单项",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:04:33.631Z",
-      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-label"
     },
     "Read-only Microsoft Outlook mail integration with a /check-outlook slash command for triaging, searching, and reading emails.": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
-      "uiRole": "界面文案",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：输入框与底部工具栏 <span> · #menu-option-description）",
+      "uiRole": "按钮 / 菜单项",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:04:33.632Z",
-      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
     },
     "Toggle Outlook Mail": {
       "location": "对话工作区与工具栏",
@@ -29393,15 +29846,6 @@
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:04:33.632Z",
       "liveDomContext": "弹出对话框「Settings」内的 <button> · #workspace-customizations-view（属性 aria-label）"
-    },
-    "Unlock the power of agent swarms.": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
-      "uiRole": "界面文案",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:04:33.632Z",
-      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
     },
     "Toggle Swarm": {
       "location": "蜂群、子代理与后台任务",
@@ -29583,15 +30027,6 @@
       "firstSeenAt": "2026-11-27T14:17:22.665Z",
       "liveDomContext": "左侧边栏导航区域 <a> · #featured-carousel-actions（属性 aria-label）"
     },
-    "Connect to Google Workspace, including Docs, Sheets, Slides, Drive, Calendar, and Gmail.": {
-      "location": "项目管理与工作区",
-      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #customizations-marketplace）",
-      "uiRole": "界面文案",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:17:22.717Z",
-      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
-    },
     "Read, draft, and edit docs.": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
@@ -29648,12 +30083,12 @@
     },
     "Search, upload, download, and share files.": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #plugin-detail）",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <div> · #customization-card）",
       "uiRole": "界面文案",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:17:22.717Z",
-      "liveDomContext": "左侧边栏导航区域 <p> · #plugin-detail"
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
     },
     "Install Google Drive": {
       "location": "自定义、插件与市场",
@@ -29978,15 +30413,6 @@
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:17:22.721Z",
       "liveDomContext": "左侧边栏导航区域 <section> · #customizations-marketplace（属性 aria-label）"
-    },
-    "Agent skills, databases, and interactive viewers for scientific research.": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <p> · #customizations-marketplace）",
-      "uiRole": "界面文案",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:17:22.721Z",
-      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
     },
     "Science Overview": {
       "location": "对话工作区与工具栏",
@@ -30467,12 +30893,12 @@
     },
     "See 1 more": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed）",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-marketplace）",
       "uiRole": "按钮 / 菜单项",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:17:22.726Z",
-      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed"
+      "liveDomContext": "左侧边栏导航区域 <button> · #customizations-marketplace"
     },
     "Arize AX": {
       "location": "对话工作区与工具栏",
@@ -31185,15 +31611,6 @@
       "firstSeenAt": "2026-11-27T14:26:24.947Z",
       "liveDomContext": "左侧边栏导航区域 <button> · #skills-rules-filter（属性 aria-label）"
     },
-    "Comprehensive guide and reference for the Antigravity Customization System. Use to explain how customizations work, their loading priority, discovery mechanisms, and to guide the creation of skills, rules, plugins, hooks, and MCP servers.": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:26:24.948Z",
-      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
-    },
     "More actions for agy-customizations": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
@@ -31257,15 +31674,6 @@
       "firstSeenAt": "2026-11-27T14:26:24.949Z",
       "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
     },
-    "Automatically migrate legacy workflows to modern skills across global and workspace configurations. Scans for existing workflows, creates target SKILL.md files, and safely archives old workflow files.": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:26:24.949Z",
-      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
-    },
     "More actions for migrate-workflows": {
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label））",
@@ -31274,15 +31682,6 @@
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:26:24.949Z",
       "liveDomContext": "左侧边栏导航区域 <button> · #customizations-installed（属性 aria-label）"
-    },
-    "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": {
-      "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
-      "uiRole": "悬浮/无障碍提示",
-      "source": "dom-engine",
-      "liveSeen": true,
-      "firstSeenAt": "2026-11-27T14:26:24.950Z",
-      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
     },
     "More actions for permissioned-github": {
       "location": "对话工作区与工具栏",
@@ -31340,12 +31739,12 @@
     },
     "ONLY for the native-swarm worker whose brief says it is the monitor. On a timer, it checks whether the whole swarm has stalled and calls on the one member who can unstick it. Coordinators and other workers: do not load this.": {
       "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #customizations-installed（属性 title））",
-      "uiRole": "悬浮/无障碍提示",
+      "context": "位于「蜂群、子代理与后台任务」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Settings」内的 <div> · #workspace-customizations-view）",
+      "uiRole": "界面文案",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:26:24.951Z",
-      "liveDomContext": "左侧边栏导航区域 <span> · #customizations-installed（属性 title）"
+      "liveDomContext": "弹出对话框「Settings」内的 <div> · #workspace-customizations-view"
     },
     "More actions for swarm_monitor": {
       "location": "对话工作区与工具栏",
@@ -31565,12 +31964,12 @@
     },
     "Floratina - Obsidian Vault": {
       "location": "对话工作区与工具栏",
-      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title））",
-      "uiRole": "悬浮/无障碍提示",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #settings-nav-item-Floratina - Obsidian Vault）",
+      "uiRole": "按钮 / 菜单项",
       "source": "dom-engine",
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:28:01.476Z",
-      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-item（属性 title）"
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #settings-nav-item-Floratina - Obsidian Vault"
     },
     "Nilesoft Shell": {
       "location": "终端与命令执行",
@@ -31616,6 +32015,357 @@
       "liveSeen": true,
       "firstSeenAt": "2026-11-27T14:28:01.477Z",
       "liveDomContext": "展开菜单或悬浮气泡 <span>（属性 title）"
+    },
+    "Ctrl+;": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <span>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:04:12.548Z",
+      "liveDomContext": "主界面 <span>"
+    },
+    "Inspect dock and popover positioning in target repo": {
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:07:19.624Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Read ensureCapsuleDocked and tooltip placement in target repo": {
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:07:34.303Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "List devtools directory contents": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:07:41.169Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Close New Side Question": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #aux-pane-split（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:10:23.009Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #aux-pane-split（属性 aria-label）"
+    },
+    "Side Question header": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <div> · #aux-pane-split（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:10:23.009Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #aux-pane-split（属性 aria-label）"
+    },
+    "System Test": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <div> · #aux-pane-split（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:10:39.258Z",
+      "liveDomContext": "左侧边栏导航区域 <div> · #aux-pane-split（属性 title）"
+    },
+    "Close System Test": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #aux-pane-split（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:10:39.258Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #aux-pane-split（属性 aria-label）"
+    },
+    "Edit side question title: System Test": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <span> · #side-question-tab-header-name（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:10:39.258Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #side-question-tab-header-name（属性 aria-label）"
+    },
+    "Side Question: System Test": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <span> · #side-question-tab-header-title（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:10:39.258Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #side-question-tab-header-title（属性 title）"
+    },
+    "List existing unit tests": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:11:55.711Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Inspect live Antigravity titlebar and side-question DOM": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:12:15.456Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Inspect exact main and side-question header DOM trees": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:12:42.777Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Creating the forked conversation...": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的操作进行中提示文案，任务完成后自动消失或切换（引擎实测捕获：弹出对话框内的 <span> · #toast-notification）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:13:02.618Z",
+      "liveDomContext": "弹出对话框内的 <span> · #toast-notification"
+    },
+    "Creating the forked conversation": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:13:02.905Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Stop Execution": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:13:13.753Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Adding telemetryPosition to Rust config and CDP live sync": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <span> · #agent-loading）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:13:58.246Z",
+      "liveDomContext": "左侧边栏导航区域 <span> · #agent-loading"
+    },
+    "673 / 20,000 tokens (3.4%)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.247Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "Rules: 673 tokens": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.247Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title）"
+    },
+    "585 / 20,000 tokens (2.9%)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.247Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "Skills: 343 tokens": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.247Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title）"
+    },
+    "Mcp Tools: 242 tokens": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.247Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title）"
+    },
+    "(673 tokens) 3.4%": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.247Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "(343 tokens) 1.7%": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.248Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "(242 tokens) 1.2%": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.248Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "Read-only check, triage, search, and reading of the user's Outlook mailbox (Floratina_Sounds@outlook.com) via the bundled Outlook MCP server. Use when the user invokes /check-outlook or asks to check, summarize, search, or read their Outlook emails.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：输入框与底部工具栏 <span> · #menu-option-description）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:17:52.248Z",
+      "liveDomContext": "输入框与底部工具栏 <span> · #menu-option-description"
+    },
+    "706 / 20,000 tokens (3.5%)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:18:12.365Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "Rules: 706 tokens": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:18:12.365Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <div> · #project-customizations-content（属性 title）"
+    },
+    "(706 tokens) 3.5%": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Settings」内的 <span> · #project-customizations-content）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:18:12.366Z",
+      "liveDomContext": "弹出对话框「Settings」内的 <span> · #project-customizations-content"
+    },
+    "Compare dev and deployed user files": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-27T16:18:31.187Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Google AI Ultra": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #model-selector-plan-name）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:12:35.058Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #model-selector-plan-name"
+    },
+    "Loading older messages…, showing 50 of 127": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:13:05.531Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Loading older messages…, showing 75 of 127": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:13:05.602Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Loading older messages…, showing 50 of 197": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:13:12.899Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Loading older messages…, showing 75 of 197": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:13:12.916Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Analyzing sidecar.json": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：主界面 <div>）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:15:43.947Z",
+      "liveDomContext": "主界面 <div>"
+    },
+    "Loading older messages…, showing 50 of 267": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:19:34.102Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Loading older messages…, showing 75 of 267": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:19:34.187Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #load-older-messages-button（属性 aria-label）"
+    },
+    "Create a project on a machine you reach over SSH. It opens in that host's own window.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：展开菜单或悬浮气泡 <span> · #project-selector-connect-ssh-host（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-11-28T04:19:42.300Z",
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #project-selector-connect-ssh-host（属性 title）"
     }
   },
   "dynamicRules": [

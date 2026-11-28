@@ -73,6 +73,59 @@
   border-top: 1px dashed rgba(0, 0, 0, 0.12) !important;
 }
 
+[data-ag-topbar-host] {
+  flex-shrink: 0 !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"] {
+  position: relative;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: max-content !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  margin: 0 4px 0 0 !important;
+  padding: 0 8px !important;
+  border: none !important;
+  border-radius: 7px !important;
+  justify-content: center !important;
+  background-color: transparent;
+  -webkit-app-region: no-drag !important;
+  app-region: no-drag !important;
+  transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"]:hover,
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-tt-open="1"] {
+  background-color: rgba(15, 23, 42, 0.055);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"]:hover,
+:is(html[data-ag-theme-mode="dark"] body, body.dark) :is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-tt-open="1"] {
+  background-color: rgba(255, 255, 255, 0.075);
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-topbar-density="compact"] {
+  padding: 0 6px !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-topbar-density="compact"] :is(#ag-live-metrics-text, .ag-live-metrics-text) {
+  gap: 7px !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-topbar-density="tight"] {
+  padding: 0 5px !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-topbar-density="tight"] :is(#ag-live-metrics-text, .ag-live-metrics-text) {
+  gap: 6px !important;
+}
+
+:is(#ag-live-metrics-pill, .ag-live-metrics-pill)[data-ag-row-mode="topbar"][data-ag-topbar-density="tight"] .ag-metric-cache {
+  display: none !important;
+}
+
 :is(#ag-live-metrics-pill, .ag-live-metrics-pill) :is(#ag-live-metrics-text, .ag-live-metrics-text) {
   display: inline-flex;
   align-items: center;
@@ -290,6 +343,20 @@
   left: 0;
   right: 0;
   bottom: -12px;
+  height: 12px;
+}
+
+#ag-live-metrics-tooltip[data-placement="below"] {
+  transform: translateY(-4px);
+}
+
+#ag-live-metrics-tooltip[data-placement="below"][data-visible="1"] {
+  transform: translateY(0);
+}
+
+#ag-live-metrics-tooltip[data-placement="below"][data-visible="1"]::after {
+  top: -12px;
+  bottom: auto;
   height: 12px;
 }
 

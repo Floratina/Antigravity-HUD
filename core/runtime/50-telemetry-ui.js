@@ -12,7 +12,9 @@
         expanded: prevTt.getAttribute('data-expanded') === '1',
         prefs: prevTt.getAttribute('data-prefs') === '1',
         ownerPane: prevTt.getAttribute('data-ag-owner-pane') || window.__ag_tt_owner_pane || 'main',
+        placement: prevTt.getAttribute('data-placement') || '',
         left: prevTt.style.left || '',
+        top: prevTt.style.top || '',
         bottom: prevTt.style.bottom || '',
         lastBoxSig: prevTt.__agLastBoxSig || ''
       };
@@ -22,6 +24,8 @@
       if (staleEl) staleEl.remove();
     }
     document.querySelectorAll('.ag-live-metrics-pill').forEach((el) => el.remove());
+    document.querySelectorAll('[data-ag-topbar-host]').forEach((el) => el.removeAttribute('data-ag-topbar-host'));
+    document.querySelectorAll('[data-ag-row-mode]').forEach((el) => el.removeAttribute('data-ag-row-mode'));
     if (window.__ag_pane_states && typeof window.__ag_pane_states === 'object') {
       for (const k of Object.keys(window.__ag_pane_states)) {
         const ps = window.__ag_pane_states[k];
@@ -57,10 +61,41 @@
         layoutSig: '',
         ro: null,
         roObserved: null,
+        lastToolbarRow: null,
+        lastTopbarHost: null,
         lastSnap: null
       };
     }
     return paneStates[key];
+  }
+
+  function getTelemetryPositionMode() {
+    const cfg = window.__ag_hud_runtime_cfg;
+    return cfg && cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
+  }
+
+  function clearPaneHostMarkers(ps) {
+    if (!ps) return;
+    if (ps.lastToolbarRow) {
+      try { ps.lastToolbarRow.removeAttribute('data-ag-row-mode'); } catch (e) {}
+      ps.lastToolbarRow = null;
+    }
+    if (ps.lastTopbarHost) {
+      try { ps.lastTopbarHost.removeAttribute('data-ag-topbar-host'); } catch (e) {}
+      ps.lastTopbarHost = null;
+    }
+  }
+
+  function syncActivePillOpenAttr() {
+    const tt = document.getElementById('ag-live-metrics-tooltip');
+    const isVisible = Boolean(tt && tt.getAttribute('data-visible') === '1');
+    const ownerKey = isVisible ? window.__ag_tt_owner_pane || 'main' : '';
+    for (const [k, pid] of [['main', 'ag-live-metrics-pill'], ['side', 'ag-side-metrics-pill']]) {
+      const p = document.getElementById(pid);
+      if (!p) continue;
+      if (ownerKey === k) p.setAttribute('data-ag-tt-open', '1');
+      else p.removeAttribute('data-ag-tt-open');
+    }
   }
 
   function storeMetricsPayload(cid, payload) {
@@ -176,6 +211,30 @@
     if (!pill || !tt) return;
     try {
       const rect = pill.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+      const ttW = tt.offsetWidth || tt.getBoundingClientRect().width || 388;
+      const wrap = tt.querySelector('.ag-tt-wrap');
+      const isTopbar = pill.getAttribute('data-ag-row-mode') === 'topbar';
+
+      if (isTopbar) {
+        const anchorBottom = rect.height > 0 ? rect.bottom : 48;
+        const topPx = Math.max(12, Math.round(anchorBottom + 8));
+        if (wrap) {
+          wrap.style.maxHeight = Math.max(180, Math.round(vh - topPx - 16)) + 'px';
+          wrap.style.overflowY = 'auto';
+        }
+        tt.setAttribute('data-placement', 'below');
+        tt.style.bottom = 'auto';
+        tt.style.top = topPx + 'px';
+        const anchorRight = rect.width > 0 ? rect.right : vw - 12;
+        const left = Math.max(12, Math.min(Math.round(anchorRight - ttW), vw - ttW - 12));
+        tt.style.left = left + 'px';
+        tt.__agLastBoxSig = 'topbar:' + Math.round(anchorRight);
+        return;
+      }
+
+      tt.setAttribute('data-placement', 'above');
       const box = inputBox || pill.closest('[id="' + SELECTORS.inputBoxId + '"]') || document.getElementById(SELECTORS.inputBoxId);
       const boxRect = box ? box.getBoundingClientRect() : null;
       const anchorTop = rect.height > 0 ? rect.top : boxRect ? boxRect.top : 0;
@@ -186,11 +245,7 @@
           isVisible &&
           ((opts && opts.preserveLeft) || (boxSig && tt.__agLastBoxSig === boxSig))
       );
-      const ttW = tt.offsetWidth || tt.getBoundingClientRect().width || 388;
-      const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-      const vh = window.innerHeight || document.documentElement.clientHeight || 800;
       const bottomPx = Math.max(12, Math.round(vh - anchorTop + 10));
-      const wrap = tt.querySelector('.ag-tt-wrap');
       if (wrap) {
         wrap.style.maxHeight = Math.max(180, Math.round(anchorTop - 24)) + 'px';
         wrap.style.overflowY = 'auto';
@@ -497,6 +552,7 @@
     if (!tt) return;
     cancelTooltipResetExpandTimer();
     tt.removeAttribute('data-visible');
+    syncActivePillOpenAttr();
     if (immediate) {
       tt.setAttribute('data-ag-no-expand-anim', '1');
       tt.removeAttribute('data-expanded');
@@ -633,12 +689,192 @@
     return null;
   }
 
+  function findMainTopbarContext(pane) {
+    try {
+      let titlebar = null;
+      let cur = pane && pane.container && pane.container !== document ? pane.container : null;
+      for (let i = 0; i < 8 && cur && cur !== document.body; i++, cur = cur.parentElement) {
+        const tb = cur.querySelector ? cur.querySelector('[class*="@container/titlebar"]') : null;
+        if (tb) {
+          const r = tb.getBoundingClientRect ? tb.getBoundingClientRect() : null;
+          if (!r || (r.width > 0 && r.height > 0)) {
+            titlebar = tb;
+            break;
+          }
+        }
+      }
+      if (!titlebar) {
+        const tbs = document.querySelectorAll('[class*="@container/titlebar"]');
+        for (let i = 0; i < tbs.length; i++) {
+          const r = tbs[i].getBoundingClientRect ? tbs[i].getBoundingClientRect() : null;
+          if (r && r.width > 0 && r.height > 0) {
+            titlebar = tbs[i];
+            break;
+          }
+        }
+      }
+      if (!titlebar) return null;
+      const toolbar =
+        titlebar.querySelector('[data-testid="pane-titlebar-toolbar"]') ||
+        titlebar.querySelector(':scope > div.shrink-0') ||
+        (titlebar.children.length >= 2 ? titlebar.lastElementChild : null);
+      if (!toolbar) return null;
+      return {
+        headerRow: titlebar,
+        targetContainer: toolbar,
+        prependToContainer: true
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function isVisibleDomEl(el) {
+    if (!el || !el.getBoundingClientRect) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function resolveSideHeaderRowFromAnchor(anchor, sideContent) {
+    if (!anchor) return null;
+    let cur = anchor.parentElement;
+    let fallbackRow = null;
+    for (let i = 0; i < 6 && cur && cur !== document.body; i++, cur = cur.parentElement) {
+      if (sideContent && (cur === sideContent || cur.contains(sideContent))) break;
+      const hasTitle = Boolean(
+        cur.querySelector && cur.querySelector('[data-testid="side-question-tab-header-title"]')
+      );
+      const hasActions = Boolean(
+        cur.querySelector &&
+          cur.querySelector('[data-testid="side-question-tab-promote"], [data-testid="side-question-tab-delete"]')
+      );
+      if (hasTitle && hasActions) {
+        return cur;
+      }
+      if (!fallbackRow && cur.children && cur.children.length >= 2) {
+        const r = cur.getBoundingClientRect ? cur.getBoundingClientRect() : null;
+        if (r && r.width >= 180 && r.height >= 24 && r.height <= 68) {
+          fallbackRow = cur;
+        }
+      }
+    }
+    return fallbackRow;
+  }
+
+  function findSideTopbarContext(pane) {
+    try {
+      const sideContent =
+        (pane && pane.container && pane.container !== document ? pane.container : null) ||
+        document.querySelector('[data-testid="side-question-tab-content"]');
+      const sideBox = (pane && pane.inputBox) || sideContent;
+      const sideRect = sideBox && sideBox.getBoundingClientRect ? sideBox.getBoundingClientRect() : null;
+
+      const anchorSelector =
+        '[data-testid="side-question-tab-header-title"], [data-testid="side-question-tab-promote"], [data-testid="side-question-tab-delete"]';
+
+      let sideHdr = null;
+
+      // 1. Walk up from sideContent (up to 16 levels) to match the header inside the same pane subtree
+      let cur = sideContent ? sideContent.parentElement : null;
+      for (let i = 0; i < 16 && cur && cur !== document.body; i++, cur = cur.parentElement) {
+        const anchors = cur.querySelectorAll ? cur.querySelectorAll(anchorSelector) : [];
+        for (let j = 0; j < anchors.length; j++) {
+          const a = anchors[j];
+          if (!isVisibleDomEl(a)) continue;
+          const row = resolveSideHeaderRowFromAnchor(a, sideContent);
+          if (row && isVisibleDomEl(row)) {
+            sideHdr = row;
+            break;
+          }
+        }
+        if (sideHdr) break;
+      }
+
+      // 2. Fallback: find visible side-question header across document (preferring horizontal alignment with side pane)
+      if (!sideHdr) {
+        const allAnchors = document.querySelectorAll(anchorSelector);
+        let bestRow = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < allAnchors.length; i++) {
+          const a = allAnchors[i];
+          if (!isVisibleDomEl(a)) continue;
+          const row = resolveSideHeaderRowFromAnchor(a, sideContent);
+          if (!row || !isVisibleDomEl(row)) continue;
+          if (sideRect && sideRect.width > 0) {
+            const rr = row.getBoundingClientRect();
+            const dist = Math.abs(rr.left - sideRect.left);
+            if (dist < bestDist) {
+              bestDist = dist;
+              bestRow = row;
+            }
+          } else {
+            bestRow = row;
+            break;
+          }
+        }
+        sideHdr = bestRow;
+      }
+
+      if (!sideHdr) return null;
+
+      let actionsWrap = null;
+      const actionBtn = sideHdr.querySelector(
+        '[data-testid="side-question-tab-promote"], [data-testid="side-question-tab-delete"]'
+      );
+      if (actionBtn) {
+        let w = actionBtn;
+        while (w && w.parentElement && w.parentElement !== sideHdr) {
+          w = w.parentElement;
+        }
+        if (w && w.parentElement === sideHdr) {
+          actionsWrap = w;
+        }
+      }
+      if (!actionsWrap && sideHdr.children.length >= 2) {
+        const lastCh = sideHdr.lastElementChild;
+        if (lastCh && !lastCh.querySelector('[data-testid="side-question-tab-header-title"]')) {
+          actionsWrap = lastCh;
+        }
+      }
+
+      if (actionsWrap) {
+        return {
+          headerRow: sideHdr,
+          targetContainer: actionsWrap,
+          prependToContainer: true
+        };
+      }
+      return {
+        headerRow: sideHdr,
+        targetContainer: sideHdr,
+        prependToContainer: false
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function findTopbarContextForPane(pane) {
+    if (!pane) return null;
+    return pane.key === 'side' ? findSideTopbarContext(pane) : findMainTopbarContext(pane);
+  }
+
+  function getFirstNativeChild(container, excludeEl) {
+    if (!container || !container.children) return null;
+    for (let i = 0; i < container.children.length; i++) {
+      const ch = container.children[i];
+      if (ch && ch !== excludeEl) return ch;
+    }
+    return null;
+  }
+
   function ensureMetricsPillForPane(pane, forceLayout = false, resetHysteresis = false) {
     if (!pane || !pane.inputBox) return null;
     const { key: paneKey, pillId, inputBox, cid } = pane;
-    const ctx = findInputToolbarContext(inputBox);
-    if (!ctx) return null;
-    const { row, leftGroup, rightGroup } = ctx;
+    const posMode = getTelemetryPositionMode();
+    const topbarCtx = posMode === 'top-right' ? findTopbarContextForPane(pane) : null;
+    const inputCtx = topbarCtx ? null : findInputToolbarContext(inputBox);
+    if (!topbarCtx && !inputCtx) return null;
     const ps = getOrCreatePaneState(paneKey);
 
     let pill = document.getElementById(pillId);
@@ -688,6 +924,7 @@
           }
           positionMetricsTooltip(pill, res.tt, res.pane ? res.pane.inputBox : inputBox);
           res.tt.setAttribute('data-visible', '1');
+          syncActivePillOpenAttr();
         }, 85);
       });
 
@@ -753,8 +990,78 @@
         if (tt.getAttribute('data-visible') === '1') {
           positionMetricsTooltip(pill, tt, res.pane ? res.pane.inputBox : inputBox);
         }
+        syncActivePillOpenAttr();
       });
     }
+
+    if (topbarCtx) {
+      const { headerRow, targetContainer, prependToContainer } = topbarCtx;
+      if (ps.lastToolbarRow) {
+        try { ps.lastToolbarRow.removeAttribute('data-ag-row-mode'); } catch (e) {}
+        ps.lastToolbarRow = null;
+      }
+      if (ps.lastTopbarHost && ps.lastTopbarHost !== targetContainer) {
+        try { ps.lastTopbarHost.removeAttribute('data-ag-topbar-host'); } catch (e) {}
+      }
+      ps.lastTopbarHost = targetContainer;
+      targetContainer.setAttribute('data-ag-topbar-host', paneKey);
+
+      const hdrRect = headerRow.getBoundingClientRect ? headerRow.getBoundingClientRect() : null;
+      const hdrWidth = Math.round((hdrRect && hdrRect.width) || 0);
+      const density = hdrWidth > 0 && hdrWidth < 310 ? 'tight' : hdrWidth > 0 && hdrWidth < 400 ? 'compact' : 'normal';
+      const sig = 'topbar:' + density + ':' + Math.round(hdrWidth / 12);
+
+      const firstNative = prependToContainer ? getFirstNativeChild(targetContainer, pill) : null;
+      const alreadyPlaced = prependToContainer
+        ? pill.parentElement === targetContainer && pill.nextElementSibling === firstNative
+        : pill.parentElement === targetContainer && targetContainer.lastElementChild === pill;
+
+      if (forceLayout || ps.layoutSig !== sig || !pill.isConnected || !alreadyPlaced) {
+        ps.rowMode = 'topbar';
+        ps.layoutSig = sig;
+        pill.setAttribute('data-ag-row-mode', 'topbar');
+        pill.setAttribute('data-ag-topbar-density', density);
+        if (!alreadyPlaced) {
+          if (prependToContainer && firstNative) {
+            targetContainer.insertBefore(pill, firstNative);
+          } else {
+            targetContainer.appendChild(pill);
+          }
+        }
+      }
+
+      if (ps.roObserved !== headerRow && typeof ResizeObserver !== 'undefined') {
+        if (ps.ro) {
+          try { ps.ro.disconnect(); } catch (e) {}
+        }
+        ps.roObserved = headerRow;
+        ps.ro = new ResizeObserver(() => {
+          const curPane = getPaneByKey(paneKey);
+          if (!curPane) return;
+          ensureMetricsPillForPane(curPane, false, false);
+          const tt = document.getElementById('ag-live-metrics-tooltip');
+          const p = document.getElementById(pillId);
+          if (tt && p && tt.getAttribute('data-visible') === '1' && (window.__ag_tt_owner_pane || 'main') === paneKey) {
+            positionMetricsTooltip(p, tt, curPane.inputBox);
+          }
+        });
+        try { ps.ro.observe(headerRow); } catch (e) {}
+      }
+
+      return pill;
+    }
+
+    if (ps.lastTopbarHost) {
+      try { ps.lastTopbarHost.removeAttribute('data-ag-topbar-host'); } catch (e) {}
+      ps.lastTopbarHost = null;
+    }
+    pill.removeAttribute('data-ag-topbar-density');
+
+    const { row, leftGroup, rightGroup } = inputCtx;
+    if (ps.lastToolbarRow && ps.lastToolbarRow !== row) {
+      try { ps.lastToolbarRow.removeAttribute('data-ag-row-mode'); } catch (e) {}
+    }
+    ps.lastToolbarRow = row;
 
     const boxRect = inputBox.getBoundingClientRect();
     const rowWidth = Math.round(boxRect.width || 0);
@@ -819,6 +1126,7 @@
       if (stale) stale.remove();
       const ps = paneStates[k];
       if (ps) {
+        clearPaneHostMarkers(ps);
         if (ps.ro) {
           try { ps.ro.disconnect(); } catch (e) {}
           ps.ro = null;
@@ -836,6 +1144,7 @@
           tt.removeAttribute('data-visible');
           tt.removeAttribute('data-expanded');
         }
+        syncActivePillOpenAttr();
       }
     }
   }
@@ -1463,13 +1772,25 @@
             const n = nodes[j];
             if (n.nodeType !== 1) continue;
             const tid = n.getAttribute ? n.getAttribute('data-testid') || '' : '';
+            const isTopbarMode = getTelemetryPositionMode() === 'top-right';
             if (
               n.id === SELECTORS.inputBoxId ||
               tid === 'side-question-tab-content' ||
               tid === 'side-question-tab-composer' ||
               tid === 'side-question-tab-conversation' ||
+              (isTopbarMode &&
+                (tid === 'pane-titlebar-toolbar' ||
+                  tid === 'side-question-tab-header-title' ||
+                  tid === 'side-question-tab-promote' ||
+                  tid === 'side-question-tab-delete')) ||
               (n.querySelector &&
-                n.querySelector('[data-testid="side-question-tab-content"], [id="' + SELECTORS.inputBoxId + '"]'))
+                n.querySelector(
+                  isTopbarMode
+                    ? '[data-testid="side-question-tab-content"], [data-testid="pane-titlebar-toolbar"], [data-testid="side-question-tab-header-title"], [id="' +
+                        SELECTORS.inputBoxId +
+                        '"]'
+                    : '[data-testid="side-question-tab-content"], [id="' + SELECTORS.inputBoxId + '"]'
+                ))
             ) {
               hitPane = true;
               return;
@@ -1551,7 +1872,7 @@
     }
   }
 
-  window.__ag_rerender_cached_telemetry = function () {
+  window.__ag_rerender_cached_telemetry = function (positionChanged = false) {
     const cids = Object.keys(metricsByCid);
     for (let i = 0; i < cids.length; i++) {
       const item = metricsByCid[cids[i]];
@@ -1562,6 +1883,9 @@
     if (!MODULES.metrics) {
       stopMetricsRuntimeLoops();
       hideTurnMetricsTooltip(true);
+      for (const k of Object.keys(paneStates)) {
+        clearPaneHostMarkers(paneStates[k]);
+      }
       document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
       const tt = document.getElementById('ag-live-metrics-tooltip');
       if (tt) {
@@ -1592,28 +1916,40 @@
     startMetricsRuntimeLoops();
     const panes = discoverConversationPanes();
     let missingData = false;
+    const ownerKey = window.__ag_tt_owner_pane || 'main';
+    let relocatedOwner = null;
     for (let i = 0; i < panes.length; i++) {
       const pane = panes[i];
+      const pill = ensureMetricsPillForPane(pane, true, Boolean(positionChanged));
+      if (pane.key === ownerKey && pill) {
+        relocatedOwner = { pill, pane };
+      }
       const payload = pane.cid ? metricsByCid[pane.cid] : null;
       if (!payload || !payload.hasData) {
         if (pane.cid) missingData = true;
         continue;
       }
-      const pill = ensureMetricsPillForPane(pane, true, false);
       if (pill && payload.inlineHtml) {
         const textEl = pill.querySelector('.ag-live-metrics-text');
         if (textEl && textEl.getAttribute('data-ag-raw-html') !== payload.inlineHtml) {
           applyInlineMetricsHtml(textEl, payload.inlineHtml, pane.cid, true);
         }
       }
-      if (payload.tooltipHtml && (window.__ag_tt_owner_pane || 'main') === pane.key) {
+      if (payload.tooltipHtml && ownerKey === pane.key) {
         const tt = document.getElementById('ag-live-metrics-tooltip');
         if (tt && tt.getAttribute('data-ag-raw-tt') !== payload.tooltipHtml) {
           applyTooltipHtml(tt, payload.tooltipHtml, pane.cid);
           if (pill && tt.getAttribute('data-visible') === '1') {
-            positionMetricsTooltip(pill, tt, pane.inputBox, { preserveLeft: true });
+            positionMetricsTooltip(pill, tt, pane.inputBox, { preserveLeft: !positionChanged });
           }
         }
+      }
+    }
+    if (positionChanged && relocatedOwner) {
+      const tt = document.getElementById('ag-live-metrics-tooltip');
+      if (tt && tt.getAttribute('data-visible') === '1') {
+        tt.__agLastBoxSig = '';
+        positionMetricsTooltip(relocatedOwner.pill, tt, relocatedOwner.pane.inputBox, { preserveLeft: false });
       }
     }
     if (missingData) {
@@ -1624,6 +1960,7 @@
       renderTurnMetrics();
       applyPendingWaitVisuals();
     }
+    syncActivePillOpenAttr();
   };
 
   window.__ag_render_metrics = function (payload) {
@@ -1687,7 +2024,9 @@
     tt.setAttribute('data-ag-no-expand-anim', '1');
     if (snapState.expanded) tt.setAttribute('data-expanded', '1');
     if (snapState.prefs) tt.setAttribute('data-prefs', '1');
+    if (snapState.placement) tt.setAttribute('data-placement', snapState.placement);
     if (snapState.left) tt.style.left = snapState.left;
+    if (snapState.top) tt.style.top = snapState.top;
     if (snapState.bottom) tt.style.bottom = snapState.bottom;
     if (snapState.lastBoxSig) tt.__agLastBoxSig = snapState.lastBoxSig;
     const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
@@ -1698,6 +2037,7 @@
     }
     tt.setAttribute('data-visible', '1');
     setTooltipPinned(snapState.pinned);
+    syncActivePillOpenAttr();
     void tt.offsetHeight;
     tt.removeAttribute('data-ag-no-expand-anim');
   }
@@ -1742,6 +2082,7 @@
             tt.removeAttribute('data-ag-raw-tt');
             tt.innerHTML = '';
           }
+          syncActivePillOpenAttr();
         }
         hideTurnMetricsTooltip(true);
         try {
@@ -1844,6 +2185,16 @@
     }
     hideTurnMetricsTooltip(false);
   };
+  const _onWindowResize = () => {
+    const tt = document.getElementById('ag-live-metrics-tooltip');
+    if (!tt || tt.getAttribute('data-visible') !== '1') return;
+    const ownerKey = window.__ag_tt_owner_pane || 'main';
+    const ownerPane = getPaneByKey(ownerKey);
+    const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
+    if (pill) {
+      positionMetricsTooltip(pill, tt, ownerPane ? ownerPane.inputBox : null, { preserveLeft: false });
+    }
+  };
   const _onTurnScroll = () => {
     if (activeTurnBadgeEl || window.__ag_turn_tt_show_timer) {
       hideTurnMetricsTooltip(true);
@@ -1856,6 +2207,7 @@
   window.__ag_last_watched_sig = '';
 
   window.addEventListener('popstate', _onPopState);
+  window.addEventListener('resize', _onWindowResize);
   document.addEventListener('visibilitychange', _onVisibility);
   window.addEventListener('online', _onNetworkChange);
   window.addEventListener('offline', _onNetworkChange);
@@ -1877,6 +2229,7 @@
 
   window.__ag_cleanup_fns.push(() => {
     window.removeEventListener('popstate', _onPopState);
+    window.removeEventListener('resize', _onWindowResize);
     document.removeEventListener('visibilitychange', _onVisibility);
     window.removeEventListener('online', _onNetworkChange);
     window.removeEventListener('offline', _onNetworkChange);
@@ -1890,5 +2243,8 @@
     activeTurnBadgeEl = null;
     window.__ag_tt_pinned = false;
     window.__ag_tt_hover_opened_at = 0;
+    for (const k of Object.keys(paneStates)) {
+      clearPaneHostMarkers(paneStates[k]);
+    }
     stopMetricsRuntimeLoops();
   });

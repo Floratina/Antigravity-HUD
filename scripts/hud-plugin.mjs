@@ -151,8 +151,9 @@ function stopStrayLegacyNodeDaemons() {
   }
 }
 
-async function runInstall({ forceSyncUser = false, skipBuild = false } = {}) {
+async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skipBuild = false } = {}) {
   const syncUser = forceSyncUser || hasFlag('--sync-user');
+  const syncConfig = forceSyncConfig || hasFlag('--sync-config');
   const srcBin = path.join(ROOT_DIR, 'rust-daemon', 'target', 'release', EXE_NAME);
   if (!skipBuild || !fs.existsSync(srcBin)) {
     buildRustRelease();
@@ -196,7 +197,11 @@ async function runInstall({ forceSyncUser = false, skipBuild = false } = {}) {
     const dest = path.join(targetUser, fname);
     const devSrc = path.join(devUser, fname);
     const legSrc = path.join(legacyUser, fname);
-    if (syncUser && fs.existsSync(devSrc)) {
+    // Never overwrite user's live runtime `config.json` on normal `sync` / `--sync-user`
+    // so UI-toggled switches (typography, telemetryPosition, modules, etc.) survive syncs.
+    // Only overwrite `config.json` when `--sync-config` is explicitly requested.
+    const shouldOverwrite = fname === 'config.json' ? syncConfig : syncUser;
+    if (shouldOverwrite && fs.existsSync(devSrc)) {
       fs.copyFileSync(devSrc, dest);
       syncedFiles.push(`${fname} (from dev)`);
     } else if (!fs.existsSync(dest)) {

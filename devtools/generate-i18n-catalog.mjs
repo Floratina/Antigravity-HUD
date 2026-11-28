@@ -39,7 +39,7 @@ const EXACT_META = {
   'Review': { location: '代码审查、Diff 与文件变更', context: '右侧辅助面板中的代码审查（Review）标签页标题', uiRole: '标签页' },
   'Subagents': { location: '蜂群、子代理与后台任务', context: '右侧辅助面板或设置中的子代理列表标题', uiRole: '标签页 / 标题' },
   'Background Tasks': { location: '蜂群、子代理与后台任务', context: '查看当前与跨会话运行的后台任务面板标题', uiRole: '面板标题' },
-  'Artifacts': { location: '代码审查、Diff 与文件变更', context: '展示本次对话生成的计划书、报告等交付工件（Artifact）列表标题', uiRole: '标签页 / 标题' },
+  'Artifacts': { location: '代码审查、Diff 与文件变更', context: '展示本次对话生成的计划书、报告等构建产物（Artifact）列表标题', uiRole: '标签页 / 标题' },
   'Files Changed': { location: '代码审查、Diff 与文件变更', context: '展示本对话已修改文件列表的标签或标题', uiRole: '标签页 / 标题' },
   'Terminals': { location: '终端与命令执行', context: '查看智能体开启的终端会话面板标签', uiRole: '标签页 / 标题' },
   'Proceed': { location: '通用按钮、状态与弹窗', context: '计划审阅卡片或敏感操作确认栏中的主确认按钮', uiRole: '按钮' },

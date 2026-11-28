@@ -61,6 +61,7 @@
     version: PATCH_VERSION,
     enabled: ENABLED,
     telemetryCacheMode: boot.telemetryCacheMode === 'step' ? 'step' : 'session',
+    telemetryPosition: boot.telemetryPosition === 'top-right' ? 'top-right' : 'bottom',
     modules: Object.assign({}, MODULES),
     typography: Object.assign({}, TYPOGRAPHY),
     sshHostsCount:
@@ -69,7 +70,7 @@
 
   const DEFAULT_PRESET = boot.preset || 'codex-pure-white';
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-ag-i18n-ignore], #ag-hud-plugin-card, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [class*="group/file-title"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid="conversation-navigator-turn"], #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-ag-i18n-ignore], #ag-hud-plugin-card, [data-markdown-root]:not([data-ag-i18n-allow]), [data-testid="menu-option-label"], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [class*="group/file-title"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid="conversation-navigator-turn"], #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics';
 
   const SELECTORS = Object.assign(
     {
@@ -155,6 +156,10 @@
         }
         delete el.__ag_attr_ver;
       }
+      const allowEls = root.querySelectorAll ? root.querySelectorAll('[data-ag-i18n-allow]') : [];
+      for (let i = 0; i < allowEls.length; i++) {
+        allowEls[i].removeAttribute('data-ag-i18n-allow');
+      }
     } catch (e) {}
   }
 
@@ -236,21 +241,41 @@
     const root = document.documentElement;
     if (!root) return;
     const cfg = rawTypo && typeof rawTypo === 'object' ? normalizeTypographyConfig(rawTypo) : null;
+    // Always clean up any legacy inline vars on <html> so host theme style rewrites cannot race with us
+    root.style.removeProperty('--ag-ui-font-size');
+    root.style.removeProperty('--ag-ui-font-scale');
+    root.style.removeProperty('--ag-reply-font-size');
+    root.style.removeProperty('--ag-reply-font-scale');
+
+    let typoStyle = document.getElementById('ag-hud-typography-vars');
     if (!cfg || !cfg.enabled) {
       root.removeAttribute('data-ag-custom-typography');
-      root.style.removeProperty('--ag-ui-font-size');
-      root.style.removeProperty('--ag-ui-font-scale');
-      root.style.removeProperty('--ag-reply-font-size');
-      root.style.removeProperty('--ag-reply-font-scale');
+      if (typoStyle) typoStyle.remove();
       return;
     }
+
     const uiScale = +(cfg.uiFontSize / 14).toFixed(6);
     const replyScale = +(cfg.replyFontSize / 14).toFixed(6);
     root.setAttribute('data-ag-custom-typography', '1');
-    root.style.setProperty('--ag-ui-font-size', cfg.uiFontSize + 'px');
-    root.style.setProperty('--ag-ui-font-scale', String(uiScale));
-    root.style.setProperty('--ag-reply-font-size', cfg.replyFontSize + 'px');
-    root.style.setProperty('--ag-reply-font-scale', String(replyScale));
+
+    const head = document.head || document.getElementsByTagName('head')[0] || root;
+    if (!typoStyle) {
+      typoStyle = document.createElement('style');
+      typoStyle.id = 'ag-hud-typography-vars';
+    }
+    const nextCss =
+      'html[data-ag-custom-typography="1"] {\n' +
+      '  --ag-ui-font-size: ' + cfg.uiFontSize + 'px;\n' +
+      '  --ag-ui-font-scale: ' + uiScale + ';\n' +
+      '  --ag-reply-font-size: ' + cfg.replyFontSize + 'px;\n' +
+      '  --ag-reply-font-scale: ' + replyScale + ';\n' +
+      '}';
+    if (typoStyle.textContent !== nextCss) {
+      typoStyle.textContent = nextCss;
+    }
+    if (head && typoStyle.parentNode !== head) {
+      head.appendChild(typoStyle);
+    }
   }
 
   window.__ag_apply_typography = applyTypographyConfig;
@@ -275,6 +300,7 @@
     }
     for (const id of [
       'ag-codex-theme',
+      'ag-hud-typography-vars',
       'ag-user-theme-vars',
       'ag-user-custom-style',
       'ag-live-metrics-pill',
@@ -287,6 +313,8 @@
       if (el) el.remove();
     }
     document.querySelectorAll('.ag-turn-metrics, .ag-live-metrics-pill').forEach((el) => el.remove());
+    document.querySelectorAll('[data-ag-topbar-host]').forEach((el) => el.removeAttribute('data-ag-topbar-host'));
+    document.querySelectorAll('[data-ag-row-mode]').forEach((el) => el.removeAttribute('data-ag-row-mode'));
     if (window.__ag_i18n_observer) {
       try { window.__ag_i18n_observer.disconnect(); } catch (e) {}
       window.__ag_i18n_observer = null;
@@ -360,6 +388,17 @@
     window.__ag_last_daemon_hb = Date.now();
     window.__ag_last_hb_mono = nowMono();
     window.__ag_sidecar_connected = true;
+    const activeTypo = window.__ag_hud_runtime_cfg && window.__ag_hud_runtime_cfg.typography;
+    if (
+      activeTypo &&
+      activeTypo.enabled &&
+      document.documentElement &&
+      (document.documentElement.getAttribute('data-ag-custom-typography') !== '1' ||
+        !document.getElementById('ag-hud-typography-vars'))
+    ) {
+      applyTypographyConfig(activeTypo);
+      ensureStylesAtEndOfHead();
+    }
     const versionMatches = !expectedVer || window.__ag_patch_version === expectedVer;
     return Boolean(versionMatches && window.__ag_body_ready === true && !!document.getElementById('ag-codex-theme'));
   };
@@ -438,6 +477,7 @@
     if (!needsMove) {
       for (let sib = base.nextElementSibling; sib; sib = sib.nextElementSibling) {
         if (
+          sib.id !== 'ag-hud-typography-vars' &&
           sib.id !== 'ag-user-theme-vars' &&
           sib.id !== 'ag-user-custom-style' &&
           (sib.tagName === 'LINK' || sib.tagName === 'STYLE')
@@ -448,7 +488,7 @@
       }
     }
     if (needsMove) {
-      for (const id of ['ag-codex-theme', 'ag-user-theme-vars', 'ag-user-custom-style']) {
+      for (const id of ['ag-codex-theme', 'ag-hud-typography-vars', 'ag-user-theme-vars', 'ag-user-custom-style']) {
         const el = document.getElementById(id);
         if (el) h.appendChild(el);
       }

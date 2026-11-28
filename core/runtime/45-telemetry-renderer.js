@@ -157,6 +157,13 @@
       '<div class="ag-tt-prefs">' +
       '<div class="ag-tt-prefs-inner">' +
       '<div class="ag-tt-prefs-row">' +
+      '<span class="ag-tt-prefs-lbl">状态栏位置</span>' +
+      '<span class="ag-hud-seg" role="group" aria-label="状态栏位置">' +
+      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="bottom">底部</button>' +
+      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="top-right">右上角</button>' +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-tt-prefs-row">' +
       '<span class="ag-tt-prefs-lbl">缓存命中口径</span>' +
       '<span class="ag-hud-seg" role="group" aria-label="缓存命中口径">' +
       '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">会话</button>' +
@@ -219,7 +226,7 @@
       tpsText +
       '</span> t/s</span></span>' +
       ctxHtml +
-      '<span class="ag-metric-item" aria-label="缓存命中率">' +
+      '<span class="ag-metric-item ag-metric-cache" aria-label="缓存命中率">' +
       AG_ICO_CACHE +
       '<span class="ag-inline-num" data-ag-slot="cache">' +
       cacheVal +

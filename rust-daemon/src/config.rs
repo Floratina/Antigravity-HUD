@@ -361,6 +361,7 @@ pub struct ActiveConfig {
     pub enabled: bool,
     pub channel: String,
     pub telemetry_cache_mode: String,
+    pub telemetry_position: String,
     pub manual_context_limit: u64,
     pub fallback_context_limit: u64,
     pub modules: ModulesConfig,
@@ -376,6 +377,7 @@ impl Default for ActiveConfig {
             enabled: true,
             channel: "auto".to_string(),
             telemetry_cache_mode: "session".to_string(),
+            telemetry_position: "bottom".to_string(),
             manual_context_limit: 0,
             fallback_context_limit: 256_000,
             modules: ModulesConfig::default(),
@@ -622,7 +624,7 @@ impl BundleController {
         &self.root_dir
     }
 
-    pub fn apply_user_config_patch(&self, raw_patch: &str) -> Result<(), String> {
+    pub fn apply_user_config_patch(&mut self, raw_patch: &str) -> Result<(), String> {
         let patch_val: Value =
             serde_json::from_str(raw_patch).map_err(|e| format!("invalid config patch JSON: {}", e))?;
         let Some(patch_obj) = patch_val.as_object() else {
@@ -641,6 +643,10 @@ impl BundleController {
         if let Some(cache_mode) = patch_obj.get("telemetryCacheMode").and_then(|v| v.as_str()) {
             let clean = if cache_mode == "step" { "step" } else { "session" };
             cur_obj.insert("telemetryCacheMode".to_string(), Value::String(clean.to_string()));
+        }
+        if let Some(pos) = patch_obj.get("telemetryPosition").and_then(|v| v.as_str()) {
+            let clean = if pos == "top-right" { "top-right" } else { "bottom" };
+            cur_obj.insert("telemetryPosition".to_string(), Value::String(clean.to_string()));
         }
         if let Some(enabled) = patch_obj.get("enabled").and_then(|v| v.as_bool()) {
             cur_obj.insert("enabled".to_string(), Value::Bool(enabled));
@@ -711,6 +717,10 @@ impl BundleController {
         fs::rename(&tmp_path, &cfg_path)
             .or_else(|_| fs::write(&cfg_path, serialized.as_bytes()))
             .map_err(|e| format!("commit config error: {}", e))?;
+        let _ = fs::remove_file(&tmp_path);
+        // Always invalidate cached file signature so same-tick / same-size updates
+        // immediately rebuild `cached_inject_script` and `Page.addScriptToEvaluateOnNewDocument`.
+        self.cached_sig.clear();
         Ok(())
     }
 
@@ -774,6 +784,10 @@ impl BundleController {
         let telemetry_cache_mode = match user_cfg.get("telemetryCacheMode").and_then(|v| v.as_str()) {
             Some("step") => "step".to_string(),
             _ => "session".to_string(),
+        };
+        let telemetry_position = match user_cfg.get("telemetryPosition").and_then(|v| v.as_str()) {
+            Some("top-right") => "top-right".to_string(),
+            _ => "bottom".to_string(),
         };
 
         let manual_context_limit = match user_cfg.get("contextLimit") {
@@ -935,6 +949,7 @@ impl BundleController {
         let skip_json = serde_json::to_string(&skip_vec).unwrap_or_else(|_| "[]".to_string());
         let meta_json = serde_json::to_string(&json!({
             "telemetryCacheMode": telemetry_cache_mode,
+            "telemetryPosition": telemetry_position,
             "modules": modules,
             "typography": typography,
             "themeVars": theme_vars,
@@ -985,6 +1000,7 @@ impl BundleController {
             "enabled": enabled,
             "preset": "codex-pure-white",
             "telemetryCacheMode": telemetry_cache_mode,
+            "telemetryPosition": telemetry_position,
             "cssText": base_css,
             "customCss": custom_css,
             "themeVars": theme_vars,
@@ -997,6 +1013,7 @@ impl BundleController {
                 "enabled": enabled,
                 "channel": channel,
                 "telemetryCacheMode": telemetry_cache_mode,
+                "telemetryPosition": telemetry_position,
                 "contextLimit": context_limit_val,
                 "modules": modules,
                 "typography": typography,
@@ -1014,6 +1031,7 @@ impl BundleController {
             enabled,
             channel,
             telemetry_cache_mode,
+            telemetry_position,
             manual_context_limit,
             fallback_context_limit,
             modules,
@@ -1110,26 +1128,73 @@ mod tests {
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&tmp_root);
-        let ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        let _ = fs::create_dir_all(tmp_root.join("core").join("runtime"));
+        let _ = fs::write(
+            tmp_root.join("core").join("runtime").join("90-tail.js"),
+            "((b)=>{})(__AG_BOOT_PAYLOAD__);",
+        );
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
 
         ctrl.apply_user_config_patch(
             r#"{"typography":{"enabled":true,"replyFontSize":15.5,"uiFontSize":13.5}}"#,
         )
         .expect("patch should succeed");
+        assert!(ctrl.rebuild_if_needed(), "first rebuild should pick up patched typography");
+        assert!(ctrl.active_config.typography.enabled);
+        assert_eq!(ctrl.active_config.typography.reply_font_size, 15.5);
+        assert_eq!(ctrl.active_config.typography.ui_font_size, 13.5);
+
         let saved = read_json_safe(&tmp_root.join("user").join("config.json"));
         let parsed = parse_typography_config(saved.get("typography"));
         assert!(parsed.enabled);
         assert_eq!(parsed.reply_font_size, 15.5);
         assert_eq!(parsed.ui_font_size, 13.5);
 
-        // Partial patch keeps untouched fields intact
-        ctrl.apply_user_config_patch(r#"{"typography":{"replyFontSize":15}}"#)
+        // Partial same-size patch in the exact same tick must still invalidate cache & rebuild
+        ctrl.apply_user_config_patch(r#"{"typography":{"replyFontSize":15.0}}"#)
             .expect("partial patch should succeed");
+        assert!(
+            ctrl.rebuild_if_needed(),
+            "same-size rapid config patch must invalidate cached_sig and rebuild bundle"
+        );
+        assert_eq!(ctrl.active_config.typography.reply_font_size, 15.0);
+        assert_eq!(ctrl.active_config.typography.ui_font_size, 13.5);
+        assert!(ctrl.cached_inject_script.contains("\"replyFontSize\":15.0"));
+
         let saved2 = read_json_safe(&tmp_root.join("user").join("config.json"));
         let parsed2 = parse_typography_config(saved2.get("typography"));
         assert!(parsed2.enabled);
         assert_eq!(parsed2.reply_font_size, 15.0);
         assert_eq!(parsed2.ui_font_size, 13.5);
+
+        let _ = fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn test_apply_user_config_patch_telemetry_position() {
+        let tmp_root = env::temp_dir().join(format!(
+            "agy_hud_pos_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&tmp_root);
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+
+        ctrl.apply_user_config_patch(r#"{"telemetryPosition":"top-right"}"#)
+            .expect("top-right patch should succeed");
+        let saved = read_json_safe(&tmp_root.join("user").join("config.json"));
+        assert_eq!(
+            saved.get("telemetryPosition").and_then(|v| v.as_str()),
+            Some("top-right")
+        );
+
+        // Invalid values sanitize back to "bottom"
+        ctrl.apply_user_config_patch(r#"{"telemetryPosition":"floating-invalid"}"#)
+            .expect("sanitized patch should succeed");
+        let saved2 = read_json_safe(&tmp_root.join("user").join("config.json"));
+        assert_eq!(
+            saved2.get("telemetryPosition").and_then(|v| v.as_str()),
+            Some("bottom")
+        );
 
         let _ = fs::remove_dir_all(&tmp_root);
     }

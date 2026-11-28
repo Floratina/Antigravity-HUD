@@ -41,11 +41,15 @@
     if (!patch || typeof patch !== 'object') return;
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
     const prevI18n = MODULES.i18n !== false;
 
     if (typeof patch.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = patch.telemetryCacheMode === 'step' ? 'step' : 'session';
+    }
+    if (typeof patch.telemetryPosition === 'string') {
+      cfg.telemetryPosition = patch.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     }
     if (patch.modules && typeof patch.modules === 'object') {
       cfg.modules = Object.assign({}, cfg.modules || MODULES, patch.modules);
@@ -63,6 +67,7 @@
     }
 
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
     const nextI18n = MODULES.i18n !== false;
 
@@ -79,11 +84,11 @@
     }
 
     if (
-      (nextCacheMode !== prevCacheMode || nextMetrics !== prevMetrics) &&
+      (nextCacheMode !== prevCacheMode || nextPosition !== prevPosition || nextMetrics !== prevMetrics) &&
       typeof window.__ag_rerender_cached_telemetry === 'function'
     ) {
       try {
-        window.__ag_rerender_cached_telemetry();
+        window.__ag_rerender_cached_telemetry(nextPosition !== prevPosition);
       } catch (e) {}
     }
 
@@ -106,12 +111,16 @@
 
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
     const prevI18n = MODULES.i18n !== false;
     const hadI18nDict = typeof window.__ag_i18n_has_dict === 'function' && window.__ag_i18n_has_dict();
 
     if (typeof cfgUpdate.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = cfgUpdate.telemetryCacheMode === 'step' ? 'step' : 'session';
+    }
+    if (typeof cfgUpdate.telemetryPosition === 'string') {
+      cfg.telemetryPosition = cfgUpdate.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     }
     if (cfgUpdate.modules && typeof cfgUpdate.modules === 'object') {
       Object.assign(MODULES, cfgUpdate.modules);
@@ -141,6 +150,7 @@
     }
 
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
     const nextI18n = MODULES.i18n !== false;
 
@@ -164,11 +174,11 @@
     }
 
     if (
-      (nextCacheMode !== prevCacheMode || nextMetrics !== prevMetrics) &&
+      (nextCacheMode !== prevCacheMode || nextPosition !== prevPosition || nextMetrics !== prevMetrics) &&
       typeof window.__ag_rerender_cached_telemetry === 'function'
     ) {
       try {
-        window.__ag_rerender_cached_telemetry();
+        window.__ag_rerender_cached_telemetry(nextPosition !== prevPosition);
       } catch (e) {}
     }
 
@@ -291,6 +301,7 @@
     const mods = cfg.modules || MODULES;
     const typo = getHudTypographyConfig();
     const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const telemetryPos = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const i18nOn = mods.i18n !== false;
     const metricsOn = mods.metrics !== false;
     const sshOn = Boolean(mods.sshRemote);
@@ -324,11 +335,25 @@
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
       '<div class="ag-hud-row-name">实时状态与 Token 仪表盘</div>' +
-      '<div class="ag-hud-row-desc">输入框底栏状态摘要、两级用量浮窗与每轮回复尾部统计</div>' +
+      '<div class="ag-hud-row-desc">输入框或顶栏状态摘要、两级用量浮窗与每轮回复尾部统计</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (metricsOn ? 'true' : 'false') +
       '" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-hud-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">仪表盘显示位置</div>' +
+      '<div class="ag-hud-row-desc">选择显示在输入框底栏，或对话与旁路提问窗口右上角</div>' +
+      '</div>' +
+      '<span class="ag-hud-seg" role="group" aria-label="仪表盘显示位置">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (telemetryPos === 'bottom' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="bottom">对话框底部</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (telemetryPos === 'top-right' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="top-right">窗口右上角</button>' +
+      '</span>' +
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +

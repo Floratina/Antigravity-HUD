@@ -62,6 +62,10 @@
     if (typeof checkRouteAndMountMetrics === 'function') {
       checkRouteAndMountMetrics();
     }
+    const activeTypo = window.__ag_hud_runtime_cfg && window.__ag_hud_runtime_cfg.typography;
+    if (activeTypo && typeof window.__ag_apply_typography === 'function') {
+      window.__ag_apply_typography(activeTypo);
+    }
     ensureStylesAtEndOfHead();
   }
 

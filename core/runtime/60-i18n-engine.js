@@ -68,11 +68,13 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-ag-i18n-ignore], #ag-hud-plugin-card, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics';
+      'code, pre, kbd, samp, style, script, noscript, [data-ag-i18n-ignore], #ag-hud-plugin-card, [data-markdown-root]:not([data-ag-i18n-allow]), [data-testid="menu-option-label"], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, #ag-live-metrics-pill, .ag-live-metrics-pill, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .ag-turn-metrics';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR = 'textarea, input, ' + CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
 
-    const mergedExcludeParts = splitTopLevelSelectors(DEFAULT_EXCLUDE_I18N);
-    const userExcludeParts = splitTopLevelSelectors(SELECTORS.excludeI18n);
+    const normalizeExcludeToken = (tok) =>
+      tok === '[data-markdown-root]' ? '[data-markdown-root]:not([data-ag-i18n-allow])' : tok;
+    const mergedExcludeParts = splitTopLevelSelectors(DEFAULT_EXCLUDE_I18N).map(normalizeExcludeToken);
+    const userExcludeParts = splitTopLevelSelectors(SELECTORS.excludeI18n).map(normalizeExcludeToken);
     for (let i = 0; i < userExcludeParts.length; i++) {
       if (!mergedExcludeParts.includes(userExcludeParts[i])) {
         mergedExcludeParts.push(userExcludeParts[i]);
@@ -167,23 +169,23 @@
       explored: '已浏览',
       'explored file': '已浏览文件',
       'explored files': '已浏览文件',
-      'explored artifact': '已浏览工件',
-      'explored artifacts': '已浏览工件',
-      'explored file and artifact': '已浏览文件与工件',
-      'explored files and artifact': '已浏览文件与工件',
-      'explored file and artifacts': '已浏览文件与工件',
-      'explored files and artifacts': '已浏览文件与工件',
+      'explored artifact': '已浏览构建产物',
+      'explored artifacts': '已浏览构建产物',
+      'explored file and artifact': '已浏览文件与构建产物',
+      'explored files and artifact': '已浏览文件与构建产物',
+      'explored file and artifacts': '已浏览文件与构建产物',
+      'explored files and artifacts': '已浏览文件与构建产物',
       'ran command': '已运行命令',
       'ran commands': '已运行命令',
       edited: '已编辑',
       'edited file': '已编辑文件',
       'edited files': '已编辑文件',
-      'edited artifact': '已编辑工件',
-      'edited artifacts': '已编辑工件',
-      'edited file and artifact': '已编辑文件与工件',
-      'edited files and artifact': '已编辑文件与工件',
-      'edited file and artifacts': '已编辑文件与工件',
-      'edited files and artifacts': '已编辑文件与工件'
+      'edited artifact': '已编辑构建产物',
+      'edited artifacts': '已编辑构建产物',
+      'edited file and artifact': '已编辑文件与构建产物',
+      'edited files and artifact': '已编辑文件与构建产物',
+      'edited file and artifacts': '已编辑文件与构建产物',
+      'edited files and artifacts': '已编辑文件与构建产物'
     };
     const RE_EPHEMERAL_COUNT_CLAUSE = /^(explored|edited|ran)\s+(\d+)\s+(files?|artifacts?|commands?)$/i;
     function translateEphemeralClause(clause) {
@@ -195,8 +197,8 @@
         const nMap = {
           file: '个文件',
           files: '个文件',
-          artifact: '个工件',
-          artifacts: '个工件',
+          artifact: '个构建产物',
+          artifacts: '个构建产物',
           command: '条命令',
           commands: '条命令'
         };
@@ -214,12 +216,12 @@
     const EPHEMERAL_NOUN_MAP = {
       file: '文件',
       files: '文件',
-      artifact: '工件',
-      artifacts: '工件',
-      'file and artifact': '文件与工件',
-      'files and artifact': '文件与工件',
-      'file and artifacts': '文件与工件',
-      'files and artifacts': '文件与工件'
+      artifact: '构建产物',
+      artifacts: '构建产物',
+      'file and artifact': '文件与构建产物',
+      'files and artifact': '文件与构建产物',
+      'file and artifacts': '文件与构建产物',
+      'files and artifacts': '文件与构建产物'
     };
     const RE_RUNNING_CMD = /^Running\s+(?!commands?\b|processes\b|for\b|\(Dev\b)(.+)$/;
     const RE_DELETED_RECORDINGS = /^Deleted\s+(\d+)\s+recordings?\s*\(([\d.]+\s*MB)\)$/i;
@@ -288,10 +290,48 @@
       return '更新于 ' + datePart.trim() + ' ' + timePart.trim();
     }
 
+    function maybeAllowSystemMarkdownRoot(mdEl) {
+      if (!mdEl || mdEl.nodeType !== 1) return false;
+      if (mdEl.hasAttribute('data-ag-i18n-allow')) return true;
+      const firstChild = mdEl.firstElementChild;
+      if (!firstChild) return false;
+      const firstNode = firstChild.firstChild;
+      const headTxt = firstNode && firstNode.nodeType === 3 ? firstNode.nodeValue || '' : '';
+      if (
+        (headTxt.startsWith('Branched from conversation ') || headTxt.startsWith('分叉自对话 ')) &&
+        !mdEl.closest('[data-testid="planner-response-text"], [data-testid="user-message"]')
+      ) {
+        let anc = mdEl.parentElement;
+        for (let depth = 0; depth < 5 && anc && anc !== document.body; depth++) {
+          const btn = anc.querySelector('button');
+          if (btn) {
+            const bTxt = (btn.textContent || '').trim();
+            if (bTxt === 'Conversation Forked' || bTxt === '对话已分叉') {
+              mdEl.setAttribute('data-ag-i18n-allow', '1');
+              immutableTextExclCache.delete(mdEl);
+              immutableContainerExclCache.delete(mdEl);
+              return true;
+            }
+          }
+          anc = anc.parentElement;
+        }
+      }
+      return false;
+    }
+
     function isExcludedElement(el, batchSafeSet) {
       if (!el || el.nodeType !== 1) return true;
       if (immutableTextExclCache.get(el) === true) return true;
       if (batchSafeSet && batchSafeSet.has(el)) return false;
+      const mdRoot = el.hasAttribute('data-markdown-root') ? el : el.closest('[data-markdown-root]');
+      if (mdRoot && !mdRoot.hasAttribute('data-ag-i18n-allow')) {
+        if (!maybeAllowSystemMarkdownRoot(mdRoot)) {
+          if (mdRoot.firstElementChild && el.isConnected) {
+            immutableTextExclCache.set(el, true);
+          }
+          return true;
+        }
+      }
       if (el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
         if (el.isConnected) immutableTextExclCache.set(el, true);
         return true;
@@ -660,7 +700,7 @@
     const COLLECTOR_MAX_SEEN = 2500;
     const COLLECTOR_MAX_ITEMS = 600;
       const COLLECTOR_DYNAMIC_DATA_SELECTOR =
-      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid="settings-nav-item-Account"], [data-testid="agent-response"], [data-testid="artifact-card-header"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .monaco-editor, .xterm, [data-markdown-root]';
+      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid="settings-nav-item-Account"], [data-testid="agent-response"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .monaco-editor, .xterm, [data-markdown-root]';
     const RE_COLLECT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
     const RE_COLLECT_URL_OR_PATH =
       /^(https?:\/\/|mailto:|file:\/\/|vscode-|plugin:|data:|[A-Za-z]:\\|\/[\w.@~-]+\/|~\/|\.\.?\/)/i;
@@ -1324,6 +1364,14 @@
     const walkerFilter = {
       acceptNode(node) {
         if (node.nodeType === 1) {
+          if (node.hasAttribute && node.hasAttribute('data-markdown-root') && !node.hasAttribute('data-ag-i18n-allow')) {
+            if (!maybeAllowSystemMarkdownRoot(node)) {
+              if (node.firstElementChild && node.isConnected) {
+                immutableTextExclCache.set(node, true);
+              }
+              return NodeFilter.FILTER_REJECT;
+            }
+          }
           if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
             if (node.isConnected && node.matches(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
               immutableTextExclCache.set(node, true);
@@ -1514,6 +1562,7 @@
       });
 
       if (document.body) {
+        document.querySelectorAll('[data-testid="menu-option-label"]').forEach((el) => restoreAllTranslations(el));
         scanAndTranslate(document.body);
         try {
           window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);

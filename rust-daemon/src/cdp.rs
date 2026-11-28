@@ -560,6 +560,7 @@ impl CdpManager {
                 "version": bundle.cached_patch_version,
                 "enabled": next_cfg.enabled,
                 "telemetryCacheMode": next_cfg.telemetry_cache_mode,
+                "telemetryPosition": next_cfg.telemetry_position,
                 "modules": next_cfg.modules,
                 "typography": next_cfg.typography,
             });
