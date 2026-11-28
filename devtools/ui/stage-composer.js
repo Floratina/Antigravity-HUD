@@ -1148,6 +1148,18 @@
       ready = false;
       var frame = document.getElementById('frame-composer');
       if (frame) frame.src = '/live/composer-stage.html?t=' + Date.now();
+    },
+    getCaptureSpec: function () {
+      var st = buildPayloadState();
+      var posTag = cfg.telemetryPosition === 'top-right' ? 'topbar' : 'composer';
+      return {
+        stage: 'composer',
+        label: cfg.telemetryPosition === 'top-right' ? '右上角顶栏与浮窗' : '输入框底栏与浮窗',
+        supportsCrop: true,
+        boxWidth: cfg.boxWidth,
+        filename: 'agy-hud-' + posTag + '-' + st.theme + '-' + cfg.presetId,
+        state: st
+      };
     }
   };
 })();

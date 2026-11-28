@@ -460,7 +460,7 @@
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-  transform: translateY(0) scale(1) !important;
+  transform: none !important;
 }
 
 #ag-live-metrics-tooltip[data-visible="1"]::after {
@@ -478,7 +478,7 @@
 }
 
 #ag-live-metrics-tooltip[data-placement="below"][data-visible="1"] {
-  transform: translateY(0) scale(1) !important;
+  transform: none !important;
 }
 
 #ag-live-metrics-tooltip[data-placement="below"][data-visible="1"]::after {
@@ -766,16 +766,17 @@
   height: 6px !important;
   border-radius: 999px;
   background-color: var(--ag-tt-track);
-  overflow: hidden;
+  overflow: clip;
   display: flex;
+  align-items: stretch;
   gap: 1.5px;
 }
 
 #ag-live-metrics-tooltip .ag-tt-seg {
   height: 100%;
+  align-self: stretch;
   border-radius: 999px;
   transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1) !important;
-  will-change: width !important;
 }
 
 #ag-live-metrics-tooltip .ag-tt-legend {
@@ -1066,8 +1067,9 @@
   height: 6px !important;
   border-radius: 999px;
   background-color: var(--ag-tt-track);
-  overflow: hidden;
+  overflow: clip;
   display: flex;
+  align-items: stretch;
   gap: 0;
 }
 

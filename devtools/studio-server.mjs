@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import vm from 'node:vm';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildCatalog, classifyLocation, detectUiRoleAndContext } from './generate-i18n-catalog.mjs';
 
@@ -440,13 +441,84 @@ function buildComposerStageHtml() {
 <title>Composer Stage</title>
 ${STUDIO_FONTS_HEAD_HTML}
 <style>${STAGE_THEME_CSS}
+  :root {
+    --ag-win-outer: #f8f9fb;
+    --ag-win-canvas: #ffffff;
+    --ag-win-line: rgba(15, 23, 42, 0.08);
+    --ag-composer-halo-border: rgba(15, 23, 42, 0.06);
+    --ag-composer-halo-bg: rgba(15, 23, 42, 0.014);
+    --ag-composer-bg: #ffffff;
+    --ag-composer-border: rgba(15, 23, 42, 0.11);
+    --ag-composer-shadow: 0 1px 3px rgba(15, 23, 42, 0.045);
+    --ag-orb-bg: #111315;
+    --ag-orb-fg: #ffffff;
+  }
+  html[data-ag-theme-mode="dark"],
+  html[data-ag-theme-mode="dark"] body,
+  body.dark {
+    --ag-win-outer: #0b121c;
+    --ag-win-canvas: #091019;
+    --ag-win-line: rgba(255, 255, 255, 0.065);
+    --ag-composer-halo-border: rgba(255, 255, 255, 0.06);
+    --ag-composer-halo-bg: rgba(255, 255, 255, 0.015);
+    --ag-composer-bg: #111924;
+    --ag-composer-border: rgba(255, 255, 255, 0.095);
+    --ag-composer-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+    --ag-orb-bg: #eef2f6;
+    --ag-orb-fg: #0b121c;
+  }
   body {
     display: flex;
     flex-direction: column;
     justify-content: stretch;
     align-items: center;
-    padding: 14px 18px 20px;
+    padding: 10px 18px 18px;
     overflow: hidden;
+    background: var(--ag-win-outer);
+  }
+  body.is-capture-transparent {
+    background: transparent !important;
+  }
+  body.is-capture-transparent html {
+    background: transparent !important;
+  }
+  body.is-capture-mode {
+    padding: 130px 130px !important;
+  }
+  body.is-capture-mode .stage-hint {
+    display: none !important;
+  }
+  body.is-capture-mode .mock-titlebar,
+  body.is-capture-mode .composer-halo {
+    opacity: 1 !important;
+  }
+  body.is-capture-mode *,
+  body.is-capture-mode *::before,
+  body.is-capture-mode *::after,
+  body.is-capture-mode #ag-live-metrics-tooltip,
+  body.is-capture-mode #ag-live-metrics-tooltip *,
+  body.is-capture-mode #ag-live-metrics-tooltip .ag-tt-l2,
+  body.is-capture-mode #ag-live-metrics-tooltip .ag-tt-prefs,
+  body.is-capture-mode #ag-live-metrics-tooltip .ag-tt-seg,
+  body.is-capture-mode #ag-live-metrics-pill,
+  body.is-capture-mode #ag-live-metrics-pill * {
+    transition: none !important;
+  }
+  body.is-capture-smart[data-stage-pos="bottom"] .mock-titlebar {
+    display: none !important;
+  }
+  body.is-capture-smart[data-stage-pos="bottom"] .stage-window {
+    background: transparent !important;
+    border-color: transparent !important;
+    padding: 0 !important;
+    justify-content: flex-end;
+  }
+  body.is-capture-smart[data-stage-pos="top-right"] .composer-halo {
+    display: none !important;
+  }
+  body.is-capture-transparent.is-capture-smart[data-stage-pos="top-right"] .stage-window {
+    background: transparent !important;
+    border-color: transparent !important;
   }
   .stage-conv {
     width: 100%;
@@ -454,41 +526,36 @@ ${STUDIO_FONTS_HEAD_HTML}
     height: 100%;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: stretch;
     align-items: stretch;
-    gap: 12px;
     transition: max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .mock-titlebar {
-    height: 40px;
-    min-height: 40px;
-    padding: 0 6px 0 10px;
-    border-radius: 11px;
-    border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--foreground) 2.2%, var(--background));
+    height: 38px;
+    min-height: 38px;
+    padding: 0 2px 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    transition: opacity 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
-  }
-  body.dark .mock-titlebar {
-    background: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
+    flex-shrink: 0;
+    transition: opacity 0.18s ease;
   }
   body[data-stage-pos="bottom"] .mock-titlebar {
-    opacity: 0.42;
+    opacity: 0.56;
   }
   .mock-titlebar-left {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     min-width: 0;
     overflow: hidden;
   }
   .mock-titlebar-name {
-    font-size: 12.5px;
-    font-weight: 450;
-    color: var(--foreground);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--secondary-foreground);
+    letter-spacing: -0.005em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -496,7 +563,7 @@ ${STUDIO_FONTS_HEAD_HTML}
   .mock-titlebar-toolbar {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 1px;
     flex-shrink: 0;
   }
   .mock-tb-ico {
@@ -505,97 +572,165 @@ ${STUDIO_FONTS_HEAD_HTML}
     border-radius: 7px;
     border: none;
     background: transparent;
-    color: var(--muted-foreground);
+    color: var(--secondary-foreground);
+    opacity: 0.78;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: default;
     flex-shrink: 0;
   }
+  .stage-window {
+    flex: 1;
+    min-height: 0;
+    border-radius: 14px;
+    border: 1px solid var(--ag-win-line);
+    background: var(--ag-win-canvas);
+    padding: 16px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+  }
   .stage-hint {
     position: fixed;
     left: 16px;
-    top: 12px;
-    font-size: 11.5px;
+    bottom: 6px;
+    font-size: 11px;
     color: var(--muted-foreground);
-    opacity: 0.78;
+    opacity: 0.72;
     user-select: none;
     pointer-events: none;
     z-index: 2;
   }
-  body[data-stage-pos="top-right"] .stage-hint {
-    top: auto;
-    bottom: 10px;
+  /* Native Antigravity double-ring composer bezel */
+  .composer-halo {
+    width: 100%;
+    padding: 4px;
+    border-radius: 26px;
+    border: 1px solid var(--ag-composer-halo-border);
+    background: var(--ag-composer-halo-bg);
+    transition: opacity 0.18s ease;
+  }
+  body[data-stage-pos="top-right"] .composer-halo {
+    opacity: 0.48;
   }
   .composer-shell {
     width: 100%;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--foreground) 2.2%, var(--background));
-    padding: 12px 12px 8px;
-    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
-    transition: opacity 0.18s ease;
-  }
-  body.dark .composer-shell {
-    background: color-mix(in srgb, var(--foreground) 3.5%, var(--background));
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.26);
-  }
-  body[data-stage-pos="top-right"] .composer-shell {
-    opacity: 0.45;
+    border-radius: 21px;
+    border: 1px solid var(--ag-composer-border);
+    background: var(--ag-composer-bg);
+    padding: 12px 12px 9px 14px;
+    box-shadow: var(--ag-composer-shadow);
   }
   .composer-input-mock {
-    min-height: 38px;
-    font-size: 13px;
+    min-height: 36px;
+    font-size: 14px;
+    line-height: 1.45;
     color: var(--muted-foreground);
-    padding: 2px 4px 10px;
+    padding: 1px 2px 12px;
     user-select: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .composer-toolbar-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    min-height: 28px;
+    gap: 6px;
+    min-height: 32px;
   }
   .composer-left {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     min-width: 0;
   }
   .composer-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex-shrink: 0;
   }
-  .mock-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 26px;
-    padding: 0 9px;
-    border-radius: 7px;
-    border: none;
-    background: color-mix(in srgb, var(--foreground) 5%, transparent);
-    color: var(--secondary-foreground);
-    font-family: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: default;
-  }
-  .mock-send {
+  .mock-ico-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 28px;
     height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--secondary-foreground);
+    opacity: 0.84;
+    padding: 0;
+    cursor: default;
+    flex-shrink: 0;
+  }
+  .mock-model-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 7px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--foreground);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    white-space: nowrap;
+    cursor: default;
+    min-width: 0;
+  }
+  .mock-model-effort {
+    color: var(--muted-foreground);
+    font-weight: 400;
+  }
+  .mock-chevron {
+    color: var(--muted-foreground);
+    opacity: 0.85;
+    flex-shrink: 0;
+  }
+  .mock-policy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 7px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--secondary-foreground);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 400;
+    white-space: nowrap;
+    cursor: default;
+  }
+  .stage-conv[data-compact="1"] .mock-policy-btn {
+    display: none;
+  }
+  .stage-conv[data-tight="1"] .mock-mic-btn,
+  .stage-conv[data-tight="1"] .mock-model-effort {
+    display: none;
+  }
+  .mock-send-orb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
     border-radius: 999px;
     border: none;
-    background: var(--foreground);
-    color: var(--background);
-    font-size: 12px;
+    background: var(--ag-orb-bg);
+    color: var(--ag-orb-fg);
+    padding: 0;
+    margin-left: 2px;
     cursor: default;
+    flex-shrink: 0;
   }
 </style>
 <link id="ag-live-css" rel="stylesheet" href="/live/hud.css" />
@@ -605,28 +740,47 @@ ${STUDIO_FONTS_HEAD_HTML}
   <div class="stage-conv" id="stage-conv" data-testid="conversation-view" data-cascade-id="00000000-0000-4000-8000-000000000001">
     <div class="mock-titlebar @container/titlebar" id="mock-titlebar">
       <div class="mock-titlebar-left">
-        <span class="mock-titlebar-name">Antigravity HUD 调试会话</span>
+        <span class="mock-titlebar-name">Antigravity HUD</span>
       </div>
       <div class="mock-titlebar-toolbar shrink-0" data-testid="pane-titlebar-toolbar">
-        <button type="button" class="mock-tb-ico" aria-label="侧栏" tabindex="-1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+        <button type="button" class="mock-tb-ico" aria-label="更多操作" tabindex="-1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="18.5" r="1.5"/></svg>
         </button>
-        <button type="button" class="mock-tb-ico" aria-label="更多" tabindex="-1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        <button type="button" class="mock-tb-ico" aria-label="任务与文档" tabindex="-1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.5 9.5h7"/><path d="M8.5 13h7"/><path d="M8.5 16.5h4.5"/></svg>
+        </button>
+        <button type="button" class="mock-tb-ico" aria-label="右侧面板" tabindex="-1">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M15 4v16"/></svg>
         </button>
       </div>
     </div>
-    <div id="antigravity.agentSidePanelInputBox" class="composer-shell">
-      <div class="composer-input-mock">询问任何问题，输入 @ 提及文件，或输入 / 使用快捷指令…</div>
-      <div class="composer-toolbar-row">
-        <div class="composer-left">
-          <button type="button" class="mock-btn" data-testid="model-selector-trigger" aria-label="Select model, current: Gemini 4 Neon (High)">
-            <span id="mock-model-label">Gemini 4 Neon (High)</span>
-          </button>
-          <button type="button" class="mock-btn" data-testid="branch-pill-trigger">main</button>
-        </div>
-        <div class="composer-right" id="mock-right-group">
-          <button type="button" class="mock-send" id="mock-send-btn" aria-label="发送">↑</button>
+    <div class="stage-window" id="stage-window">
+      <div class="composer-halo" id="composer-halo">
+        <div id="antigravity.agentSidePanelInputBox" class="composer-shell">
+          <div class="composer-input-mock">问问 Gemini，@ 引用内容，/ 调用指令</div>
+          <div class="composer-toolbar-row">
+            <div class="composer-left">
+              <button type="button" class="mock-ico-btn" aria-label="添加附件" tabindex="-1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </button>
+              <button type="button" class="mock-model-btn" data-testid="model-selector-trigger" aria-label="Select model, current: Gemini 4 Neon (High)">
+                <span id="mock-model-base">Gemini 4 Neon</span>
+                <span class="mock-model-effort" id="mock-model-effort">High</span>
+                <svg class="mock-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div class="composer-right" id="mock-right-group">
+              <button type="button" class="mock-policy-btn" tabindex="-1">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8.5v4"/><circle cx="12" cy="15.5" r="0.6" fill="currentColor" stroke="none"/></svg>
+                <span>完全放行</span>
+                <svg class="mock-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <button type="button" class="mock-ico-btn mock-mic-btn" aria-label="语音输入" tabindex="-1">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <button type="button" class="mock-send-orb" id="mock-send-btn" aria-label="语音或发送"></button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -638,10 +792,42 @@ ${STUDIO_FONTS_HEAD_HTML}
   var E = window.__AG_STUDIO_EXPORTS__;
   var lastState = null;
 
+  var ORB_IDLE_SVG =
+    '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round">' +
+    '<line x1="6" y1="10.2" x2="6" y2="15.8"/>' +
+    '<line x1="10" y1="7" x2="10" y2="18.2"/>' +
+    '<line x1="14" y1="10.2" x2="14" y2="15.8"/>' +
+    '<path d="M18.2 3.8l.95 2.55 2.55.95-2.55.95-.95 2.55-.95-2.55-2.55-.95 2.55-.95.95-2.55Z" fill="currentColor" stroke="none"/>' +
+    '</svg>';
+  var ORB_STOP_SVG =
+    '<svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><rect x="1.5" y="1.5" width="9" height="9" rx="2"/></svg>';
+
+  var qs = new URLSearchParams(window.location.search || '');
+  var IS_CAPTURE = qs.get('capture') === '1';
+  var CAPTURE_CROP = qs.get('crop') || 'smart';
+  var CAPTURE_BG = qs.get('bg') || 'native';
+  if (IS_CAPTURE) {
+    document.body.classList.add('is-capture-mode');
+    if (CAPTURE_CROP === 'smart') document.body.classList.add('is-capture-smart');
+    if (CAPTURE_BG === 'transparent') {
+      document.documentElement.style.background = 'transparent';
+      document.body.classList.add('is-capture-transparent');
+    }
+  }
+
   function applyTheme(mode) {
     var dark = mode === 'dark';
     document.documentElement.setAttribute('data-ag-theme-mode', dark ? 'dark' : 'light');
     document.body.classList.toggle('dark', dark);
+  }
+
+  function splitModelDisplay(label) {
+    var s = String(label || 'Gemini 4 Neon (High)').trim();
+    var m = s.match(/^(.*?)\\s*\\(([^)]+)\\)\\s*$/);
+    if (m) return { base: m[1].trim(), effort: m[2].trim() };
+    var m2 = s.match(/^(.*?)\\s+(Low|Medium|High|XHigh|Xhigh|Thinking)$/i);
+    if (m2) return { base: m2[1].trim(), effort: m2[2].trim() };
+    return { base: s, effort: '' };
   }
 
   function updateStageHint(state, pill) {
@@ -657,6 +843,15 @@ ${STUDIO_FONTS_HEAD_HTML}
     }
   }
 
+  function unclipTooltipForCapture(tt) {
+    if (!IS_CAPTURE || !tt) return;
+    var wrap = tt.querySelector('.ag-tt-wrap');
+    if (wrap) {
+      wrap.style.maxHeight = 'none';
+      wrap.style.overflowY = 'visible';
+    }
+  }
+
   function applyState(state) {
     if (!state) return;
     var prevPos = lastState ? (lastState.telemetryPosition === 'top-right' ? 'top-right' : 'bottom') : '';
@@ -669,25 +864,33 @@ ${STUDIO_FONTS_HEAD_HTML}
 
     var conv = document.getElementById('stage-conv');
     var box = document.getElementById('antigravity.agentSidePanelInputBox');
-    if (conv && state.boxWidth) {
-      conv.style.setProperty('--stage-box-width', state.boxWidth + 'px');
+    var w = Number(state.boxWidth) || 640;
+    if (conv) {
+      conv.style.setProperty('--stage-box-width', w + 'px');
+      conv.setAttribute('data-compact', w <= 420 ? '1' : '0');
+      conv.setAttribute('data-tight', w <= 310 ? '1' : '0');
     }
 
     var modelLabel = state.curModel || 'Gemini 4 Neon (High)';
-    var mEl = document.getElementById('mock-model-label');
-    if (mEl) mEl.textContent = modelLabel;
+    var parts = splitModelDisplay(modelLabel);
+    var mbEl = document.getElementById('mock-model-base');
+    var meEl = document.getElementById('mock-model-effort');
+    if (mbEl) mbEl.textContent = parts.base;
+    if (meEl) {
+      meEl.textContent = parts.effort;
+      meEl.style.display = parts.effort ? '' : 'none';
+    }
     var mBtn = document.querySelector('[data-testid="model-selector-trigger"]');
     if (mBtn) mBtn.setAttribute('aria-label', 'Select model, current: ' + modelLabel);
 
-    // Stop button presence reflects running state
     var sendBtn = document.getElementById('mock-send-btn');
     if (sendBtn) {
       if (state.probe && state.probe.stopBtnActive) {
         sendBtn.setAttribute('data-testid', 'input-cancel-button');
-        sendBtn.textContent = '■';
+        sendBtn.innerHTML = ORB_STOP_SVG;
       } else {
         sendBtn.removeAttribute('data-testid');
-        sendBtn.textContent = '↑';
+        sendBtn.innerHTML = ORB_IDLE_SVG;
       }
     }
 
@@ -715,10 +918,9 @@ ${STUDIO_FONTS_HEAD_HTML}
       forceOnline: true
     }, state.probe || {});
 
-    var posOrWidthChanged = prevPos !== posMode || prevWidth !== state.boxWidth;
+    var posOrWidthChanged = prevPos !== posMode || prevWidth !== w;
 
     if (state.noDataFallback) {
-      // Simulate a fresh conversation with no DB stats yet, only live executing/warning/error status
       window.__ag_metrics_by_cid = {};
       var pill0 = E.ensureMetricsPill(true, true);
       if (pill0) {
@@ -778,7 +980,8 @@ ${STUDIO_FONTS_HEAD_HTML}
       if (pill) {
         if (posOrWidthChanged) tt.__agLastBoxSig = '';
         E.positionMetricsTooltip(pill, tt, box, { preserveLeft: !posOrWidthChanged });
-        if (posOrWidthChanged) {
+        unclipTooltipForCapture(tt);
+        if (posOrWidthChanged && !IS_CAPTURE) {
           setTimeout(function () {
             var curPill = E.ensureMetricsPill(true, true);
             if (curPill && tt.getAttribute('data-visible') === '1') {
@@ -790,10 +993,43 @@ ${STUDIO_FONTS_HEAD_HTML}
         }
       }
       E.applyPendingWaitVisuals();
+      unclipTooltipForCapture(tt);
     }
 
     updateStageHint(state, pill);
   }
+
+  // Expose deterministic bounding box helper for HD PNG screenshot capture
+  window.__AG_STUDIO_CAPTURE_BOUNDS__ = function (cropMode) {
+    var mode = cropMode || CAPTURE_CROP || 'smart';
+    var posMode = document.body.getAttribute('data-stage-pos') || 'bottom';
+    var tt = document.getElementById('ag-live-metrics-tooltip');
+    var ttVisible = Boolean(tt && tt.getAttribute('data-visible') === '1');
+    var els = [];
+    if (mode === 'full') {
+      els.push(document.getElementById('stage-conv'));
+      if (ttVisible) els.push(tt);
+    } else if (posMode === 'top-right') {
+      els.push(document.getElementById('mock-titlebar'));
+      if (ttVisible) els.push(tt);
+    } else {
+      els.push(document.getElementById('composer-halo'));
+      if (ttVisible) els.push(tt);
+    }
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      var r = el.getBoundingClientRect();
+      if (!r || (r.width <= 0 && r.height <= 0)) continue;
+      if (r.left < minX) minX = r.left;
+      if (r.top < minY) minY = r.top;
+      if (r.right > maxX) maxX = r.right;
+      if (r.bottom > maxY) maxY = r.bottom;
+    }
+    if (!Number.isFinite(minX)) return null;
+    return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  };
 
   window.addEventListener('message', function (ev) {
     var d = ev.data;
@@ -814,6 +1050,7 @@ ${STUDIO_FONTS_HEAD_HTML}
       if (pill && tt && tt.getAttribute('data-visible') === '1') {
         tt.__agLastBoxSig = '';
         E.positionMetricsTooltip(pill, tt, box, { preserveLeft: false });
+        unclipTooltipForCapture(tt);
       }
       updateStageHint(lastState, pill);
     }
@@ -918,9 +1155,15 @@ ${STUDIO_FONTS_HEAD_HTML}
       <div class="toolbar-row" id="turn-toolbar-row">
         <span class="ag-turn-metrics" id="studio-turn-badge" data-ag-turn-metrics="1"></span>
         <span class="toolbar-actions">
-          <span class="mock-act-btn" aria-hidden="true">⧉</span>
-          <span class="mock-act-btn" aria-hidden="true">👍</span>
-          <span class="mock-act-btn" aria-hidden="true">👎</span>
+          <span class="mock-act-btn" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </span>
+          <span class="mock-act-btn" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+          </span>
+          <span class="mock-act-btn" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+          </span>
         </span>
       </div>
     </div>
@@ -930,6 +1173,33 @@ ${STUDIO_FONTS_HEAD_HTML}
 (function () {
   var E = window.__AG_STUDIO_EXPORTS__;
   var lastState = null;
+
+  var qs = new URLSearchParams(window.location.search || '');
+  if (qs.get('capture') === '1') {
+    document.body.style.padding = '130px';
+    if (qs.get('bg') === 'transparent') {
+      document.documentElement.style.background = 'transparent';
+      document.body.style.background = 'transparent';
+    }
+  }
+
+  window.__AG_STUDIO_CAPTURE_BOUNDS__ = function () {
+    var els = [document.getElementById('msg-frame')];
+    var tt = document.getElementById('ag-turn-metrics-tooltip');
+    if (tt && tt.getAttribute('data-visible') === '1') els.push(tt);
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (!el) continue;
+      var r = el.getBoundingClientRect();
+      if (!r || (r.width <= 0 && r.height <= 0)) continue;
+      if (r.left < minX) minX = r.left;
+      if (r.top < minY) minY = r.top;
+      if (r.right > maxX) maxX = r.right;
+      if (r.bottom > maxY) maxY = r.bottom;
+    }
+    return Number.isFinite(minX) ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
+  };
 
   function applyTheme(mode) {
     var dark = mode === 'dark';
@@ -1076,6 +1346,20 @@ ${STUDIO_FONTS_HEAD_HTML}
 (function () {
   var E = window.__AG_STUDIO_EXPORTS__;
   var card = document.getElementById('ag-hud-plugin-card');
+  var qs = new URLSearchParams(window.location.search || '');
+  if (qs.get('capture') === '1') {
+    document.body.style.padding = '130px';
+    if (qs.get('bg') === 'transparent') {
+      document.documentElement.style.background = 'transparent';
+      document.body.style.background = 'transparent';
+    }
+  }
+  window.__AG_STUDIO_CAPTURE_BOUNDS__ = function (cropMode) {
+    var target = cropMode === 'full' ? document.querySelector('.detail-wrap') : card;
+    if (!target) return null;
+    var r = target.getBoundingClientRect();
+    return r && r.width > 0 ? { x: r.left, y: r.top, width: r.width, height: r.height } : null;
+  };
   if (card && E.handleHudConfigControlClick) {
     card.addEventListener('click', function (e) {
       E.handleHudConfigControlClick(e);
@@ -1272,6 +1556,24 @@ function buildAuxPreloadBridgeJs() {
   });
 
   window.addEventListener('DOMContentLoaded', function () {
+    var qs = new URLSearchParams(window.location.search || '');
+    if (qs.get('capture') === '1') {
+      var pad = Math.max(0, Math.min(120, Number(qs.get('pad')) || 0));
+      var bg = qs.get('bg') || 'native';
+      if (pad > 0) {
+        document.body.style.padding = pad + 'px';
+        document.body.style.boxSizing = 'border-box';
+      }
+      if (bg === 'transparent') {
+        document.documentElement.style.background = 'transparent';
+        document.body.style.background = 'transparent';
+      }
+    }
+    window.__AG_STUDIO_CAPTURE_BOUNDS__ = function () {
+      var h = Math.max(document.body.scrollHeight || 0, document.documentElement.scrollHeight || 0, 320);
+      var w = window.innerWidth || document.documentElement.clientWidth || 380;
+      return { x: 0, y: 0, width: w, height: h, includesPadding: true };
+    };
     window.parent.postMessage({ type: 'studio-stage-ready', stage: 'aux' }, '*');
   });
 })();
@@ -2303,6 +2605,315 @@ async function scanAntigravityUiBundle({ saveAsBaselineOnly = false, ignoreBasel
 }
 
 // ============================================================================
+// High-DPI PNG Screenshot Capture via Isolated Headless Chromium CDP
+// ============================================================================
+
+function findHeadlessBrowserExecutable() {
+  const candidates = [];
+  if (process.platform === 'win32') {
+    const pf = process.env.ProgramFiles || 'C:\\Program Files';
+    const pfx86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
+    const local = process.env.LOCALAPPDATA || '';
+    candidates.push(
+      path.join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join(pfx86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      local ? path.join(local, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+      path.join(pfx86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe')
+    );
+  } else if (process.platform === 'darwin') {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium'
+    );
+  } else {
+    candidates.push('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/microsoft-edge');
+  }
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  return '';
+}
+
+function openCdpWsClient(wsUrl, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    let nextId = 1;
+    const pending = new Map();
+    const timer = setTimeout(() => {
+      try { ws.close(); } catch {}
+      reject(new Error('CDP WebSocket 连接超时'));
+    }, timeoutMs);
+
+    ws.addEventListener('open', () => {
+      clearTimeout(timer);
+      const send = (method, params = {}) =>
+        new Promise((res, rej) => {
+          const id = nextId++;
+          const callTimer = setTimeout(() => {
+            pending.delete(id);
+            rej(new Error(`CDP 调用超时: ${method}`));
+          }, timeoutMs);
+          pending.set(id, { res, rej, callTimer });
+          ws.send(JSON.stringify({ id, method, params }));
+        });
+      resolve({
+        send,
+        close: () => {
+          for (const entry of pending.values()) {
+            clearTimeout(entry.callTimer);
+            entry.rej(new Error('CDP closed'));
+          }
+          pending.clear();
+          try { ws.close(); } catch {}
+        }
+      });
+    });
+
+    ws.addEventListener('message', (ev) => {
+      try {
+        const msg = JSON.parse(String(ev.data || ''));
+        if (msg && typeof msg.id === 'number' && pending.has(msg.id)) {
+          const entry = pending.get(msg.id);
+          pending.delete(msg.id);
+          clearTimeout(entry.callTimer);
+          if (msg.error) entry.rej(new Error(msg.error.message || JSON.stringify(msg.error)));
+          else entry.res(msg.result || {});
+        }
+      } catch {}
+    });
+
+    ws.addEventListener('error', (err) => {
+      clearTimeout(timer);
+      reject(new Error(err && err.message ? err.message : 'CDP WebSocket 错误'));
+    });
+  });
+}
+
+async function captureStageScreenshot(opts, selfPort) {
+  const exe = findHeadlessBrowserExecutable();
+  if (!exe) {
+    return { ok: false, error: '未在本机找到 Chrome 或 Edge 浏览器，无法执行高清拍照导出' };
+  }
+
+  const stage = String(opts.stage || 'composer');
+  const stageMap = {
+    composer: '/live/composer-stage.html',
+    turn: '/live/turn-stage.html',
+    'plugin-card': '/live/plugin-card-stage.html',
+    aux: '/live/aux-pane'
+  };
+  const basePath = stageMap[stage];
+  if (!basePath) {
+    return { ok: false, error: `当前标签页不支持拍照导出：${stage}` };
+  }
+
+  const padding = Math.max(0, Math.min(120, Math.round(Number(opts.padding ?? 36) || 0)));
+  const scale = Number(opts.scale) === 3 ? 3 : 2;
+  const cropMode = opts.cropMode === 'full' ? 'full' : 'smart';
+  const bgMode = opts.bgMode === 'transparent' ? 'transparent' : 'native';
+  const boxWidth = Math.max(260, Math.min(1200, Math.round(Number(opts.boxWidth) || 640)));
+  const stateObj = opts.state && typeof opts.state === 'object' ? opts.state : {};
+
+  let vpW = Math.max(1060, boxWidth + 320);
+  let vpH = 1280;
+  if (stage === 'turn') {
+    vpW = Math.max(980, boxWidth + 300);
+    vpH = 820;
+  } else if (stage === 'plugin-card') {
+    vpW = 960;
+    vpH = 1520;
+  } else if (stage === 'aux') {
+    vpW = Math.max(300, Math.min(600, boxWidth)) + padding * 2;
+    vpH = 920;
+  }
+
+  const tmpProfile = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-studio-cap-'));
+  let child = null;
+  let cdp = null;
+
+  try {
+    const args = [
+      '--headless=new',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      '--disable-sync',
+      '--metrics-recording-only',
+      '--remote-debugging-port=0',
+      `--user-data-dir=${tmpProfile}`,
+      'about:blank'
+    ];
+    child = spawn(exe, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+
+    const cdpPort = await new Promise((resolve, reject) => {
+      let buf = '';
+      const timer = setTimeout(() => reject(new Error('无头浏览器启动超时')), 12000);
+      child.stderr.on('data', (chunk) => {
+        buf += chunk.toString('utf8');
+        const m = buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
+        if (m) {
+          clearTimeout(timer);
+          resolve(Number(m[1]));
+        }
+      });
+      child.once('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+      child.once('exit', (code) => {
+        clearTimeout(timer);
+        reject(new Error(`无头浏览器提前退出 (code ${code})`));
+      });
+    });
+
+    const listRes = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
+    const targets = await listRes.json();
+    const pageTarget = Array.isArray(targets) ? targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl) : null;
+    if (!pageTarget) {
+      throw new Error('未能获取无头浏览器页面靶标');
+    }
+
+    cdp = await openCdpWsClient(pageTarget.webSocketDebuggerUrl, 15000);
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: vpW,
+      height: vpH,
+      deviceScaleFactor: scale,
+      mobile: false
+    });
+
+    if (bgMode === 'transparent') {
+      await cdp.send('Emulation.setDefaultBackgroundColorOverride', {
+        color: { r: 0, g: 0, b: 0, a: 0 }
+      });
+    }
+
+    const query = new URLSearchParams({
+      capture: '1',
+      crop: cropMode,
+      bg: bgMode,
+      pad: String(padding)
+    });
+    const targetUrl = `http://127.0.0.1:${selfPort}${basePath}?${query.toString()}`;
+    await cdp.send('Page.navigate', { url: targetUrl });
+
+    // Wait until stage script is loaded and ready
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+      const check = await cdp.send('Runtime.evaluate', {
+        expression: `Boolean(document.readyState === 'complete' && typeof window.__AG_STUDIO_CAPTURE_BOUNDS__ === 'function')`,
+        returnByValue: true
+      });
+      if (check && check.result && check.result.value === true) break;
+      await new Promise((r) => setTimeout(r, 60));
+    }
+
+    // Inject high-specificity transition suppression so popovers/drawers/bars settle immediately at 100% final geometry
+    await cdp.send('Runtime.evaluate', {
+      expression: `(() => {
+        if (!document.getElementById('ag-capture-no-anim')) {
+          const st = document.createElement('style');
+          st.id = 'ag-capture-no-anim';
+          st.textContent = 'html *, html *::before, html *::after, html #ag-live-metrics-tooltip, html #ag-live-metrics-tooltip *, html #ag-turn-metrics-tooltip, html #ag-turn-metrics-tooltip *, html #ag-hud-plugin-card, html #ag-hud-plugin-card * { transition: none !important; }';
+          (document.head || document.documentElement).appendChild(st);
+        }
+      })()`
+    });
+
+    // Inject the exact stage state currently previewed in Dev Studio
+    if (stage === 'aux') {
+      const themeVarsJson = JSON.stringify(stateObj.themeVars || {});
+      const auxMsgJson = JSON.stringify({
+        type: 'studio-aux-state',
+        status: stateObj.status || {},
+        disclosureOpen: Boolean(stateObj.disclosureOpen)
+      });
+      await cdp.send('Runtime.evaluate', {
+        expression: `
+          (async () => {
+            window.postMessage({ type: 'theme-change', payload: { cssVariables: ${themeVarsJson} } }, '*');
+            window.postMessage(${auxMsgJson}, '*');
+            if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch {} }
+            await new Promise(r => setTimeout(r, 220));
+            return true;
+          })()
+        `,
+        awaitPromise: true,
+        returnByValue: true
+      });
+    } else {
+      const stateJson = JSON.stringify(stateObj);
+      await cdp.send('Runtime.evaluate', {
+        expression: `
+          (async () => {
+            window.postMessage({ type: 'studio-apply-state', state: ${stateJson} }, '*');
+            if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch {} }
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise(r => setTimeout(r, 260));
+            return true;
+          })()
+        `,
+        awaitPromise: true,
+        returnByValue: true
+      });
+    }
+
+    const boundsEval = await cdp.send('Runtime.evaluate', {
+      expression: `window.__AG_STUDIO_CAPTURE_BOUNDS__(${JSON.stringify(cropMode)})`,
+      returnByValue: true
+    });
+    const b = boundsEval && boundsEval.result ? boundsEval.result.value : null;
+    if (!b || !(b.width > 0 && b.height > 0)) {
+      throw new Error('无法测量待拍摄区域的边界尺寸');
+    }
+
+    const addPad = b.includesPadding ? 0 : padding;
+    const clipX = Math.max(0, Math.floor(b.x - addPad));
+    const clipY = Math.max(0, Math.floor(b.y - addPad));
+    const clipW = Math.max(1, Math.ceil(b.width + addPad * 2));
+    const clipH = Math.max(1, Math.ceil(b.height + addPad * 2));
+
+    const shot = await cdp.send('Page.captureScreenshot', {
+      format: 'png',
+      fromSurface: true,
+      captureBeyondViewport: true,
+      clip: { x: clipX, y: clipY, width: clipW, height: clipH, scale: 1 }
+    });
+    if (!shot || !shot.data) {
+      throw new Error('截图返回数据为空');
+    }
+
+    return {
+      ok: true,
+      pngBase64: shot.data,
+      width: Math.round(clipW * scale),
+      height: Math.round(clipH * scale),
+      logicalWidth: clipW,
+      logicalHeight: clipH,
+      scale,
+      padding
+    };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  } finally {
+    if (cdp) {
+      try { cdp.close(); } catch {}
+    }
+    if (child) {
+      try { child.kill('SIGKILL'); } catch {}
+    }
+    setTimeout(() => {
+      try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch {}
+    }, 300);
+  }
+}
+
+// ============================================================================
 // SSE Hot-Reload Hub & File Watchers
 // ============================================================================
 
@@ -2546,6 +3157,13 @@ export function createStudioServer() {
           sseClients.clear();
           process.exit(0);
         }, 80);
+        return;
+      }
+      if (method === 'POST' && pathname === '/api/capture') {
+        const body = await readRequestBodyJson(req);
+        const selfPort = activeBoundPort || (req.socket && req.socket.localPort) || 4390;
+        const result = await captureStageScreenshot(body, selfPort);
+        sendJson(res, result.ok ? 200 : 500, result);
         return;
       }
       if (method === 'GET' && pathname === '/api/i18n/list') {

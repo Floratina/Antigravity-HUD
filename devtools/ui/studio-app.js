@@ -83,7 +83,219 @@
     if (tabName === 'aux' && window.StageAuxPane) window.StageAuxPane.sync();
     if (tabName === 'plugin-card' && window.StagePluginCard) window.StagePluginCard.sync();
     if (tabName === 'i18n' && window.StageI18n) window.StageI18n.ensureLoaded();
+    updateCaptureAvailability();
   }
+
+  // ==========================================================================
+  // HD PNG Screenshot Capture Controller (adjustable padding, 2x/3x Retina)
+  // ==========================================================================
+  var capCfg = {
+    padding: Number(localStorage.getItem('ag-studio-cap-pad') || 36),
+    scale: Number(localStorage.getItem('ag-studio-cap-scale') || 2) === 3 ? 3 : 2,
+    cropMode: localStorage.getItem('ag-studio-cap-crop') === 'full' ? 'full' : 'smart',
+    bgMode: localStorage.getItem('ag-studio-cap-bg') === 'transparent' ? 'transparent' : 'native',
+    busy: false
+  };
+  if (!Number.isFinite(capCfg.padding) || capCfg.padding < 0 || capCfg.padding > 120) capCfg.padding = 36;
+
+  function getActiveCaptureSpec() {
+    if (state.tab === 'composer' && window.StageComposer && window.StageComposer.getCaptureSpec) {
+      return window.StageComposer.getCaptureSpec();
+    }
+    if (state.tab === 'turn' && window.StageTurn && window.StageTurn.getCaptureSpec) {
+      return window.StageTurn.getCaptureSpec();
+    }
+    if (state.tab === 'plugin-card' && window.StagePluginCard && window.StagePluginCard.getCaptureSpec) {
+      return window.StagePluginCard.getCaptureSpec();
+    }
+    if (state.tab === 'aux' && window.StageAuxPane && window.StageAuxPane.getCaptureSpec) {
+      return window.StageAuxPane.getCaptureSpec();
+    }
+    return null;
+  }
+
+  function setCapturePopoverOpen(open) {
+    var pop = document.getElementById('capture-popover');
+    var btn = document.getElementById('btn-open-capture');
+    if (!pop || !btn) return;
+    var next = Boolean(open);
+    pop.setAttribute('data-open', next ? '1' : '0');
+    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (next) syncCaptureControls();
+  }
+
+  function syncCaptureControls() {
+    var spec = getActiveCaptureSpec();
+    var lbl = document.getElementById('capture-target-label');
+    if (lbl) lbl.textContent = spec ? spec.label : '当前标签页不支持';
+    var cropRow = document.getElementById('cap-crop-row');
+    if (cropRow) cropRow.style.display = spec && !spec.supportsCrop ? 'none' : '';
+
+    var rng = document.getElementById('rng-cap-pad');
+    var valEl = document.getElementById('val-cap-pad');
+    if (rng) rng.value = String(capCfg.padding);
+    if (valEl) valEl.textContent = capCfg.padding + 'px';
+
+    document.querySelectorAll('[data-cap-pad]').forEach(function (b) {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-cap-pad')) === capCfg.padding);
+    });
+    document.querySelectorAll('[data-cap-scale]').forEach(function (b) {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-cap-scale')) === capCfg.scale);
+    });
+    document.querySelectorAll('[data-cap-crop]').forEach(function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-cap-crop') === capCfg.cropMode);
+    });
+    document.querySelectorAll('[data-cap-bg]').forEach(function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-cap-bg') === capCfg.bgMode);
+    });
+  }
+
+  function updateCaptureAvailability() {
+    var btn = document.getElementById('btn-open-capture');
+    var spec = getActiveCaptureSpec();
+    if (btn) {
+      btn.disabled = !spec;
+      btn.title = spec
+        ? '将当前调试画框导出为高分辨率 PNG 大图（支持自定义周围留白）'
+        : '请切换到界面预览标签页后使用拍照导出';
+    }
+    if (!spec) setCapturePopoverOpen(false);
+    else syncCaptureControls();
+  }
+
+  function base64ToPngBlob(b64) {
+    var bin = atob(b64);
+    var len = bin.length;
+    var arr = new Uint8Array(len);
+    for (var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: 'image/png' });
+  }
+
+  async function runCapture(action) {
+    if (capCfg.busy) return;
+    var spec = getActiveCaptureSpec();
+    if (!spec) {
+      showToast('当前标签页不支持拍照导出', 'warn', 2400);
+      return;
+    }
+    var btnDl = document.getElementById('btn-cap-download');
+    var btnCp = document.getElementById('btn-cap-copy');
+    capCfg.busy = true;
+    if (btnDl) { btnDl.disabled = true; btnDl.textContent = action === 'download' ? '渲染拍摄中…' : '下载 PNG'; }
+    if (btnCp) { btnCp.disabled = true; btnCp.textContent = action === 'copy' ? '渲染拍摄中…' : '复制图片'; }
+
+    try {
+      var res = await fetch('/api/capture', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          stage: spec.stage,
+          state: spec.state,
+          boxWidth: spec.boxWidth,
+          padding: capCfg.padding,
+          scale: capCfg.scale,
+          cropMode: spec.supportsCrop ? capCfg.cropMode : 'smart',
+          bgMode: capCfg.bgMode
+        })
+      });
+      var data = await res.json();
+      if (!res.ok || !data.ok || !data.pngBase64) {
+        throw new Error(data.error || '截图生成失败');
+      }
+      var blob = base64ToPngBlob(data.pngBase64);
+      var dimText = data.width + ' × ' + data.height + ' px · ' + data.scale + 'x · 留白 ' + data.padding + 'px';
+
+      if (action === 'copy') {
+        if (!navigator.clipboard || typeof window.ClipboardItem !== 'function') {
+          throw new Error('当前浏览器不支持直接复制图片，请点击「下载 PNG」');
+        }
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('已复制高清 PNG 到剪贴板（' + dimText + '）', 'ok', 3600);
+      } else {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = (spec.filename || 'agy-hud-shot') + '-' + data.scale + 'x.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        showToast('已导出高清 PNG（' + dimText + '）', 'ok', 3600);
+      }
+      setCapturePopoverOpen(false);
+    } catch (err) {
+      showToast('拍照失败：' + (err && err.message ? err.message : String(err)), 'err', 4000);
+    } finally {
+      capCfg.busy = false;
+      if (btnDl) { btnDl.disabled = false; btnDl.textContent = '下载 PNG'; }
+      if (btnCp) { btnCp.disabled = false; btnCp.textContent = '复制图片'; }
+    }
+  }
+
+  (function bindCaptureUi() {
+    var btnOpen = document.getElementById('btn-open-capture');
+    var pop = document.getElementById('capture-popover');
+    var wrap = document.getElementById('capture-wrap');
+    if (btnOpen && pop) {
+      btnOpen.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = pop.getAttribute('data-open') === '1';
+        setCapturePopoverOpen(!isOpen);
+      });
+      document.addEventListener('click', function (e) {
+        if (pop.getAttribute('data-open') !== '1') return;
+        if (wrap && wrap.contains(e.target)) return;
+        setCapturePopoverOpen(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && pop.getAttribute('data-open') === '1') {
+          setCapturePopoverOpen(false);
+        }
+      });
+    }
+
+    var rngPad = document.getElementById('rng-cap-pad');
+    if (rngPad) {
+      rngPad.addEventListener('input', function () {
+        capCfg.padding = Math.max(0, Math.min(120, Number(rngPad.value) || 0));
+        localStorage.setItem('ag-studio-cap-pad', String(capCfg.padding));
+        syncCaptureControls();
+      });
+    }
+    document.querySelectorAll('[data-cap-pad]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        capCfg.padding = Number(b.getAttribute('data-cap-pad')) || 0;
+        localStorage.setItem('ag-studio-cap-pad', String(capCfg.padding));
+        syncCaptureControls();
+      });
+    });
+    document.querySelectorAll('[data-cap-scale]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        capCfg.scale = Number(b.getAttribute('data-cap-scale')) === 3 ? 3 : 2;
+        localStorage.setItem('ag-studio-cap-scale', String(capCfg.scale));
+        syncCaptureControls();
+      });
+    });
+    document.querySelectorAll('[data-cap-crop]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        capCfg.cropMode = b.getAttribute('data-cap-crop') === 'full' ? 'full' : 'smart';
+        localStorage.setItem('ag-studio-cap-crop', capCfg.cropMode);
+        syncCaptureControls();
+      });
+    });
+    document.querySelectorAll('[data-cap-bg]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        capCfg.bgMode = b.getAttribute('data-cap-bg') === 'transparent' ? 'transparent' : 'native';
+        localStorage.setItem('ag-studio-cap-bg', capCfg.bgMode);
+        syncCaptureControls();
+      });
+    });
+
+    var btnDl = document.getElementById('btn-cap-download');
+    var btnCp = document.getElementById('btn-cap-copy');
+    if (btnDl) btnDl.addEventListener('click', function () { runCapture('download'); });
+    if (btnCp) btnCp.addEventListener('click', function () { runCapture('copy'); });
+  })();
 
   // Bind topbar tabs & theme buttons
   document.querySelectorAll('.tab-btn[data-tab]').forEach(function (btn) {

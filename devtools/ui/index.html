@@ -39,6 +39,61 @@
         <button type="button" class="seg-btn" data-theme-btn="dark">深色</button>
       </div>
 
+      <div class="capture-wrap" id="capture-wrap">
+        <button type="button" class="btn-subtle" id="btn-open-capture" aria-expanded="false" aria-controls="capture-popover" title="将当前调试画框导出为高分辨率 PNG 大图（支持自定义周围留白）">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span>拍照导出</span>
+        </button>
+        <div class="capture-popover" id="capture-popover" data-open="0" role="dialog" aria-label="高清拍照导出设置">
+          <div class="capture-pop-hdr">
+            <span class="capture-pop-title">高清拍照导出</span>
+            <span class="capture-pop-meta" id="capture-target-label">状态栏与浮窗</span>
+          </div>
+          <div class="capture-pop-body">
+            <div class="ctrl-slider-wrap">
+              <div class="ctrl-slider-top">
+                <span>周围留白</span>
+                <span class="ctrl-row-val" id="val-cap-pad">36px</span>
+              </div>
+              <input type="range" class="ctrl-slider" id="rng-cap-pad" min="0" max="120" step="2" value="36" />
+              <div class="capture-pad-chips" role="group" aria-label="留白快捷预设">
+                <button type="button" class="cap-chip" data-cap-pad="0">0px</button>
+                <button type="button" class="cap-chip" data-cap-pad="24">24px</button>
+                <button type="button" class="cap-chip is-active" data-cap-pad="36">36px</button>
+                <button type="button" class="cap-chip" data-cap-pad="56">56px</button>
+                <button type="button" class="cap-chip" data-cap-pad="80">80px</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-row-label">清晰度倍率</span>
+              <div class="seg">
+                <button type="button" class="seg-btn is-active" data-cap-scale="2">2x 高清</button>
+                <button type="button" class="seg-btn" data-cap-scale="3">3x 超清</button>
+              </div>
+            </div>
+            <div class="ctrl-row" id="cap-crop-row">
+              <span class="ctrl-row-label">拍摄范围</span>
+              <div class="seg">
+                <button type="button" class="seg-btn is-active" data-cap-crop="smart">聚焦组件</button>
+                <button type="button" class="seg-btn" data-cap-crop="full">完整窗口</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-row-label">留白背景</span>
+              <div class="seg">
+                <button type="button" class="seg-btn is-active" data-cap-bg="native">原生底色</button>
+                <button type="button" class="seg-btn" data-cap-bg="transparent">透明 PNG</button>
+              </div>
+            </div>
+            <p class="ctrl-note">自动隐藏调试提示并完整展开浮窗（无滚动条截断），适合直接放入 GitHub 文档。</p>
+            <div class="capture-pop-actions">
+              <button type="button" class="btn-primary" id="btn-cap-download">下载 PNG</button>
+              <button type="button" class="btn-subtle" id="btn-cap-copy">复制图片</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <button type="button" class="btn-subtle" id="btn-sync-all" title="将开发目录的 core/ 同步到本机已安装的插件目录（不覆盖个人 user/ 配置）">
         同步到插件
       </button>

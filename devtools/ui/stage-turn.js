@@ -480,6 +480,23 @@
       ready = false;
       var frame = document.getElementById('frame-turn');
       if (frame) frame.src = '/live/turn-stage.html?t=' + Date.now();
+    },
+    getCaptureSpec: function () {
+      var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      return {
+        stage: 'turn',
+        label: '消息末尾统计与浮窗',
+        supportsCrop: false,
+        boxWidth: cfg.boxWidth,
+        filename: 'agy-hud-turn-' + theme + '-' + cfg.presetId,
+        state: {
+          theme: theme,
+          boxWidth: cfg.boxWidth,
+          pinTooltip: cfg.pinTooltip,
+          placement: cfg.placement,
+          turn: cfg.turn
+        }
+      };
     }
   };
 })();

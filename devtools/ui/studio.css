@@ -1120,6 +1120,112 @@ button:disabled {
   margin-top: 4px;
 }
 
+/* HD Screenshot Capture Popover */
+.capture-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.capture-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: 312px;
+  padding: 13px 14px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.16), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.985);
+  transform-origin: top right;
+  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.18s;
+}
+
+:root[data-theme="dark"] .capture-popover {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px -6px rgba(0, 0, 0, 0.55);
+}
+
+.capture-popover[data-open="1"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.capture-pop-hdr {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.capture-pop-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg);
+}
+
+.capture-pop-meta {
+  font-size: 11px;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.capture-pop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.capture-pad-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.cap-chip {
+  appearance: none;
+  flex: 1 1 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg-3);
+  border-radius: 6px;
+  padding: 3px 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.cap-chip:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+
+.cap-chip.is-active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--accent);
+}
+
+.capture-pop-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 2px;
+}
+
 /* Global Toast */
 .studio-toast-wrap {
   position: fixed;

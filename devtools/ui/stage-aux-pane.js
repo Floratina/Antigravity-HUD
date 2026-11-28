@@ -404,6 +404,22 @@
       ready = false;
       var frame = document.getElementById('frame-aux');
       if (frame) frame.src = '/live/aux-pane?t=' + Date.now();
+    },
+    getCaptureSpec: function () {
+      var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      return {
+        stage: 'aux',
+        label: '右侧辅助边栏',
+        supportsCrop: false,
+        boxWidth: cfg.width,
+        filename: 'agy-hud-aux-' + theme + '-' + cfg.presetId,
+        state: {
+          theme: theme,
+          themeVars: window.StudioApp ? window.StudioApp.getThemeCssVars(theme) : {},
+          status: cfg.status,
+          disclosureOpen: cfg.disclosureOpen
+        }
+      };
     }
   };
 })();

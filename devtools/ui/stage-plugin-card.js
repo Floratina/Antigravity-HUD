@@ -162,6 +162,17 @@
       ready = false;
       var frame = document.getElementById('frame-plugin-card');
       if (frame) frame.src = '/live/plugin-card-stage.html?t=' + Date.now();
+    },
+    getCaptureSpec: function () {
+      var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      return {
+        stage: 'plugin-card',
+        label: '插件详情设置卡',
+        supportsCrop: true,
+        boxWidth: 660,
+        filename: 'agy-hud-settings-' + theme,
+        state: Object.assign({ theme: theme }, cfg)
+      };
     }
   };
 })();
