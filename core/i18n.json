@@ -2894,6 +2894,10 @@
   "Choose Antigravity's Voice": "Antigravity 语音音色",
   "(ADC)": null,
   "Powered by Gemini Live ·": "由 Gemini Live 提供支持 ·",
+  "Powered by Gemini Live · You can change this in": "由 Gemini Live 提供支持 · 稍后可在",
+  "You can change this in": "稍后可在",
+  "Microphone access is blocked by your operating system. Grant microphone permission in System Settings and try again.": "操作系统已阻止访问麦克风，请在系统设置中授予麦克风权限后重试。",
+  "No microphone was found on this machine. Connect or enable an input device and try again.": "未在此设备上检测到麦克风，请连接或启用音频输入设备后重试。",
   "If you add multiple accounts, MCP servers use the one marked Default.": "添加多个帐户后，MCP 服务器将采用标记为“默认”的帐户。",
   "Then create the project in its window.": "随后可在对应窗口中创建项目。",
   "For most deep reasoning and complex problems": "适用于多数深度推理与复杂问题",
@@ -2924,7 +2928,7 @@
   "Restart to Update": "重启以更新",
   "Enter Queues after the turn": "Enter 将消息发送至等待队列",
   "Alt+Enter Sends immediately": "Alt+Enter 立即发送消息",
-  "Runs on this machine": "在这台设备上运行",
+  "Runs on this machine": "在当前设备上运行",
   "Runs in a cloud environment": "在云端环境运行",
   "No hosts in ~/.ssh/config yet": "~/.ssh/config 尚无主机",
   "Run until the specified goal is completely finished.": "设置一个目标，并持续运行直至彻底完成。",
@@ -2958,5 +2962,11 @@
   "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": "GitHub 交互与权限申请指南，在智能体受环境权限限制时引导按需申请操作授权。",
   "How to manage and create plugins — namespaced bundles of skills, agents, rules, MCP servers and hooks that install, enable and disable as a single unit. Use this skill when the user wants to enable, disable, install or uninstall a plugin, when they want to create a new plugin, or when a new customization should be packaged into a plugin rather than left loose. Also triggered by the /plugin slash command. Don't use for the underlying customization system itself — discovery roots, loading priority, or authoring a standalone skill, agent, rule, hook or MCP server outside a plugin; see the customizations guide skill for those.": "管理与创建插件包，将技能、智能体、规则、MCP 服务器与钩子封装为可统一安装和启停的扩展单元。",
   "How to write and run a dynamic workflow script with the `run_workflow` tool: a Python script that orchestrates many agents with `agent`, `parallel`, `pipeline`, and `phase`. Use when a task splits into many independent or staged pieces of agent work (fan out over files, modules, bugs, or review angles, then aggregate), or when the user asks for a workflow. Don't use for a single delegated task (use a subagent) or for legacy workflow files (see migrate-workflows).": "编写并运行基于 Python 的多智能体动态编排工作流脚本，适用于并行拆分、分阶段流水线与结果汇总任务。",
-  "(Preview & Quota Heavy) Run a swarm: several agents working in parallel on one task, each in its own conversation, collaborating through a shared message board. Use when the work splits into pieces that can be done at the same time, or when a second pair of eyes should check the first pair's work.": "（预览 · 较高配额消耗）启动蜂群协作：多个智能体在独立会话中并行处理同一任务，并通过共享看板协同与交叉复核。"
+  "(Preview & Quota Heavy) Run a swarm: several agents working in parallel on one task, each in its own conversation, collaborating through a shared message board. Use when the work splits into pieces that can be done at the same time, or when a second pair of eyes should check the first pair's work.": "（预览 · 较高配额消耗）启动蜂群协作：多个智能体在独立会话中并行处理同一任务，并通过共享看板协同与交叉复核。",
+  "Create a project on this computer or remotely.": "在当前或远程设备上创建一个项目。",
+  "Create a project on a machine you reach over SSH. It opens in that host's own window.": "在通过 SSH 连接的主机上创建项目，项目会在该主机上打开。",
+  "Enter [user@]host[:port], or pick a host from your SSH config. Then create the project in its window.": "输入 [user@]host[:port] 或从您的 SSH 配置中选择一台主机，以便在主机的窗口中创建项目。",
+  "Choose File…": "选择文件…",
+  "Loading hosts…": "正在加载主机列表…",
+  "No hosts in ~/.ssh/config yet. Type one above.": "~/.ssh/config 没有主机，请键入一个。"
 }

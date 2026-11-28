@@ -1444,9 +1444,14 @@
     return null;
   }
 
+  function formatTurnModelLabel(model) {
+    return String(model || '').replace(/\bXHigh\b/g, 'Xhigh');
+  }
+
   function formatTurnBadgeData(t) {
     const parts = [];
-    if (t.model) parts.push('<span class="ag-turn-model">' + escapeStatusHtml(t.model) + '</span>');
+    const displayModel = formatTurnModelLabel(t.model);
+    if (displayModel) parts.push('<span class="ag-turn-model">' + escapeStatusHtml(displayModel) + '</span>');
     const promptTok = typeof t.promptTok === 'number' ? t.promptTok : t.inTok + t.cacheWrite + t.cacheRead;
     const promptStr = t.promptStr || '';
     if (promptTok > 0 && promptStr) {
@@ -1549,9 +1554,9 @@
       rows.push('<div class="ag-tmt-row"><span class="ag-tmt-lbl">速度 / 耗时</span><span class="ag-tmt-val">' + spdVal + '</span></div>');
     }
 
-    const hdrHtml = t.model
+    const hdrHtml = displayModel
       ? '<div class="ag-tmt-hdr"><span class="ag-tmt-model">' +
-        escapeStatusHtml(t.model) +
+        escapeStatusHtml(displayModel) +
         '</span><span class="ag-tmt-chip">' +
         escapeStatusHtml(String(t.steps || 1)) +
         ' 步</span></div>'

@@ -241,6 +241,8 @@
     const RE_ARIA_LOAD_OLDER = /^(?:Load\s+(\d+)\s+older\s+turns?.*|Load older messages,\s*showing\s+(\d+)\s+of\s+(\d+))$/i;
     const RE_ARIA_NO_MORE_OLDER = /^No\s+more\s+older\s+messages,\s*showing\s+(\d+)\s+of\s+(\d+)$/i;
     const RE_ARIA_STEP_PLAN = /^Plan,\s*(\d+)\s+of\s+(\d+)\s+steps?\s+done$/i;
+    const RE_ARIA_VOICE_DOT = /^([A-Za-z0-9_-]+),\s*voice\s+(\d+)\s+of\s+(\d+)$/i;
+    const RE_VOICE_PICKER_USE = /^Use\s+([A-Za-z0-9_-]+)$/;
     const RE_YOUR_PLAN = /^Your Plan:\s*([^\r\n]{1,80})$/;
     const RE_AVAILABLE_AI_CREDITS = /^Available AI Credits:\s*([^\r\n]{1,40})$/i;
     const RE_EXITED_CODE_ONLY = /^Exited with code\s+(-?\d+)(\.)?$/i;
@@ -293,27 +295,19 @@
     function maybeAllowSystemMarkdownRoot(mdEl) {
       if (!mdEl || mdEl.nodeType !== 1) return false;
       if (mdEl.hasAttribute('data-ag-i18n-allow')) return true;
-      const firstChild = mdEl.firstElementChild;
-      if (!firstChild) return false;
-      const firstNode = firstChild.firstChild;
-      const headTxt = firstNode && firstNode.nodeType === 3 ? firstNode.nodeValue || '' : '';
-      if (
-        (headTxt.startsWith('Branched from conversation ') || headTxt.startsWith('分叉自对话 ')) &&
-        !mdEl.closest('[data-testid="planner-response-text"], [data-testid="user-message"]')
-      ) {
-        let anc = mdEl.parentElement;
-        for (let depth = 0; depth < 5 && anc && anc !== document.body; depth++) {
-          const btn = anc.querySelector('button');
-          if (btn) {
-            const bTxt = (btn.textContent || '').trim();
-            if (bTxt === 'Conversation Forked' || bTxt === '对话已分叉') {
-              mdEl.setAttribute('data-ag-i18n-allow', '1');
-              immutableTextExclCache.delete(mdEl);
-              immutableContainerExclCache.delete(mdEl);
-              return true;
-            }
-          }
-          anc = anc.parentElement;
+      const sysRow = mdEl.closest('[data-testid="system-message-row"]');
+      if (!sysRow) return false;
+      const firstP = mdEl.querySelector('p');
+      if (!firstP) return false;
+      const pTxt = (firstP.textContent || '').trimStart();
+      if (pTxt.startsWith('Branched from conversation ') || pTxt.startsWith('分叉自对话 ')) {
+        const btn = sysRow.querySelector('button');
+        const bTxt = btn ? (btn.textContent || '').trim() : '';
+        if (!btn || bTxt === 'Conversation Forked' || bTxt === '对话已分叉') {
+          mdEl.setAttribute('data-ag-i18n-allow', '1');
+          immutableTextExclCache.delete(mdEl);
+          immutableContainerExclCache.delete(mdEl);
+          return true;
         }
       }
       return false;
@@ -326,7 +320,8 @@
       const mdRoot = el.hasAttribute('data-markdown-root') ? el : el.closest('[data-markdown-root]');
       if (mdRoot && !mdRoot.hasAttribute('data-ag-i18n-allow')) {
         if (!maybeAllowSystemMarkdownRoot(mdRoot)) {
-          if (mdRoot.firstElementChild && el.isConnected) {
+          const canCache = !mdRoot.closest('[data-testid="system-message-row"]') || !!mdRoot.querySelector('p');
+          if (canCache && el.isConnected) {
             immutableTextExclCache.set(el, true);
           }
           return true;
@@ -429,6 +424,17 @@
         const pTxt = contextEl.parentElement ? contextEl.parentElement.textContent || '' : '';
         if (pTxt.includes('Global Permissions') || pTxt.includes('全局权限') || pTxt.includes('when working') || pTxt.includes('适用于')) {
           return trimmed === 'in this project' ? '当前项目' : '当前工作区';
+        }
+      }
+      if (trimmed === 'later.' && baseVal === undefined) {
+        if (contextEl.closest('[data-testid="voice-picker"]') || contextEl.querySelector('[data-testid="voice-picker-settings-link"]')) {
+          return '中更改。';
+        }
+      }
+      if (baseVal === undefined && contextEl.closest('[data-testid="voice-picker-use"]')) {
+        const mUseVoice = trimmed.match(RE_VOICE_PICKER_USE);
+        if (mUseVoice) {
+          return '使用 ' + mUseVoice[1];
         }
       }
       return baseVal;
@@ -1330,6 +1336,10 @@
       if (mStepPlan) {
         return '计划：已完成 ' + mStepPlan[1] + ' / ' + mStepPlan[2] + ' 步';
       }
+      const mVoiceDot = atrim.match(RE_ARIA_VOICE_DOT);
+      if (mVoiceDot) {
+        return mVoiceDot[1] + '，第 ' + mVoiceDot[2] + ' / ' + mVoiceDot[3] + ' 个音色';
+      }
       const mBranch = atrim.match(RE_ARIA_BRANCH);
       if (mBranch) {
         const bName = mBranch[1].trim();
@@ -1366,7 +1376,8 @@
         if (node.nodeType === 1) {
           if (node.hasAttribute && node.hasAttribute('data-markdown-root') && !node.hasAttribute('data-ag-i18n-allow')) {
             if (!maybeAllowSystemMarkdownRoot(node)) {
-              if (node.firstElementChild && node.isConnected) {
+              const canCache = !node.closest('[data-testid="system-message-row"]') || !!node.querySelector('p');
+              if (canCache && node.isConnected) {
                 immutableTextExclCache.set(node, true);
               }
               return NodeFilter.FILTER_REJECT;
