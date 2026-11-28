@@ -265,13 +265,45 @@
     }
   ];
 
-  var cfg = {
-    presetId: 'standard',
-    boxWidth: 680,
-    pinTooltip: true,
-    placement: 'above',
-    turn: JSON.parse(JSON.stringify(TURN_PRESETS[0].turn))
-  };
+  var STORAGE_KEY = 'ag-studio-cfg-turn-v1';
+
+  function createDefaultCfg() {
+    return {
+      presetId: 'standard',
+      boxWidth: 680,
+      pinTooltip: true,
+      placement: 'above',
+      turn: JSON.parse(JSON.stringify(TURN_PRESETS[0].turn))
+    };
+  }
+
+  function loadSavedCfg() {
+    var base = createDefaultCfg();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return base;
+      if (typeof saved.presetId === 'string' && TURN_PRESETS.some(function (p) { return p.id === saved.presetId; })) {
+        base.presetId = saved.presetId;
+      }
+      if (saved.boxWidth === 360 || saved.boxWidth === 680) base.boxWidth = saved.boxWidth;
+      if (typeof saved.pinTooltip === 'boolean') base.pinTooltip = saved.pinTooltip;
+      if (saved.placement === 'above' || saved.placement === 'below') base.placement = saved.placement;
+      if (saved.turn && typeof saved.turn === 'object') {
+        base.turn = Object.assign(base.turn, saved.turn);
+      }
+    } catch (e) {}
+    return base;
+  }
+
+  function saveCfg() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  var cfg = loadSavedCfg();
 
   var ready = false;
 
@@ -304,7 +336,15 @@
     t.cacheRate = t.promptTok > 0 ? ((Number(t.cacheRead) / t.promptTok) * 100).toFixed(1) + '%' : '0.0%';
   }
 
+  function syncTopStageBarButtons() {
+    document.querySelectorAll('[data-turn-width]').forEach(function (b) {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-turn-width')) === cfg.boxWidth);
+    });
+  }
+
   function postState() {
+    saveCfg();
+    syncTopStageBarButtons();
     if (!ready) return;
     var frame = document.getElementById('frame-turn');
     if (!frame || !frame.contentWindow) return;
@@ -457,17 +497,33 @@
   window.StageTurn = {
     init: function () {
       renderControls();
+      syncTopStageBarButtons();
       document.querySelectorAll('[data-turn-width]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           cfg.boxWidth = Number(btn.getAttribute('data-turn-width')) || 680;
-          document.querySelectorAll('[data-turn-width]').forEach(function (b) {
-            b.classList.toggle('is-active', b === btn);
-          });
+          syncTopStageBarButtons();
           postState();
         });
       });
+      var btnReset = document.getElementById('btn-reset-turn');
+      if (btnReset) {
+        btnReset.addEventListener('click', function () {
+          cfg = createDefaultCfg();
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          renderControls();
+          postState();
+          if (window.StudioApp) window.StudioApp.showToast('已将消息末尾浮窗调试设置恢复默认', 'info', 2000);
+        });
+      }
       var btnRel = document.getElementById('btn-reload-turn');
       if (btnRel) btnRel.addEventListener('click', function () { window.StageTurn.reloadFrame(); });
+      try {
+        var frame = document.getElementById('frame-turn');
+        if (frame && frame.contentWindow && typeof frame.contentWindow.__AG_STUDIO_APPLY_STATE__ === 'function') {
+          ready = true;
+          postState();
+        }
+      } catch (e) {}
     },
     onReady: function () { ready = true; postState(); },
     onThemeChange: function () { postState(); },

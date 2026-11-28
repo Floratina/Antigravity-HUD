@@ -612,8 +612,42 @@ const DYNAMIC_RULES = [
     exampleZh: '可将常规步骤分流至 Hydrogen 处理的 Neon 模型，在保持同级质量的同时降低 Token 消耗。',
     location: '系统设置 · 模型与配额',
     context: '服务端动态下发的跨模型常规步骤分流说明（模型代号轮换时自动适配）'
+  },
+  {
+    id: 're-signed-in-account',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '^(?:Signed|Logged) in as <account>$ / ^Connected as <account>$ / ^<Provider>: signed in as <account>$',
+    exampleEn: 'Signed in as user@example.com',
+    exampleZh: '当前登录身份：user@example.com',
+    location: '账户、登录与套餐',
+    context: '账户页与插件授权卡片中的动态邮箱/账号登录身份文案（邮箱作为动态变量保留）'
+  },
+  {
+    id: 're-home-greeting-name',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '^Hey <Name>, what should we build today\\?$ / ^Welcome back, <Name>\\. Where should we pick up\\?$ / ^Good to see you, <Name>\\. What\'s next\\?$',
+    exampleEn: 'Hey Alex, what should we build today?',
+    exampleZh: '您好，Alex，今天准备构建什么项目？',
+    location: '对话工作区与工具栏',
+    context: '新对话首页带用户昵称的动态问候标题（昵称作为动态变量保留）'
+  },
+  {
+    id: 're-customization-source-path',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '^(Global|Workspace|Project): (Included by|Installed in) <path>$',
+    exampleEn: 'Global: Included by ~/.gemini/config/skills.json',
+    exampleZh: '全局：由 ~/.gemini/config/skills.json 引入',
+    location: '自定义、插件与市场',
+    context: '技能与规则列表项的来源路径说明（本机文件路径作为动态变量保留）'
   }
 ];
+
+const RE_PRIVACY_EMAIL = /\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|org|net)\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
+const RE_PRIVACY_LOCAL_PATH =
+  /(?:[A-Za-z]:[\\/]|\\\\[A-Za-z0-9_.-]+\\|\/(?:Users|home|var|private|mnt|opt)\/[\w.@~-]+|~\/[\w.@~-])/;
 
 export function buildCatalog({ silent = false } = {}) {
   const rawDict = JSON.parse(fs.readFileSync(I18N_PATH, 'utf8').replace(/^\uFEFF/, ''));
@@ -666,10 +700,14 @@ export function buildCatalog({ silent = false } = {}) {
     locationCounts[location] = (locationCounts[location] || 0) + 1;
   });
 
-  // Prune any discovered entry that has since been added to core/i18n.json
+  // Prune any discovered entry that has since been added to core/i18n.json or contains private emails / local paths
   const nextDiscovered = {};
   for (const [k, meta] of Object.entries(existing.discovered || {})) {
-    if (!Object.prototype.hasOwnProperty.call(nextEntries, k)) {
+    if (
+      !Object.prototype.hasOwnProperty.call(nextEntries, k) &&
+      !RE_PRIVACY_EMAIL.test(k) &&
+      !RE_PRIVACY_LOCAL_PATH.test(k)
+    ) {
       nextDiscovered[k] = meta;
     }
   }

@@ -4,8 +4,8 @@
  * ============================================================================ */
 (function () {
   var SAMPLE_CFG_PATHS = [
-    'C:\\Users\\FloratinaSounds\\Desktop\\Antigravity.lnk',
-    'C:\\Users\\FloratinaSounds\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Antigravity.lnk',
+    'C:\\Users\\DemoUser\\Desktop\\Antigravity.lnk',
+    'C:\\Users\\DemoUser\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Antigravity.lnk',
     'HKCU:Run:Antigravity'
   ];
   var SAMPLE_RO_PATHS = [
@@ -160,14 +160,56 @@
     }
   ];
 
-  var cfg = {
-    presetId: 'disabled-configured',
-    width: 380,
-    disclosureOpen: false,
-    relaunchOutcome: 'ok',
-    provisionOutcome: 'configured',
-    status: JSON.parse(JSON.stringify(AUX_PRESETS[1].status))
-  };
+  var STORAGE_KEY = 'ag-studio-cfg-aux-v1';
+
+  function createDefaultCfg() {
+    return {
+      presetId: 'disabled-configured',
+      width: 380,
+      disclosureOpen: false,
+      relaunchOutcome: 'ok',
+      provisionOutcome: 'configured',
+      status: JSON.parse(JSON.stringify(AUX_PRESETS[1].status)),
+      toast: null
+    };
+  }
+
+  function loadSavedCfg() {
+    var base = createDefaultCfg();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return base;
+      if (typeof saved.presetId === 'string' && AUX_PRESETS.some(function (p) { return p.id === saved.presetId; })) {
+        base.presetId = saved.presetId;
+      }
+      if ([320, 380, 440].indexOf(saved.width) >= 0) base.width = saved.width;
+      if (typeof saved.disclosureOpen === 'boolean') base.disclosureOpen = saved.disclosureOpen;
+      if (saved.relaunchOutcome === 'ok' || saved.relaunchOutcome === 'fail') base.relaunchOutcome = saved.relaunchOutcome;
+      if (['updated', 'configured', 'readonly', 'empty', 'error'].indexOf(saved.provisionOutcome) >= 0) {
+        base.provisionOutcome = saved.provisionOutcome;
+      }
+      if (saved.status && typeof saved.status === 'object') {
+        base.status = Object.assign(base.status, saved.status);
+        if (saved.status.launcher && typeof saved.status.launcher === 'object') {
+          base.status.launcher = Object.assign(createDefaultCfg().status.launcher, saved.status.launcher);
+        }
+      }
+      if (saved.toast && typeof saved.toast === 'object' && typeof saved.toast.text === 'string' && saved.toast.text) {
+        base.toast = { tone: saved.toast.tone || 'info', text: saved.toast.text };
+      }
+    } catch (e) {}
+    return base;
+  }
+
+  function saveCfg() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  var cfg = loadSavedCfg();
 
   var ready = false;
 
@@ -181,7 +223,17 @@
     }, '*');
   }
 
+  function syncTopStageBarButtons() {
+    var shell = document.getElementById('aux-shell');
+    if (shell) shell.style.width = cfg.width + 'px';
+    document.querySelectorAll('[data-aux-width]').forEach(function (b) {
+      b.classList.toggle('is-active', Number(b.getAttribute('data-aux-width')) === cfg.width);
+    });
+  }
+
   function postState(extra) {
+    saveCfg();
+    syncTopStageBarButtons();
     if (!ready) return;
     var frame = document.getElementById('frame-aux');
     if (!frame || !frame.contentWindow) return;
@@ -194,7 +246,9 @@
           relaunchOutcome: cfg.relaunchOutcome,
           provisionOutcome: cfg.provisionOutcome
         },
-        disclosureOpen: cfg.disclosureOpen
+        disclosureOpen: cfg.disclosureOpen,
+        toast: cfg.toast || null,
+        clearToast: !cfg.toast
       },
       extra || {}
     );
@@ -291,8 +345,9 @@
         if (!found) return;
         cfg.presetId = pid;
         cfg.status = JSON.parse(JSON.stringify(found.status));
+        cfg.toast = null;
         renderControls();
-        postState();
+        postState({ clearToast: true });
       });
     });
 
@@ -366,34 +421,71 @@
           ok: '正在关闭并重新打开 Antigravity…',
           err: '重启失败，请完全退出 Antigravity 后手动打开。'
         };
-        postState({ toast: { tone: tone, text: texts[tone] } });
+        cfg.toast = { tone: tone, text: texts[tone] };
+        postState({ toast: cfg.toast, clearToast: false });
       });
     });
     var btnClearT = document.getElementById('btn-aux-toast-clear');
-    if (btnClearT) btnClearT.addEventListener('click', function () { postState({ clearToast: true }); });
+    if (btnClearT) {
+      btnClearT.addEventListener('click', function () {
+        cfg.toast = null;
+        postState({ toast: null, clearToast: true });
+      });
+    }
   }
 
   window.StageAuxPane = {
     init: function () {
       renderControls();
+      syncTopStageBarButtons();
       document.querySelectorAll('[data-aux-width]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           cfg.width = Number(btn.getAttribute('data-aux-width')) || 380;
-          var shell = document.getElementById('aux-shell');
-          if (shell) shell.style.width = cfg.width + 'px';
-          document.querySelectorAll('[data-aux-width]').forEach(function (b) {
-            b.classList.toggle('is-active', b === btn);
-          });
+          syncTopStageBarButtons();
+          saveCfg();
         });
       });
+      var btnReset = document.getElementById('btn-reset-aux');
+      if (btnReset) {
+        btnReset.addEventListener('click', function () {
+          cfg = createDefaultCfg();
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          renderControls();
+          postState({ clearToast: true });
+          if (window.StudioApp) window.StudioApp.showToast('已将右侧边栏调试设置恢复默认', 'info', 2000);
+        });
+      }
       var btnRel = document.getElementById('btn-reload-aux');
       if (btnRel) btnRel.addEventListener('click', function () { window.StageAuxPane.reloadFrame(); });
+      try {
+        var frame = document.getElementById('frame-aux');
+        if (frame && frame.contentWindow && typeof frame.contentWindow.__AG_STUDIO_APPLY_AUX_STATE__ === 'function') {
+          ready = true;
+          postState();
+        }
+      } catch (e) {}
     },
     onReady: function () {
       ready = true;
       postState();
     },
     onThemeChange: function () { sendThemeToAux(); },
+    onAuxSync: function (info) {
+      if (!info || typeof info !== 'object') return;
+      var changed = false;
+      if (typeof info.disclosureOpen === 'boolean' && cfg.disclosureOpen !== info.disclosureOpen) {
+        cfg.disclosureOpen = info.disclosureOpen;
+        changed = true;
+      }
+      if (info.status && typeof info.status === 'object') {
+        cfg.status = Object.assign(cfg.status, info.status);
+        changed = true;
+      }
+      if (changed) {
+        saveCfg();
+        renderControls();
+      }
+    },
     onAuxEvent: function (ev) {
       if (window.StudioApp) {
         window.StudioApp.showToast('已拦截侧边栏模拟动作：' + ev.action + ' (' + ev.outcome + ')', 'info', 2200);
@@ -407,6 +499,21 @@
     },
     getCaptureSpec: function () {
       var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      var liveStatus = cfg.status;
+      var liveDisclosure = cfg.disclosureOpen;
+      var liveToast = cfg.toast;
+      try {
+        var frame = document.getElementById('frame-aux');
+        var win = frame && frame.contentWindow;
+        if (win && typeof win.__AG_STUDIO_READ_LIVE_AUX__ === 'function') {
+          var live = win.__AG_STUDIO_READ_LIVE_AUX__();
+          if (live) {
+            if (live.status) liveStatus = live.status;
+            if (typeof live.disclosureOpen === 'boolean') liveDisclosure = live.disclosureOpen;
+            liveToast = live.toast || null;
+          }
+        }
+      } catch (e) {}
       return {
         stage: 'aux',
         label: '右侧辅助边栏',
@@ -416,8 +523,9 @@
         state: {
           theme: theme,
           themeVars: window.StudioApp ? window.StudioApp.getThemeCssVars(theme) : {},
-          status: cfg.status,
-          disclosureOpen: cfg.disclosureOpen
+          status: liveStatus,
+          disclosureOpen: liveDisclosure,
+          toast: liveToast
         }
       };
     }

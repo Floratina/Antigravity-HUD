@@ -16,9 +16,8 @@
 
 ### 工作目录分工
 
-- **开发目录（`D:\AppData\Antigravity-HUD-dev`）**：存放 Rust 源码（`rust-daemon/`）、前端脚本与样式（`core/`）、插件清单模板（`plugin/`）、默认用户配置（`user/`）与开发维护脚本（`scripts/`），所有代码开发与调试均在此目录进行。
+- **开发目录（仓库根目录）**：存放 Rust 源码（`rust-daemon/`）、前端脚本与样式（`core/`）、插件清单模板（`plugin/`）、默认用户配置（`user/`）与开发维护脚本（`scripts/`），所有代码开发与调试均在此目录进行。
 - **插件一体化运行目录（`~/.gemini/config/plugins/agy-hud`）**：部署后的运行目录，统一收纳 `plugin.json`、`sidecars/daemon/sidecar.json`、`sidecars/daemon/agy-hud-sidecar.exe` 以及支持约 `1s` 热重载的外部文本目录 `core/` 与 `user/`。
-- **Obsidian 目录**：仅用于整理与解释项目内容、工作原理及相关知识，**只写入文档**，不存放项目源码或运行时文件。
 
 ### 目录结构
 
@@ -66,7 +65,7 @@ Antigravity-HUD-dev/
 ## 2. 前端设计规范（遵循 `stageshow` Skill）
 
 凡涉及界面排版、视觉样式、图标与交互动效的改动，均须先阅读并遵循本地前端设计技能：
-- **Skill 路径**：`C:\Users\FloratinaSounds\.agents\skills\stageshow\SKILL.md`
+- **Skill 路径**：`~/.agents/skills/stageshow/SKILL.md`
 - **核心参考**：`references/craft.md`、`references/looks.md`、`kit/motion/Roll.css`、`kit/parts/Spinner.tsx`
 
 在本项目中落地为以下具体要求：

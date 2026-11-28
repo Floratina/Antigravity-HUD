@@ -238,13 +238,22 @@
       /^(?:(?:Permission mode|Agent permissions preset)\s+selector(?:,\s*current)?|(?:Permission mode|Agent permissions preset),\s*current):\s*(.*)$/i;
     const RE_ARIA_PERM_FIXED = /^(?:Permission mode|Agent permissions preset):\s*([^,(]+?)(?:\s*(?:,\s*(.+?)|\(([^)]+)\)))?$/i;
     const RE_ARIA_TURN = /^(?:Conversation turn\s+(\d+)\s+by\s+(User|Agent|Assistant)|Turn\s+(\d+)\s+of\s+(\d+))$/i;
-    const RE_ARIA_LOAD_OLDER = /^(?:Load\s+(\d+)\s+older\s+turns?.*|Load older messages,\s*showing\s+(\d+)\s+of\s+(\d+))$/i;
+    const RE_ARIA_LOAD_OLDER =
+      /^(?:Load\s+(\d+)\s+older\s+turns?.*|Load\s+older\s+messages,\s*showing\s+(\d+)\s+of\s+(\d+)|Loading\s+older\s+messages(?:…|\.\.\.)?,\s*showing\s+(\d+)\s+of\s+(\d+))$/i;
     const RE_ARIA_NO_MORE_OLDER = /^No\s+more\s+older\s+messages,\s*showing\s+(\d+)\s+of\s+(\d+)$/i;
     const RE_ARIA_STEP_PLAN = /^Plan,\s*(\d+)\s+of\s+(\d+)\s+steps?\s+done$/i;
     const RE_ARIA_VOICE_DOT = /^([A-Za-z0-9_-]+),\s*voice\s+(\d+)\s+of\s+(\d+)$/i;
     const RE_VOICE_PICKER_USE = /^Use\s+([A-Za-z0-9_-]+)$/;
     const RE_YOUR_PLAN = /^Your Plan:\s*([^\r\n]{1,80})$/;
     const RE_AVAILABLE_AI_CREDITS = /^Available AI Credits:\s*([^\r\n]{1,40})$/i;
+    const RE_SIGNED_IN_AS = /^(?:Signed|Logged)\s+in\s+as\s+([^\r\n]{1,120}?)\.?$/i;
+    const RE_CONNECTED_AS = /^Connected\s+as\s+([^\r\n]{1,120}?)\.?$/i;
+    const RE_PROVIDER_SIGNED_IN_AS = /^([A-Za-z0-9 ._-]{2,40}):\s*signed\s+in\s+as\s+([^\r\n]{1,120}?)\.?$/i;
+    const RE_HOME_HEY_BUILD = /^Hey\s+([^\r\n,]{1,60}),\s*what\s+should\s+we\s+build\s+today\?$/i;
+    const RE_HOME_WELCOME_BACK = /^Welcome\s+back,\s*([^\r\n.!]{1,60})[.!]\s*Where\s+should\s+we\s+pick\s+up\?$/i;
+    const RE_HOME_GOOD_TO_SEE = /^Good\s+to\s+see\s+you,\s*([^\r\n.!]{1,60})[.!]\s*What's\s+next\?$/i;
+    const RE_CUSTOMIZATION_SOURCE_PATH = /^(Global|Workspace|Project):\s*(Included\s+by|Installed\s+in)\s+([^\r\n]{1,240})$/i;
+    const CUSTOMIZATION_SCOPE_MAP = { global: '全局', workspace: '工作区', project: '项目' };
     const RE_EXITED_CODE_ONLY = /^Exited with code\s+(-?\d+)(\.)?$/i;
     const RE_SUMMARY_EXITED_CODE = /^([^\r\n]{1,220}?)\s*·\s*Exited with code\s+(-?\d+)$/;
     const RE_STARTED_SIDE_QUOTE = /^Started\s+(from|during)\s+[“"](.+)[”"]$/;
@@ -618,6 +627,54 @@
         }
       }
 
+      if ((firstUpper === 'S' || firstUpper === 'L') && trimmed.length < 160) {
+        const mSignedIn = trimmed.match(RE_SIGNED_IN_AS);
+        if (mSignedIn) {
+          return raw.replace(trimmed, () => '当前登录身份：' + mSignedIn[1].trim());
+        }
+      }
+      if (firstUpper === 'C' && trimmed.length < 160) {
+        const mConnAs = trimmed.match(RE_CONNECTED_AS);
+        if (mConnAs) {
+          return raw.replace(trimmed, () => '已关联帐户：' + mConnAs[1].trim());
+        }
+      }
+      if (trimmed.length < 180 && /:\s*signed\s+in\s+as\s+/i.test(trimmed)) {
+        const mProvSigned = trimmed.match(RE_PROVIDER_SIGNED_IN_AS);
+        if (mProvSigned) {
+          return raw.replace(trimmed, () => mProvSigned[1].trim() + '：已登录为 ' + mProvSigned[2].trim());
+        }
+      }
+      if ((firstUpper === 'H' || firstUpper === 'W' || firstUpper === 'G') && trimmed.endsWith('?') && trimmed.length < 120) {
+        const mHey = firstUpper === 'H' ? trimmed.match(RE_HOME_HEY_BUILD) : null;
+        if (mHey) {
+          const name = mHey[1].trim();
+          const zh = name.toLowerCase() === 'there' ? '您好，今天准备构建什么项目？' : '您好，' + name + '，今天准备构建什么项目？';
+          return raw.replace(trimmed, () => zh);
+        }
+        const mWel = firstUpper === 'W' ? trimmed.match(RE_HOME_WELCOME_BACK) : null;
+        if (mWel) {
+          return raw.replace(trimmed, () => '欢迎回来，' + mWel[1].trim() + '，准备从何处继续？');
+        }
+        const mGood = firstUpper === 'G' ? trimmed.match(RE_HOME_GOOD_TO_SEE) : null;
+        if (mGood) {
+          return raw.replace(trimmed, () => '您好，' + mGood[1].trim() + '，接下来准备处理什么任务？');
+        }
+      }
+      if (
+        (firstUpper === 'G' || firstUpper === 'W' || firstUpper === 'P') &&
+        trimmed.length < 260 &&
+        /:\s*(?:Included\s+by|Installed\s+in)\s+/i.test(trimmed)
+      ) {
+        const mSrcPath = trimmed.match(RE_CUSTOMIZATION_SOURCE_PATH);
+        if (mSrcPath) {
+          const scopeZh = CUSTOMIZATION_SCOPE_MAP[mSrcPath[1].toLowerCase()] || mSrcPath[1];
+          const pathStr = mSrcPath[3].trim();
+          const out = /^included/i.test(mSrcPath[2]) ? scopeZh + '：由 ' + pathStr + ' 引入' : scopeZh + '：安装于 ' + pathStr;
+          return raw.replace(trimmed, () => out);
+        }
+      }
+
       if (firstUpper === 'S' && trimmed.length < 240) {
         const mSideStart = trimmed.match(RE_STARTED_SIDE_QUOTE);
         if (mSideStart) {
@@ -705,11 +762,14 @@
     // ============================================================================
     const COLLECTOR_MAX_SEEN = 2500;
     const COLLECTOR_MAX_ITEMS = 600;
-      const COLLECTOR_DYNAMIC_DATA_SELECTOR =
-      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid="settings-nav-item-Account"], [data-testid="agent-response"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .monaco-editor, .xterm, [data-markdown-root]';
+    const COLLECTOR_DYNAMIC_DATA_SELECTOR =
+      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="project-selector-item"], [data-testid="branch-repo-label"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid^="settings-nav-item-"], [data-testid="agent-response"], [data-testid="agent-loading"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [data-testid="side-question-tab-header-name"], [data-testid="side-question-tab-header-title"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .monaco-editor, .xterm, [data-markdown-root]';
     const RE_COLLECT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
     const RE_COLLECT_URL_OR_PATH =
       /^(https?:\/\/|mailto:|file:\/\/|vscode-|plugin:|data:|[A-Za-z]:\\|\/[\w.@~-]+\/|~\/|\.\.?\/)/i;
+    const RE_COLLECT_EMAIL_IN_TEXT = /\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|org|net)\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
+    const RE_COLLECT_EMBEDDED_PATH =
+      /(?:[A-Za-z]:[\\/]|\\\\[A-Za-z0-9_.-]+\\|\/(?:Users|home|var|private|mnt|opt)\/[\w.@~-]+|~\/[\w.@~-])/;
     const RE_COLLECT_FILENAME =
       /^[\w.-]+\.(js|mjs|cjs|ts|tsx|jsx|json|md|rs|py|go|css|html|toml|yaml|yml|sh|ps1|cmd|exe|dll|db|sqlite|png|svg|jpg|webp|pdf|lock)$/i;
     const RE_COLLECT_NON_WORD = /^[\d.,:%+\-–—/*=()<>[\]|·•\s]+$/;
@@ -737,6 +797,8 @@
       if (knownServerModelLabels.has(trimmed)) return false;
       if (RE_COLLECT_UUID.test(trimmed)) return false;
       if (RE_COLLECT_URL_OR_PATH.test(trimmed)) return false;
+      if (RE_COLLECT_EMAIL_IN_TEXT.test(trimmed)) return false;
+      if (RE_COLLECT_EMBEDDED_PATH.test(trimmed)) return false;
       if (RE_COLLECT_FILENAME.test(trimmed)) return false;
       if (RE_COLLECT_NON_WORD.test(trimmed)) return false;
       if (RE_COLLECT_VER_OR_UNIT.test(trimmed)) return false;
@@ -1323,6 +1385,9 @@
       }
       const mOlder = atrim.match(RE_ARIA_LOAD_OLDER);
       if (mOlder) {
+        if (mOlder[4] && mOlder[5]) {
+          return '正在加载更早的消息…（当前显示 ' + mOlder[4] + ' / ' + mOlder[5] + '）';
+        }
         if (mOlder[2] && mOlder[3]) {
           return '加载更早的消息（当前显示 ' + mOlder[2] + ' / ' + mOlder[3] + '）';
         }

@@ -7,8 +7,9 @@ node_modules/
 Thumbs.db
 *.log
 
-# Rust build artifacts
+# Rust build artifacts & packaged release archives
 target/
+dist/
 
 # Dev Studio runtime PID
 devtools/.studio.pid

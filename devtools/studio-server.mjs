@@ -330,7 +330,8 @@ ${part70}
     applyInlineMetricsHtml: typeof applyInlineMetricsHtml === 'function' ? applyInlineMetricsHtml : null,
     applyTooltipHtml: typeof applyTooltipHtml === 'function' ? applyTooltipHtml : null,
     syncTooltipLiveOverlay: typeof syncTooltipLiveOverlay === 'function' ? syncTooltipLiveOverlay : null,
-    renderTurnMetrics: typeof renderTurnMetrics === 'function' ? renderTurnMetrics : null
+    renderTurnMetrics: typeof renderTurnMetrics === 'function' ? renderTurnMetrics : null,
+    stopMetricsRuntimeLoops: typeof stopMetricsRuntimeLoops === 'function' ? stopMetricsRuntimeLoops : null
   };
 })();
 `;
@@ -807,12 +808,48 @@ ${STUDIO_FONTS_HEAD_HTML}
   var CAPTURE_CROP = qs.get('crop') || 'smart';
   var CAPTURE_BG = qs.get('bg') || 'native';
   if (IS_CAPTURE) {
+    if (E && typeof E.stopMetricsRuntimeLoops === 'function') {
+      E.stopMetricsRuntimeLoops();
+    }
     document.body.classList.add('is-capture-mode');
     if (CAPTURE_CROP === 'smart') document.body.classList.add('is-capture-smart');
     if (CAPTURE_BG === 'transparent') {
       document.documentElement.style.background = 'transparent';
       document.body.classList.add('is-capture-transparent');
     }
+  }
+
+  var applyingFromHost = false;
+  var tooltipObserver = null;
+  var observedTooltipEl = null;
+
+  function readLivePopoverMode() {
+    var tt = document.getElementById('ag-live-metrics-tooltip');
+    if (!tt || tt.getAttribute('data-visible') !== '1') return 'hidden';
+    var exp = tt.getAttribute('data-expanded') === '1';
+    var prefs = tt.getAttribute('data-prefs') === '1';
+    if (exp && prefs) return 'l2+prefs';
+    if (exp) return 'l2';
+    if (prefs) return 'prefs';
+    return 'l1';
+  }
+
+  function observeTooltipUiChanges(tt) {
+    if (IS_CAPTURE || !tt || observedTooltipEl === tt || typeof MutationObserver === 'undefined') return;
+    if (tooltipObserver) {
+      try { tooltipObserver.disconnect(); } catch (e) {}
+    }
+    observedTooltipEl = tt;
+    tooltipObserver = new MutationObserver(function () {
+      if (applyingFromHost) return;
+      var mode = readLivePopoverMode();
+      if (lastState) lastState.popoverMode = mode;
+      window.parent.postMessage({ type: 'studio-composer-ui-sync', popoverMode: mode }, '*');
+    });
+    tooltipObserver.observe(tt, {
+      attributes: true,
+      attributeFilter: ['data-visible', 'data-expanded', 'data-prefs']
+    });
   }
 
   function applyTheme(mode) {
@@ -854,150 +891,164 @@ ${STUDIO_FONTS_HEAD_HTML}
 
   function applyState(state) {
     if (!state) return;
-    var prevPos = lastState ? (lastState.telemetryPosition === 'top-right' ? 'top-right' : 'bottom') : '';
-    var prevWidth = lastState ? lastState.boxWidth : 0;
-    lastState = state;
-    applyTheme(state.theme || 'light');
+    applyingFromHost = true;
+    try {
+      var prevPos = lastState ? (lastState.telemetryPosition === 'top-right' ? 'top-right' : 'bottom') : '';
+      var prevWidth = lastState ? lastState.boxWidth : 0;
+      lastState = state;
+      applyTheme(state.theme || 'light');
 
-    var posMode = state.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
-    document.body.setAttribute('data-stage-pos', posMode);
+      var posMode = state.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
+      document.body.setAttribute('data-stage-pos', posMode);
 
-    var conv = document.getElementById('stage-conv');
-    var box = document.getElementById('antigravity.agentSidePanelInputBox');
-    var w = Number(state.boxWidth) || 640;
-    if (conv) {
-      conv.style.setProperty('--stage-box-width', w + 'px');
-      conv.setAttribute('data-compact', w <= 420 ? '1' : '0');
-      conv.setAttribute('data-tight', w <= 310 ? '1' : '0');
-    }
-
-    var modelLabel = state.curModel || 'Gemini 4 Neon (High)';
-    var parts = splitModelDisplay(modelLabel);
-    var mbEl = document.getElementById('mock-model-base');
-    var meEl = document.getElementById('mock-model-effort');
-    if (mbEl) mbEl.textContent = parts.base;
-    if (meEl) {
-      meEl.textContent = parts.effort;
-      meEl.style.display = parts.effort ? '' : 'none';
-    }
-    var mBtn = document.querySelector('[data-testid="model-selector-trigger"]');
-    if (mBtn) mBtn.setAttribute('aria-label', 'Select model, current: ' + modelLabel);
-
-    var sendBtn = document.getElementById('mock-send-btn');
-    if (sendBtn) {
-      if (state.probe && state.probe.stopBtnActive) {
-        sendBtn.setAttribute('data-testid', 'input-cancel-button');
-        sendBtn.innerHTML = ORB_STOP_SVG;
-      } else {
-        sendBtn.removeAttribute('data-testid');
-        sendBtn.innerHTML = ORB_IDLE_SVG;
+      var conv = document.getElementById('stage-conv');
+      var box = document.getElementById('antigravity.agentSidePanelInputBox');
+      var w = Number(state.boxWidth) || 640;
+      if (conv) {
+        conv.style.setProperty('--stage-box-width', w + 'px');
+        conv.setAttribute('data-compact', w <= 420 ? '1' : '0');
+        conv.setAttribute('data-tight', w <= 310 ? '1' : '0');
       }
-    }
 
-    window.__ag_hud_runtime_cfg.telemetryCacheMode = state.cacheMode === 'step' ? 'step' : 'session';
-    window.__ag_hud_runtime_cfg.telemetryPosition = posMode;
-    window.__ag_hud_runtime_cfg.modules.i18n = state.i18nOn !== false;
-    window.__ag_hud_runtime_cfg.modules.metrics = true;
-    window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
-    window.__ag_hud_runtime_cfg.quota = Object.assign(
-      { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
-      state.quotaConfig || {}
-    );
-    E.MODULES.i18n = state.i18nOn !== false;
-    E.MODULES.metrics = true;
-    E.MODULES.quota = state.quotaOn !== false;
-    window.__ag_quota_payload = state.quotaPayload || null;
-
-    window.__ag_studio_probe = Object.assign({
-      live: null,
-      curModel: modelLabel,
-      streamLen: 0,
-      forceWaitSec: null,
-      forceUnconnSec: null,
-      forceLastHbOffsetMs: 0,
-      forceOnline: true
-    }, state.probe || {});
-
-    var posOrWidthChanged = prevPos !== posMode || prevWidth !== w;
-
-    if (state.noDataFallback) {
-      window.__ag_metrics_by_cid = {};
-      var pill0 = E.ensureMetricsPill(true, true);
-      if (pill0) {
-        var txt0 = pill0.querySelector('.ag-live-metrics-text');
-        if (txt0) { txt0.removeAttribute('data-ag-raw-html'); txt0.innerHTML = ''; }
+      var modelLabel = state.curModel || 'Gemini 4 Neon (High)';
+      var parts = splitModelDisplay(modelLabel);
+      var mbEl = document.getElementById('mock-model-base');
+      var meEl = document.getElementById('mock-model-effort');
+      if (mbEl) mbEl.textContent = parts.base;
+      if (meEl) {
+        meEl.textContent = parts.effort;
+        meEl.style.display = parts.effort ? '' : 'none';
       }
-      var tt0 = document.getElementById('ag-live-metrics-tooltip');
-      if (tt0) {
-        tt0.removeAttribute('data-visible');
-        tt0.removeAttribute('data-expanded');
-        tt0.removeAttribute('data-prefs');
-      }
-      E.applyPendingWaitVisuals();
-      updateStageHint(state, pill0);
-      return;
-    }
+      var mBtn = document.querySelector('[data-testid="model-selector-trigger"]');
+      if (mBtn) mBtn.setAttribute('aria-label', 'Select model, current: ' + modelLabel);
 
-    var payload = {
-      cid: CID,
-      cascadeId: CID,
-      hasData: true,
-      sig: 'studio-' + Date.now(),
-      turns: [],
-      status: state.status || {},
-      stats: state.stats || {}
-    };
-
-    if (typeof window.__ag_render_metrics === 'function') {
-      window.__ag_render_metrics(payload);
-    }
-
-    var pill = E.ensureMetricsPill(true, posOrWidthChanged);
-    E.applyPendingWaitVisuals();
-
-    var tt = E.ensureMetricsTooltipEl();
-    var viewMode = state.popoverMode || 'l1';
-    if (viewMode === 'hidden') {
-      E.setTooltipPinned(false);
-      E.closeMetricsTooltipGracefully(tt, true);
-    } else {
-      E.hydrateTooltipForPane('main');
-      E.setTooltipPinned(true);
-      if (viewMode === 'l2' || viewMode === 'l2+prefs') {
-        tt.setAttribute('data-expanded', '1');
-      } else {
-        tt.removeAttribute('data-expanded');
-      }
-      if (viewMode === 'prefs' || viewMode === 'l2+prefs') {
-        tt.setAttribute('data-prefs', '1');
-      } else {
-        tt.removeAttribute('data-prefs');
-      }
-      tt.setAttribute('data-visible', '1');
-      if (typeof window.__ag_sync_hud_controls === 'function') {
-        window.__ag_sync_hud_controls(tt);
-      }
-      if (pill) {
-        if (posOrWidthChanged) tt.__agLastBoxSig = '';
-        E.positionMetricsTooltip(pill, tt, box, { preserveLeft: !posOrWidthChanged });
-        unclipTooltipForCapture(tt);
-        if (posOrWidthChanged && !IS_CAPTURE) {
-          setTimeout(function () {
-            var curPill = E.ensureMetricsPill(true, true);
-            if (curPill && tt.getAttribute('data-visible') === '1') {
-              tt.__agLastBoxSig = '';
-              E.positionMetricsTooltip(curPill, tt, box, { preserveLeft: false });
-              updateStageHint(state, curPill);
-            }
-          }, 240);
+      var sendBtn = document.getElementById('mock-send-btn');
+      if (sendBtn) {
+        var isStopActive = Boolean(
+          state.probe && ((state.probe.live && state.probe.live.stopBtnActive) || state.probe.stopBtnActive)
+        );
+        if (isStopActive) {
+          sendBtn.setAttribute('data-testid', 'input-cancel-button');
+          sendBtn.innerHTML = ORB_STOP_SVG;
+        } else {
+          sendBtn.removeAttribute('data-testid');
+          sendBtn.innerHTML = ORB_IDLE_SVG;
         }
       }
-      E.applyPendingWaitVisuals();
-      unclipTooltipForCapture(tt);
-    }
 
-    updateStageHint(state, pill);
+      window.__ag_hud_runtime_cfg.telemetryCacheMode = state.cacheMode === 'step' ? 'step' : 'session';
+      window.__ag_hud_runtime_cfg.telemetryPosition = posMode;
+      window.__ag_hud_runtime_cfg.modules.i18n = state.i18nOn !== false;
+      window.__ag_hud_runtime_cfg.modules.metrics = true;
+      window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
+      window.__ag_hud_runtime_cfg.quota = Object.assign(
+        { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+        state.quotaConfig || {}
+      );
+      E.MODULES.i18n = state.i18nOn !== false;
+      E.MODULES.metrics = true;
+      E.MODULES.quota = state.quotaOn !== false;
+      window.__ag_quota_payload = state.quotaPayload || null;
+
+      window.__ag_studio_probe = Object.assign({
+        live: null,
+        curModel: modelLabel,
+        streamLen: 0,
+        forceWaitSec: null,
+        forceUnconnSec: null,
+        forceLastHbOffsetMs: 0,
+        forceOnline: true
+      }, state.probe || {});
+
+      var posOrWidthChanged = prevPos !== posMode || prevWidth !== w;
+
+      if (state.noDataFallback) {
+        window.__ag_metrics_by_cid = {};
+        var pill0 = E.ensureMetricsPill(true, true);
+        if (pill0) {
+          var txt0 = pill0.querySelector('.ag-live-metrics-text');
+          if (txt0) { txt0.removeAttribute('data-ag-raw-html'); txt0.innerHTML = ''; }
+        }
+        var tt0 = document.getElementById('ag-live-metrics-tooltip');
+        if (tt0) {
+          tt0.removeAttribute('data-visible');
+          tt0.removeAttribute('data-expanded');
+          tt0.removeAttribute('data-prefs');
+        }
+        E.applyPendingWaitVisuals();
+        updateStageHint(state, pill0);
+        return;
+      }
+
+      var payload = {
+        cid: CID,
+        cascadeId: CID,
+        hasData: true,
+        sig: 'studio-' + Date.now(),
+        turns: [],
+        status: state.status || {},
+        stats: state.stats || {}
+      };
+
+      if (typeof window.__ag_render_metrics === 'function') {
+        window.__ag_render_metrics(payload);
+      }
+
+      var pill = E.ensureMetricsPill(true, posOrWidthChanged);
+      E.applyPendingWaitVisuals();
+
+      var tt = E.ensureMetricsTooltipEl();
+      observeTooltipUiChanges(tt);
+      var viewMode = state.popoverMode || 'l1';
+      if (viewMode === 'hidden') {
+        E.setTooltipPinned(false);
+        E.closeMetricsTooltipGracefully(tt, true);
+      } else {
+        E.hydrateTooltipForPane('main');
+        E.setTooltipPinned(true);
+        if (viewMode === 'l2' || viewMode === 'l2+prefs') {
+          tt.setAttribute('data-expanded', '1');
+        } else {
+          tt.removeAttribute('data-expanded');
+        }
+        if (viewMode === 'prefs' || viewMode === 'l2+prefs') {
+          tt.setAttribute('data-prefs', '1');
+        } else {
+          tt.removeAttribute('data-prefs');
+        }
+        tt.setAttribute('data-visible', '1');
+        if (typeof window.__ag_sync_hud_controls === 'function') {
+          window.__ag_sync_hud_controls(tt);
+        }
+        if (pill) {
+          if (posOrWidthChanged) tt.__agLastBoxSig = '';
+          E.positionMetricsTooltip(pill, tt, box, { preserveLeft: !posOrWidthChanged });
+          unclipTooltipForCapture(tt);
+          if (posOrWidthChanged && !IS_CAPTURE) {
+            setTimeout(function () {
+              var curPill = E.ensureMetricsPill(true, true);
+              if (curPill && tt.getAttribute('data-visible') === '1') {
+                tt.__agLastBoxSig = '';
+                E.positionMetricsTooltip(curPill, tt, box, { preserveLeft: false });
+                updateStageHint(state, curPill);
+              }
+            }, 240);
+          }
+        }
+        E.applyPendingWaitVisuals();
+        unclipTooltipForCapture(tt);
+      }
+
+      updateStageHint(state, pill);
+    } finally {
+      applyingFromHost = false;
+    }
   }
+
+  window.__AG_STUDIO_APPLY_STATE__ = applyState;
+  window.__AG_STUDIO_READ_LIVE_UI__ = function () {
+    return { popoverMode: readLivePopoverMode() };
+  };
 
   // Expose deterministic bounding box helper for HD PNG screenshot capture
   window.__AG_STUDIO_CAPTURE_BOUNDS__ = function (cropMode) {
@@ -1175,7 +1226,8 @@ ${STUDIO_FONTS_HEAD_HTML}
   var lastState = null;
 
   var qs = new URLSearchParams(window.location.search || '');
-  if (qs.get('capture') === '1') {
+  var IS_CAPTURE = qs.get('capture') === '1';
+  if (IS_CAPTURE) {
     document.body.style.padding = '130px';
     if (qs.get('bg') === 'transparent') {
       document.documentElement.style.background = 'transparent';
@@ -1254,7 +1306,7 @@ ${STUDIO_FONTS_HEAD_HTML}
     if (state.pinTooltip && res.tooltipHtml) {
       tt.setAttribute('data-visible', '1');
       positionPinned(badge, tt, state.placement || 'above');
-      if (prevW !== state.boxWidth) {
+      if (prevW !== state.boxWidth && !IS_CAPTURE) {
         setTimeout(function () {
           if (lastState && lastState.pinTooltip) {
             positionPinned(badge, tt, lastState.placement || 'above');
@@ -1265,6 +1317,8 @@ ${STUDIO_FONTS_HEAD_HTML}
       tt.removeAttribute('data-visible');
     }
   }
+
+  window.__AG_STUDIO_APPLY_STATE__ = applyState;
 
   window.addEventListener('message', function (ev) {
     var d = ev.data;
@@ -1347,7 +1401,8 @@ ${STUDIO_FONTS_HEAD_HTML}
   var E = window.__AG_STUDIO_EXPORTS__;
   var card = document.getElementById('ag-hud-plugin-card');
   var qs = new URLSearchParams(window.location.search || '');
-  if (qs.get('capture') === '1') {
+  var IS_CAPTURE = qs.get('capture') === '1';
+  if (IS_CAPTURE) {
     document.body.style.padding = '130px';
     if (qs.get('bg') === 'transparent') {
       document.documentElement.style.background = 'transparent';
@@ -1405,6 +1460,8 @@ ${STUDIO_FONTS_HEAD_HTML}
     }
   }
 
+  window.__AG_STUDIO_APPLY_STATE__ = applyState;
+
   window.addEventListener('message', function (ev) {
     var d = ev.data;
     if (!d || typeof d !== 'object') return;
@@ -1445,12 +1502,12 @@ function buildAuxPreloadBridgeJs() {
       hasReadOnlyShortcuts: false,
       updatedPaths: [],
       configuredPaths: [
-        'C:\\\\Users\\\\FloratinaSounds\\\\Desktop\\\\Antigravity.lnk',
-        'C:\\\\Users\\\\FloratinaSounds\\\\AppData\\\\Roaming\\\\Microsoft\\\\Windows\\\\Start Menu\\\\Programs\\\\Antigravity.lnk'
+        'C:\\\\Users\\\\DemoUser\\\\Desktop\\\\Antigravity.lnk',
+        'C:\\\\Users\\\\DemoUser\\\\AppData\\\\Roaming\\\\Microsoft\\\\Windows\\\\Start Menu\\\\Programs\\\\Antigravity.lnk'
       ],
       readOnlyPaths: [],
       canRelaunch: true,
-      hostExecutable: 'C:\\\\Users\\\\FloratinaSounds\\\\AppData\\\\Local\\\\Programs\\\\Antigravity\\\\Antigravity.exe',
+      hostExecutable: 'C:\\\\Users\\\\DemoUser\\\\AppData\\\\Local\\\\Programs\\\\Antigravity\\\\Antigravity.exe',
       lastError: null
     }
   };
@@ -1506,7 +1563,7 @@ function buildAuxPreloadBridgeJs() {
           if (out === 'updated') {
             l.configured = true;
             l.hasReadOnlyShortcuts = false;
-            l.updatedPaths = [l.configuredPaths[0] || 'C:\\\\Users\\\\FloratinaSounds\\\\Desktop\\\\Antigravity.lnk'];
+            l.updatedPaths = [l.configuredPaths[0] || 'C:\\\\Users\\\\DemoUser\\\\Desktop\\\\Antigravity.lnk'];
           } else if (out === 'readonly') {
             l.hasReadOnlyShortcuts = true;
             l.updatedPaths = [];
@@ -1523,11 +1580,61 @@ function buildAuxPreloadBridgeJs() {
             l.updatedPaths = [];
           }
           mockState.launcher = l;
+          window.parent.postMessage({ type: 'studio-aux-sync', status: JSON.parse(JSON.stringify(mockState)) }, '*');
           resolve(makeJsonResponse({ ok: true, launcher: l }, 200));
         }, 360);
       });
     }
     return makeJsonResponse({ ok: false }, 404);
+  };
+
+  function applyAuxVisualExtras(d) {
+    if (typeof d.disclosureOpen === 'boolean') {
+      var disc = document.getElementById('disc-paths');
+      if (disc) disc.setAttribute('data-open', d.disclosureOpen ? '1' : '0');
+    }
+    if (d.toast && d.toast.text) {
+      var elT = document.getElementById('hud-toast');
+      if (elT) {
+        elT.setAttribute('data-tone', d.toast.tone || 'info');
+        elT.textContent = d.toast.text;
+        elT.setAttribute('data-show', '1');
+      }
+    } else if (d.clearToast) {
+      var elT2 = document.getElementById('hud-toast');
+      if (elT2) elT2.setAttribute('data-show', '0');
+    }
+  }
+
+  window.__AG_STUDIO_READ_LIVE_AUX__ = function () {
+    var disc = document.getElementById('disc-paths');
+    var elT = document.getElementById('hud-toast');
+    var toastVisible = Boolean(elT && elT.getAttribute('data-show') === '1' && String(elT.textContent || '').trim());
+    return {
+      status: JSON.parse(JSON.stringify(mockState)),
+      disclosureOpen: Boolean(disc && disc.getAttribute('data-open') === '1'),
+      toast: toastVisible ? { tone: elT.getAttribute('data-tone') || 'info', text: String(elT.textContent || '').trim() } : null
+    };
+  };
+
+  window.__AG_STUDIO_APPLY_AUX_STATE__ = async function (payload) {
+    var d = payload || {};
+    if (d.themeVars && typeof d.themeVars === 'object') {
+      window.postMessage({ type: 'theme-change', payload: { cssVariables: d.themeVars } }, '*');
+      var root = document.documentElement;
+      Object.keys(d.themeVars).forEach(function (k) {
+        if (k && k.indexOf('--') === 0 && typeof d.themeVars[k] === 'string') {
+          root.style.setProperty(k, d.themeVars[k]);
+        }
+      });
+    }
+    if (d.status) mockState = d.status;
+    if (d.actions) mockActions = Object.assign(mockActions, d.actions);
+    if (typeof window.__ag_aux_force_refresh === 'function') {
+      await Promise.resolve(window.__ag_aux_force_refresh());
+    }
+    applyAuxVisualExtras(d);
+    return true;
   };
 
   window.addEventListener('message', function (ev) {
@@ -1536,21 +1643,7 @@ function buildAuxPreloadBridgeJs() {
     if (d.type === 'studio-aux-state') {
       if (d.status) mockState = d.status;
       if (d.actions) mockActions = Object.assign(mockActions, d.actions);
-      if (typeof d.disclosureOpen === 'boolean') {
-        var disc = document.getElementById('disc-paths');
-        if (disc) disc.setAttribute('data-open', d.disclosureOpen ? '1' : '0');
-      }
-      if (d.toast && d.toast.text) {
-        var elT = document.getElementById('hud-toast');
-        if (elT) {
-          elT.setAttribute('data-tone', d.toast.tone || 'info');
-          elT.textContent = d.toast.text;
-          elT.setAttribute('data-show', '1');
-        }
-      } else if (d.clearToast) {
-        var elT2 = document.getElementById('hud-toast');
-        if (elT2) elT2.setAttribute('data-show', '0');
-      }
+      applyAuxVisualExtras(d);
       // Trigger an immediate refresh by invoking the exposed hook if present, or reload when resetting relaunch lock
       if (d.resetRelaunchLock) {
         window.location.reload();
@@ -1564,20 +1657,47 @@ function buildAuxPreloadBridgeJs() {
 
   window.addEventListener('DOMContentLoaded', function () {
     var qs = new URLSearchParams(window.location.search || '');
-    if (qs.get('capture') === '1') {
-      var pad = Math.max(0, Math.min(120, Number(qs.get('pad')) || 0));
+    var isCapture = qs.get('capture') === '1';
+    var capPad = Math.max(0, Math.min(120, Number(qs.get('pad')) || 0));
+    if (isCapture) {
       var bg = qs.get('bg') || 'native';
-      if (pad > 0) {
-        document.body.style.padding = pad + 'px';
+      if (capPad > 0) {
+        document.body.style.padding = capPad + 'px';
         document.body.style.boxSizing = 'border-box';
       }
       if (bg === 'transparent') {
         document.documentElement.style.background = 'transparent';
         document.body.style.background = 'transparent';
       }
+      document.documentElement.style.height = 'auto';
+      document.body.style.minHeight = '0';
+      document.body.style.height = 'auto';
+    } else {
+      var disc = document.getElementById('disc-paths');
+      if (disc && typeof MutationObserver !== 'undefined') {
+        new MutationObserver(function () {
+          window.parent.postMessage({
+            type: 'studio-aux-sync',
+            disclosureOpen: disc.getAttribute('data-open') === '1'
+          }, '*');
+        }).observe(disc, { attributes: true, attributeFilter: ['data-open'] });
+      }
     }
     window.__AG_STUDIO_CAPTURE_BOUNDS__ = function () {
-      var h = Math.max(document.body.scrollHeight || 0, document.documentElement.scrollHeight || 0, 320);
+      var wrap = document.querySelector('main.wrap') || document.body;
+      var wrapRect = wrap ? wrap.getBoundingClientRect() : null;
+      var contentBottom = wrapRect ? wrapRect.bottom : 320;
+      var elT = document.getElementById('hud-toast');
+      if (elT && elT.getAttribute('data-show') === '1') {
+        var toastWrap = elT.closest('.toast-wrap');
+        if (toastWrap) {
+          toastWrap.style.position = 'static';
+          toastWrap.style.marginTop = '16px';
+        }
+        var tRect = elT.getBoundingClientRect();
+        if (tRect && tRect.bottom > contentBottom) contentBottom = tRect.bottom;
+      }
+      var h = Math.max(240, Math.ceil(contentBottom + (isCapture ? capPad : 16)));
       var w = window.innerWidth || document.documentElement.clientWidth || 380;
       return { x: 0, y: 0, width: w, height: h, includesPadding: true };
     };
@@ -1741,8 +1861,12 @@ function getMergedI18nPayload() {
   let caseChangedCount = 0;
   let prunedStaleDiscovered = false;
 
+  const RE_PRIVACY_EMAIL = /\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|org|net)\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
+  const RE_PRIVACY_LOCAL_PATH =
+    /(?:[A-Za-z]:[\\/]|\\\\[A-Za-z0-9_.-]+\\|\/(?:Users|home|var|private|mnt|opt)\/[\w.@~-]+|~\/[\w.@~-])/;
+
   for (const [key, meta] of Object.entries(discovered)) {
-    if (Object.prototype.hasOwnProperty.call(rawDict, key)) {
+    if (Object.prototype.hasOwnProperty.call(rawDict, key) || RE_PRIVACY_EMAIL.test(key) || RE_PRIVACY_LOCAL_PATH.test(key)) {
       delete discovered[key];
       prunedStaleDiscovered = true;
       continue;
@@ -2184,10 +2308,15 @@ async function scanLiveAntigravityWindow() {
   let newlyDiscovered = 0;
   let serverDynamicNew = 0;
 
+  const RE_PRIVACY_EMAIL = /\b[A-Za-z0-9._%+-]+@(?!example\.(?:com|org|net)\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/;
+  const RE_PRIVACY_LOCAL_PATH =
+    /(?:[A-Za-z]:[\\/]|\\\\[A-Za-z0-9_.-]+\\|\/(?:Users|home|var|private|mnt|opt)\/[\w.@~-]+|~\/[\w.@~-])/;
+
   for (const item of missedList) {
     const k = String((item && item.key) || '').trim();
     if (!k) continue;
     if (Object.prototype.hasOwnProperty.call(rawDict, k)) continue;
+    if (RE_PRIVACY_EMAIL.test(k) || RE_PRIVACY_LOCAL_PATH.test(k)) continue;
     if (engine) {
       const tCheck = engine.test(k, 'text');
       const aCheck = !tCheck.matched ? engine.test(k, 'attr') : tCheck;
@@ -2724,13 +2853,13 @@ async function captureStageScreenshot(opts, selfPort) {
   const stateObj = opts.state && typeof opts.state === 'object' ? opts.state : {};
 
   let vpW = Math.max(1060, boxWidth + 320);
-  let vpH = 1280;
+  let vpH = 1560;
   if (stage === 'turn') {
     vpW = Math.max(980, boxWidth + 300);
-    vpH = 820;
+    vpH = 880;
   } else if (stage === 'plugin-card') {
     vpW = 960;
-    vpH = 1520;
+    vpH = 1560;
   } else if (stage === 'aux') {
     vpW = Math.max(300, Math.min(600, boxWidth)) + padding * 2;
     vpH = 920;
@@ -2810,10 +2939,11 @@ async function captureStageScreenshot(opts, selfPort) {
     await cdp.send('Page.navigate', { url: targetUrl });
 
     // Wait until stage script is loaded and ready
+    const readyFnName = stage === 'aux' ? '__AG_STUDIO_APPLY_AUX_STATE__' : '__AG_STUDIO_APPLY_STATE__';
     const deadline = Date.now() + 10000;
     while (Date.now() < deadline) {
       const check = await cdp.send('Runtime.evaluate', {
-        expression: `Boolean(document.readyState === 'complete' && typeof window.__AG_STUDIO_CAPTURE_BOUNDS__ === 'function')`,
+        expression: `Boolean(document.readyState === 'complete' && typeof window.__AG_STUDIO_CAPTURE_BOUNDS__ === 'function' && typeof window.${readyFnName} === 'function')`,
         returnByValue: true
       });
       if (check && check.result && check.result.value === true) break;
@@ -2832,21 +2962,22 @@ async function captureStageScreenshot(opts, selfPort) {
       })()`
     });
 
-    // Inject the exact stage state currently previewed in Dev Studio
+    // Inject the exact stage state currently previewed in Dev Studio synchronously (no postMessage race)
     if (stage === 'aux') {
-      const themeVarsJson = JSON.stringify(stateObj.themeVars || {});
-      const auxMsgJson = JSON.stringify({
-        type: 'studio-aux-state',
+      const auxPayloadJson = JSON.stringify({
+        themeVars: stateObj.themeVars || {},
         status: stateObj.status || {},
-        disclosureOpen: Boolean(stateObj.disclosureOpen)
+        disclosureOpen: Boolean(stateObj.disclosureOpen),
+        toast: stateObj.toast && stateObj.toast.text ? stateObj.toast : null,
+        clearToast: !(stateObj.toast && stateObj.toast.text)
       });
       await cdp.send('Runtime.evaluate', {
         expression: `
           (async () => {
-            window.postMessage({ type: 'theme-change', payload: { cssVariables: ${themeVarsJson} } }, '*');
-            window.postMessage(${auxMsgJson}, '*');
+            await window.__AG_STUDIO_APPLY_AUX_STATE__(${auxPayloadJson});
             if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch {} }
-            await new Promise(r => setTimeout(r, 220));
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise(r => setTimeout(r, 120));
             return true;
           })()
         `,
@@ -2858,10 +2989,10 @@ async function captureStageScreenshot(opts, selfPort) {
       await cdp.send('Runtime.evaluate', {
         expression: `
           (async () => {
-            window.postMessage({ type: 'studio-apply-state', state: ${stateJson} }, '*');
+            window.__AG_STUDIO_APPLY_STATE__(${stateJson});
             if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch {} }
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-            await new Promise(r => setTimeout(r, 260));
+            await new Promise(r => setTimeout(r, 160));
             return true;
           })()
         `,

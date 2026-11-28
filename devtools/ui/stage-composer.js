@@ -52,7 +52,9 @@
     mcpTools: 1400
   };
 
-  var cfg = {
+  var STORAGE_KEY = 'ag-studio-cfg-composer-v1';
+
+  var DEFAULT_CFG = {
     presetId: 'idle',
     telemetryPosition: 'bottom', // bottom | top-right
     popoverMode: 'l1',           // hidden | l1 | l2 | prefs | l2+prefs
@@ -70,7 +72,7 @@
     hasTtft: true,
     zeroCache: false,
     compactionCount: 1,
-    quotaPreset: 'pro',          // pro | ultra-5x | ultra-20x | free-monthly | partial-empty | off
+    quotaPreset: 'pro',          // pro | pro-extra-2 | pro-extra-3 | ultra-5x | ultra-20x | free-monthly | partial-empty | off
     quotaHealth: 'healthy',      // healthy | mixed | warn | crit | exhausted
     quotaStale: false,
     quotaDailyMode: 'even',      // off | even | custom
@@ -83,6 +85,52 @@
     retryReason: 'Model unavailable · 第 2/5 次重试',
     apiErrorText: 'HTTP 429: Resource exhausted (quota exceeded)'
   };
+
+  function createDefaultCfg() {
+    return JSON.parse(JSON.stringify(DEFAULT_CFG));
+  }
+
+  function loadSavedCfg() {
+    var base = createDefaultCfg();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return base;
+      Object.keys(base).forEach(function (k) {
+        if (!Object.prototype.hasOwnProperty.call(saved, k)) return;
+        var val = saved[k];
+        if (k === 'customBreakdownRatios') {
+          if (val === null || (val && typeof val === 'object' && !Array.isArray(val))) {
+            base[k] = val;
+          }
+          return;
+        }
+        if (typeof base[k] === typeof val) {
+          if (typeof val === 'number' && !Number.isFinite(val)) return;
+          base[k] = val;
+        }
+      });
+      if (!STATUS_PRESETS.some(function (p) { return p.id === base.presetId; })) {
+        base.presetId = DEFAULT_CFG.presetId;
+      }
+      if (base.telemetryPosition !== 'top-right') base.telemetryPosition = 'bottom';
+      if (['hidden', 'l1', 'l2', 'prefs', 'l2+prefs'].indexOf(base.popoverMode) < 0) {
+        base.popoverMode = 'l1';
+      }
+      if ([290, 360, 640, 860].indexOf(base.boxWidth) < 0) base.boxWidth = 640;
+      if ([200000, 256000, 512000, 1000000].indexOf(base.contextLimit) < 0) base.contextLimit = 256000;
+    } catch (e) {}
+    return base;
+  }
+
+  function saveCfg() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  var cfg = loadSavedCfg();
 
   var ready = false;
   var morphTimer = 0;
@@ -380,7 +428,7 @@
         isStale: cfg.quotaStale,
         fetchedAtMs: now,
         trackAccountUsage: cfg.quotaTrackAcct,
-        account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
+        account: { tierBadge: 'Google AI Free', emailMasked: 'al***ra@example.com' },
         pools: [
           makePool('Gemini', 'Gemini 模型', [makeBucket('monthly', 30, levels.freeMo, moReset, 'family')]),
           makePool('Claude & GPT', 'Claude 与 GPT 模型', [makeBucket('weekly', 7, levels.freeWk, wkReset, 'baseline')])
@@ -394,7 +442,7 @@
         isStale: cfg.quotaStale,
         fetchedAtMs: now,
         trackAccountUsage: cfg.quotaTrackAcct,
-        account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
+        account: { tierBadge: 'Google AI Free', emailMasked: 'al***ra@example.com' },
         pools: [
           makePool('Gemini', 'Gemini 模型', [
             makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
@@ -452,7 +500,7 @@
       trackAccountUsage: cfg.quotaTrackAcct,
       account: {
         tierBadge: tierBadge,
-        emailMasked: 'fl***na@gmail.com'
+        emailMasked: 'al***ra@example.com'
       },
       pools: pools
     };
@@ -689,6 +737,7 @@
   }
 
   function postState() {
+    saveCfg();
     syncTopStageBarButtons();
     if (!ready) return;
     var frame = document.getElementById('frame-composer');
@@ -1096,9 +1145,25 @@
     morphTimer = setInterval(step, 1500);
   }
 
+  function syncLiveUiIntoState(st) {
+    if (!st || st.noDataFallback) return st;
+    try {
+      var frame = document.getElementById('frame-composer');
+      var win = frame && frame.contentWindow;
+      if (win && typeof win.__AG_STUDIO_READ_LIVE_UI__ === 'function') {
+        var liveUi = win.__AG_STUDIO_READ_LIVE_UI__();
+        if (liveUi && ['hidden', 'l1', 'l2', 'prefs', 'l2+prefs'].indexOf(liveUi.popoverMode) >= 0) {
+          st.popoverMode = liveUi.popoverMode;
+        }
+      }
+    } catch (e) {}
+    return st;
+  }
+
   window.StageComposer = {
     init: function () {
       renderControls();
+      syncTopStageBarButtons();
       document.querySelectorAll('[data-composer-pos]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           cfg.telemetryPosition = btn.getAttribute('data-composer-pos') === 'top-right' ? 'top-right' : 'bottom';
@@ -1113,16 +1178,49 @@
           postState();
         });
       });
+      var btnReset = document.getElementById('btn-reset-composer');
+      if (btnReset) {
+        btnReset.addEventListener('click', function () {
+          stopMorphCycle();
+          cfg = createDefaultCfg();
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          renderControls();
+          postState();
+          if (window.StudioApp) window.StudioApp.showToast('已将输入框浮窗调试设置恢复默认', 'info', 2000);
+        });
+      }
       var btnRel = document.getElementById('btn-reload-composer');
       if (btnRel) btnRel.addEventListener('click', function () { window.StageComposer.reloadFrame(); });
+      try {
+        var frame = document.getElementById('frame-composer');
+        if (frame && frame.contentWindow && typeof frame.contentWindow.__AG_STUDIO_APPLY_STATE__ === 'function') {
+          ready = true;
+          postState();
+        }
+      } catch (e) {}
     },
     onReady: function () {
       ready = true;
       postState();
     },
     onThemeChange: function () { postState(); },
+    onUiSync: function (info) {
+      if (!info || typeof info !== 'object') return;
+      if (['hidden', 'l1', 'l2', 'prefs', 'l2+prefs'].indexOf(info.popoverMode) >= 0 && cfg.popoverMode !== info.popoverMode) {
+        cfg.popoverMode = info.popoverMode;
+        saveCfg();
+        var root = document.getElementById('controls-composer');
+        if (root) {
+          root.querySelectorAll('[data-pop]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-pop') === cfg.popoverMode);
+          });
+        }
+      }
+    },
     onConfigPatch: function (patch) {
       if (!patch || typeof patch !== 'object') return;
+      // Pull latest popoverMode from live iframe before re-posting so prefs/L2 drawer stays open!
+      syncLiveUiIntoState(cfg);
       if (patch.telemetryPosition) {
         cfg.telemetryPosition = patch.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
       }
@@ -1142,7 +1240,7 @@
       if (frame) frame.src = '/live/composer-stage.html?t=' + Date.now();
     },
     getCaptureSpec: function () {
-      var st = buildPayloadState();
+      var st = syncLiveUiIntoState(buildPayloadState());
       var posTag = cfg.telemetryPosition === 'top-right' ? 'topbar' : 'composer';
       return {
         stage: 'composer',

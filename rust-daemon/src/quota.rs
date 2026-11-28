@@ -1863,13 +1863,13 @@ mod tests {
     #[test]
     fn test_ultra_tier_badge_and_email_masking() {
         let u5 = json!({
-            "email": "floratina@gmail.com",
+            "email": "alexandra@example.com",
             "userTier": { "id": "g1-ultra-lite-tier", "name": "Google AI Ultra" },
             "planStatus": { "planInfo": { "planName": "Pro" } }
         });
         let info5 = format_account_tier_info(&u5);
         assert_eq!(info5.tier_badge, "Google AI Ultra · 5x");
-        assert_eq!(info5.email_masked, "fl***na@gmail.com");
+        assert_eq!(info5.email_masked, "al***ra@example.com");
 
         let u20 = json!({
             "email": "ab@x.com",

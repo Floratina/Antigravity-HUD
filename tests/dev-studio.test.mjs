@@ -12,8 +12,15 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
 test('i18n-catalog covers 100% of core/i18n.json entries with Chinese location and context', () => {
+  const catPath = path.join(ROOT_DIR, 'devtools', 'i18n-catalog.json');
+  const origCatRaw = fs.existsSync(catPath) ? fs.readFileSync(catPath, 'utf8') : null;
   const dict = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'i18n.json'), 'utf8'));
-  const catalog = buildCatalog({ silent: true });
+  let catalog;
+  try {
+    catalog = buildCatalog({ silent: true });
+  } finally {
+    if (origCatRaw !== null) fs.writeFileSync(catPath, origCatRaw, 'utf8');
+  }
   const dictKeys = Object.keys(dict).filter((k) => !k.startsWith('_'));
   assert.ok(dictKeys.length >= 1900, `Expected >= 1900 entries, got ${dictKeys.length}`);
 
@@ -26,12 +33,13 @@ test('i18n-catalog covers 100% of core/i18n.json entries with Chinese location a
   assert.ok(Array.isArray(catalog.dynamicRules) && catalog.dynamicRules.length >= 20);
 });
 
-test('60-i18n-engine honors i18nSkip even over contextual disambiguation and dynamic regex rules', () => {
+test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path variables, and blocks emails/paths in collector', () => {
   const part60 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '60-i18n-engine.js'), 'utf8');
   const injected = part60.replace(
     'window.__ag_i18n_has_dict = function () {',
     `window.__test_compute = computeTextTranslation;
      window.__test_attr = resolveAttrTranslation;
+     window.__test_collectible = looksLikeCollectibleUiEnglish;
      window.__ag_i18n_has_dict = function () {`
   );
   const sandbox = {
@@ -61,6 +69,32 @@ test('60-i18n-engine honors i18nSkip even over contextual disambiguation and dyn
   assert.equal(sandbox.window.__test_compute('Worked for 12s', null), '已工作 12s', 'Non-skipped dynamic regex must still translate');
   assert.equal(sandbox.window.__test_attr('Select model, current: Gemini', null), null, 'Skipped aria-label must return null');
   assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), '模型，当前：Claude');
+
+  // Dynamic account emails, home greetings, and customization paths
+  assert.equal(sandbox.window.__test_compute('Signed in as alice@company.io', null), '当前登录身份：alice@company.io');
+  assert.equal(sandbox.window.__test_compute('Connected as bob@work.org', null), '已关联帐户：bob@work.org');
+  assert.equal(sandbox.window.__test_compute('GitHub: signed in as dev@company.io', null), 'GitHub：已登录为 dev@company.io');
+  assert.equal(sandbox.window.__test_compute('Hey Alex, what should we build today?', null), '您好，Alex，今天准备构建什么项目？');
+  assert.equal(sandbox.window.__test_compute('Welcome back, Alex. Where should we pick up?', null), '欢迎回来，Alex，准备从何处继续？');
+  assert.equal(sandbox.window.__test_compute("Good to see you, Alex. What's next?", null), '您好，Alex，接下来准备处理什么任务？');
+  assert.equal(
+    sandbox.window.__test_attr('Global: Included by C:\\Users\\Demo\\.gemini\\config\\skills.json', null),
+    '全局：由 C:\\Users\\Demo\\.gemini\\config\\skills.json 引入'
+  );
+  assert.equal(
+    sandbox.window.__test_attr('Workspace: Installed in ~/.gemini/GEMINI.md', null),
+    '工作区：安装于 ~/.gemini/GEMINI.md'
+  );
+  assert.equal(
+    sandbox.window.__test_attr('Loading older messages…, showing 50 of 120', null),
+    '正在加载更早的消息…（当前显示 50 / 120）'
+  );
+
+  // Collector privacy guardrails must never capture concrete emails or local machine paths
+  assert.equal(sandbox.window.__test_collectible('Read-only mailbox (alice@outlook.com) via MCP'), false);
+  assert.equal(sandbox.window.__test_collectible('Global: Included by C:\\Users\\Demo\\skills.json'), false);
+  assert.equal(sandbox.window.__test_collectible('Installed in /Users/demo/.gemini/GEMINI.md'), false);
+  assert.equal(sandbox.window.__test_collectible('Open Settings Dialog'), true);
 });
 
 test('Dev Studio server serves all live endpoints and round-trips core/i18n.json save/skip/unskip cleanly', async () => {
@@ -99,21 +133,30 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
       assert.ok(txt.length > 20, `GET ${ep} returned unexpectedly short body`);
     }
 
-    // 1b. Verify Composer & Turn stages include Google Sans Flex font links and top-right titlebar host
+    // 1b. Verify Composer & Turn stages include Google Sans Flex font links, top-right titlebar host, and direct capture hooks
     const composerHtml = await (await fetch(base + '/live/composer-stage.html')).text();
     assert.ok(composerHtml.includes('Google+Sans+Flex'), 'Composer stage must load Google Sans Flex font');
     assert.ok(composerHtml.includes('/live/fonts.css'), 'Composer stage must include local fonts fallback stylesheet');
     assert.ok(composerHtml.includes('pane-titlebar-toolbar'), 'Composer stage must include mock top-right titlebar host');
     assert.ok(composerHtml.includes('telemetryPosition'), 'Composer stage must forward telemetryPosition');
+    assert.ok(composerHtml.includes('__AG_STUDIO_APPLY_STATE__'), 'Composer stage must expose synchronous state apply hook for capture');
+    assert.ok(composerHtml.includes('__AG_STUDIO_READ_LIVE_UI__'), 'Composer stage must expose live popover UI reader');
 
     const turnHtml = await (await fetch(base + '/live/turn-stage.html')).text();
     assert.ok(turnHtml.includes('Google+Sans+Flex'), 'Turn stage must load Google Sans Flex font');
     assert.ok(turnHtml.includes('/live/fonts.css'), 'Turn stage must include local fonts fallback stylesheet');
+    assert.ok(turnHtml.includes('__AG_STUDIO_APPLY_STATE__'), 'Turn stage must expose synchronous state apply hook for capture');
 
-    // 2. Verify Aux Pane really came from web_ui.rs with safe preload bridge
+    const pluginCardHtml = await (await fetch(base + '/live/plugin-card-stage.html')).text();
+    assert.ok(pluginCardHtml.includes('__AG_STUDIO_APPLY_STATE__'), 'Plugin card stage must expose synchronous state apply hook for capture');
+
+    // 2. Verify Aux Pane really came from web_ui.rs with safe preload bridge and deterministic capture hook
     const auxHtml = await (await fetch(base + '/live/aux-pane')).text();
     assert.ok(auxHtml.includes('重启并启用'), 'Aux Pane HTML should contain real web_ui.rs content');
     assert.ok(auxHtml.includes('/live/aux-preload.js'), 'Aux Pane should load studio mock preload bridge');
+    const auxPreloadJs = await (await fetch(base + '/live/aux-preload.js')).text();
+    assert.ok(auxPreloadJs.includes('__AG_STUDIO_APPLY_AUX_STATE__'), 'Aux preload must expose deterministic async state apply hook');
+    assert.ok(auxPreloadJs.includes('__AG_STUDIO_READ_LIVE_AUX__'), 'Aux preload must expose live aux state reader');
 
     // 3. Round-trip skip -> unskip on an existing key without auto-syncing deployed plugin
     const testKey = 'New Conversation';

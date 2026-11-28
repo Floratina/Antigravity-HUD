@@ -3,40 +3,88 @@
  * Renders real `#ag-hud-plugin-card` from `core/runtime/70-hud-settings-ui.js`
  * ============================================================================ */
 (function () {
-  var cfg = {
-    backend: 'rust-sidecar',
-    version: '2.0.0',
-    telemetryCacheMode: 'session',
-    telemetryPosition: 'bottom',
-    sshHostsCount: 0,
-    modules: {
-      i18n: true,
-      metrics: true,
-      quota: true,
-      sshRemote: false,
-      deadlockHealer: true,
-      zoomShortcuts: true,
-      customCss: true,
-      customJs: true
-    },
-    typography: {
-      enabled: false,
-      replyFontSize: 15,
-      uiFontSize: 14
-    },
-    quota: {
-      dailyBudget: {
-        enabled: false,
-        mode: 'even',
-        weights: [14, 14, 14, 14, 14, 15, 15]
+  var STORAGE_KEY = 'ag-studio-cfg-plugin-card-v1';
+
+  function createDefaultCfg() {
+    return {
+      backend: 'rust-sidecar',
+      version: '2.0.0',
+      telemetryCacheMode: 'session',
+      telemetryPosition: 'bottom',
+      sshHostsCount: 0,
+      modules: {
+        i18n: true,
+        metrics: true,
+        quota: true,
+        sshRemote: false,
+        deadlockHealer: true,
+        zoomShortcuts: true,
+        customCss: true,
+        customJs: true
       },
-      trackAccountUsage: false
-    }
-  };
+      typography: {
+        enabled: false,
+        replyFontSize: 15,
+        uiFontSize: 14
+      },
+      quota: {
+        dailyBudget: {
+          enabled: false,
+          mode: 'even',
+          weights: [14, 14, 14, 14, 14, 15, 15]
+        },
+        trackAccountUsage: false
+      }
+    };
+  }
+
+  function loadSavedCfg() {
+    var base = createDefaultCfg();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      if (!saved || typeof saved !== 'object') return base;
+      if (saved.backend === 'rust-sidecar' || saved.backend === 'node-daemon') base.backend = saved.backend;
+      if (saved.telemetryCacheMode === 'step' || saved.telemetryCacheMode === 'session') {
+        base.telemetryCacheMode = saved.telemetryCacheMode;
+      }
+      if (saved.telemetryPosition === 'top-right' || saved.telemetryPosition === 'bottom') {
+        base.telemetryPosition = saved.telemetryPosition;
+      }
+      if (typeof saved.sshHostsCount === 'number' && Number.isFinite(saved.sshHostsCount)) {
+        base.sshHostsCount = saved.sshHostsCount;
+      }
+      if (saved.modules && typeof saved.modules === 'object') {
+        Object.assign(base.modules, saved.modules);
+      }
+      if (saved.typography && typeof saved.typography === 'object') {
+        Object.assign(base.typography, saved.typography);
+      }
+      if (saved.quota && typeof saved.quota === 'object') {
+        if (typeof saved.quota.trackAccountUsage === 'boolean') {
+          base.quota.trackAccountUsage = saved.quota.trackAccountUsage;
+        }
+        if (saved.quota.dailyBudget && typeof saved.quota.dailyBudget === 'object') {
+          Object.assign(base.quota.dailyBudget, saved.quota.dailyBudget);
+        }
+      }
+    } catch (e) {}
+    return base;
+  }
+
+  function saveCfg() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  var cfg = loadSavedCfg();
 
   var ready = false;
 
   function postState() {
+    saveCfg();
     if (!ready) return;
     var frame = document.getElementById('frame-plugin-card');
     if (!frame || !frame.contentWindow) return;
@@ -132,8 +180,25 @@
   window.StagePluginCard = {
     init: function () {
       renderControls();
+      var btnReset = document.getElementById('btn-reset-plugin-card');
+      if (btnReset) {
+        btnReset.addEventListener('click', function () {
+          cfg = createDefaultCfg();
+          try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+          renderControls();
+          postState();
+          if (window.StudioApp) window.StudioApp.showToast('已将插件设置卡调试设置恢复默认', 'info', 2000);
+        });
+      }
       var btnRel = document.getElementById('btn-reload-plugin-card');
       if (btnRel) btnRel.addEventListener('click', function () { window.StagePluginCard.reloadFrame(); });
+      try {
+        var frame = document.getElementById('frame-plugin-card');
+        if (frame && frame.contentWindow && typeof frame.contentWindow.__AG_STUDIO_APPLY_STATE__ === 'function') {
+          ready = true;
+          postState();
+        }
+      } catch (e) {}
     },
     onReady: function () { ready = true; postState(); },
     onThemeChange: function () { postState(); },
@@ -151,6 +216,7 @@
           Object.assign(cfg.quota.dailyBudget, patch.quota.dailyBudget);
         }
       }
+      saveCfg();
       renderControls();
     },
     sync: function () { postState(); },
@@ -165,13 +231,45 @@
     },
     getCaptureSpec: function () {
       var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      var snap = JSON.parse(JSON.stringify(cfg));
+      try {
+        var frame = document.getElementById('frame-plugin-card');
+        var win = frame && frame.contentWindow;
+        var liveCfg = win && win.__ag_hud_runtime_cfg;
+        if (liveCfg && typeof liveCfg === 'object') {
+          if (liveCfg.telemetryCacheMode) snap.telemetryCacheMode = liveCfg.telemetryCacheMode;
+          if (liveCfg.telemetryPosition) snap.telemetryPosition = liveCfg.telemetryPosition;
+          if (liveCfg.modules) snap.modules = Object.assign(snap.modules, liveCfg.modules);
+          if (liveCfg.typography) snap.typography = Object.assign(snap.typography, liveCfg.typography);
+          if (liveCfg.quota) {
+            if (typeof liveCfg.quota.trackAccountUsage === 'boolean') {
+              snap.quota.trackAccountUsage = liveCfg.quota.trackAccountUsage;
+            }
+            if (liveCfg.quota.dailyBudget) {
+              snap.quota.dailyBudget = Object.assign(snap.quota.dailyBudget, liveCfg.quota.dailyBudget);
+            }
+          }
+        }
+        var doc = frame && frame.contentDocument;
+        if (doc) {
+          var dayInputs = doc.querySelectorAll('input[data-ag-quota-day]');
+          if (dayInputs && dayInputs.length === 7) {
+            var weights = [];
+            for (var i = 0; i < 7; i++) {
+              var n = Number(dayInputs[i].value);
+              weights.push(Number.isFinite(n) && n >= 0 ? Math.round(n) : 14);
+            }
+            snap.quota.dailyBudget.weights = weights;
+          }
+        }
+      } catch (e) {}
       return {
         stage: 'plugin-card',
         label: '插件详情设置卡',
         supportsCrop: true,
         boxWidth: 660,
         filename: 'agy-hud-settings-' + theme,
-        state: Object.assign({ theme: theme }, cfg)
+        state: Object.assign({ theme: theme }, snap)
       };
     }
   };
