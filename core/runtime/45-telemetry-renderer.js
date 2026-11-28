@@ -193,7 +193,6 @@
     const remPct = Math.max(0, Math.min(100, Number(bucket.remainingPct) || 0));
     const usedPct = Math.max(0, Math.min(100, Number(bucket.usedPct != null ? bucket.usedPct : 100 - remPct)));
     const remStr = formatQuotaPctHud(remPct);
-    const toneClass = remPct <= 15 ? ' is-crit' : remPct <= 30 ? ' is-warn' : '';
 
     const trackAcct = Boolean(o.trackAccountUsage);
     const acct = trackAcct && bucket.accountUsage && typeof bucket.accountUsage === 'object' ? bucket.accountUsage : null;
@@ -211,14 +210,10 @@
       const localCalls = Number(acct.localCalls) || 0;
 
       segsHtml =
-        '<div class="ag-tt-seg ag-tt-quota-fill ag-tt-quota-fill-self' +
-        toneClass +
-        '" style="width:' +
+        '<div class="ag-tt-seg ag-tt-quota-fill ag-tt-quota-fill-self" style="width:' +
         selfPct.toFixed(1) +
         '%"></div>' +
-        '<div class="ag-tt-seg ag-tt-quota-fill-other' +
-        toneClass +
-        '" style="width:' +
+        '<div class="ag-tt-seg ag-tt-quota-fill-other" style="width:' +
         otherPct.toFixed(1) +
         '%"></div>';
 
@@ -256,9 +251,7 @@
       }
     } else {
       segsHtml =
-        '<div class="ag-tt-seg ag-tt-quota-fill' +
-        toneClass +
-        '" style="width:' +
+        '<div class="ag-tt-seg ag-tt-quota-fill" style="width:' +
         usedPct.toFixed(1) +
         '%"></div>';
     }
@@ -307,9 +300,7 @@
       '<span class="ag-tt-quota-bar-lbl">' +
       escapeStatusHtml(labelText) +
       '</span>' +
-      '<span class="ag-tt-quota-bar-val' +
-      toneClass +
-      '">' +
+      '<span class="ag-tt-quota-bar-val">' +
       escapeStatusHtml(remStr + '% 剩余') +
       '</span>' +
       '</div>' +
@@ -1072,7 +1063,12 @@
       '</span>' +
       '</div>' +
       '</div>' +
-      '</div>'
+      '</div>' +
+      '<button type="button" class="ag-tt-scroll-cue" data-ag-tt-scroll-down="1" data-visible="0" aria-label="向下滚动查看更多">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="m6 9 6 6 6-6"/>' +
+      '</svg>' +
+      '</button>'
     );
   }
 

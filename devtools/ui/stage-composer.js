@@ -775,12 +775,12 @@
           '</select>' +
         '</div>' +
         '<div class="ctrl-row">' +
-          '<span class="ctrl-row-label">额度水位色阶</span>' +
+          '<span class="ctrl-row-label">额度水位样本</span>' +
           '<select class="ctrl-select" style="width:184px;" id="sel-quota-health">' +
-            '<option value="healthy"' + (cfg.quotaHealth === 'healthy' ? ' selected' : '') + '>充裕（常规蓝 + 满额）</option>' +
-            '<option value="mixed"' + (cfg.quotaHealth === 'mixed' ? ' selected' : '') + '>混合三态（蓝 / 警告 / 告急）</option>' +
-            '<option value="warn"' + (cfg.quotaHealth === 'warn' ? ' selected' : '') + '>偏低警告（≤30% 琥珀）</option>' +
-            '<option value="crit"' + (cfg.quotaHealth === 'crit' ? ' selected' : '') + '>临界告急（≤15% 红色）</option>' +
+            '<option value="healthy"' + (cfg.quotaHealth === 'healthy' ? ' selected' : '') + '>充裕（高余量 + 满额）</option>' +
+            '<option value="mixed"' + (cfg.quotaHealth === 'mixed' ? ' selected' : '') + '>混合水位（高 / 中 / 低）</option>' +
+            '<option value="warn"' + (cfg.quotaHealth === 'warn' ? ' selected' : '') + '>偏低（20%–30%）</option>' +
+            '<option value="crit"' + (cfg.quotaHealth === 'crit' ? ' selected' : '') + '>低余量（≤15%）</option>' +
             '<option value="exhausted"' + (cfg.quotaHealth === 'exhausted' ? ' selected' : '') + '>已耗尽（0% 剩余）</option>' +
           '</select>' +
         '</div>' +

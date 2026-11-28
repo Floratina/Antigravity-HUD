@@ -231,6 +231,7 @@
         const left = Math.max(12, Math.min(Math.round(anchorRight - ttW), vw - ttW - 12));
         tt.style.left = left + 'px';
         tt.__agLastBoxSig = 'topbar:' + Math.round(anchorRight);
+        scheduleTooltipScrollCueSync(tt);
         return;
       }
 
@@ -263,7 +264,71 @@
         tt.style.left = left + 'px';
         tt.__agLastBoxSig = boxSig;
       }
+      scheduleTooltipScrollCueSync(tt);
     } catch (e) {}
+  }
+
+  function clearTooltipScrollCueTimer(tt) {
+    if (!tt) return;
+    if (tt.__agScrollCueTimer) {
+      clearTimeout(tt.__agScrollCueTimer);
+      tt.__agScrollCueTimer = null;
+    }
+    if (tt.__agScrollCueRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(tt.__agScrollCueRaf);
+      tt.__agScrollCueRaf = 0;
+    }
+  }
+
+  function syncTooltipScrollCue(tt) {
+    if (!tt) return;
+    try {
+      const wrap = tt.querySelector('.ag-tt-wrap');
+      const cue = tt.querySelector('.ag-tt-scroll-cue');
+      if (!wrap || !cue) return;
+      if (!wrap.__agScrollCueBound && typeof wrap.addEventListener === 'function') {
+        wrap.__agScrollCueBound = true;
+        wrap.addEventListener(
+          'scroll',
+          () => {
+            syncTooltipScrollCue(tt);
+          },
+          { passive: true }
+        );
+      }
+      const isCapture = Boolean(document.body && document.body.classList && document.body.classList.contains('is-capture-mode'));
+      if (isCapture) {
+        if (cue.getAttribute('data-visible') !== '0') cue.setAttribute('data-visible', '0');
+        return;
+      }
+      const remaining = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight;
+      const show = wrap.clientHeight > 0 && remaining > 6;
+      const target = show ? '1' : '0';
+      if (cue.getAttribute('data-visible') !== target) {
+        cue.setAttribute('data-visible', target);
+      }
+    } catch (e) {}
+  }
+
+  function scheduleTooltipScrollCueSync(tt, delayMs = 380) {
+    if (!tt) return;
+    syncTooltipScrollCue(tt);
+    if (typeof requestAnimationFrame === 'function') {
+      if (tt.__agScrollCueRaf && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(tt.__agScrollCueRaf);
+      }
+      tt.__agScrollCueRaf = requestAnimationFrame(() => {
+        tt.__agScrollCueRaf = 0;
+        if (tt.isConnected) syncTooltipScrollCue(tt);
+      });
+    }
+    if (delayMs > 0) {
+      if (tt.__agScrollCueTimer) clearTimeout(tt.__agScrollCueTimer);
+      tt.__agScrollCueTimer = setTimeout(() => {
+        tt.__agScrollCueTimer = null;
+        if (tt.isConnected) syncTooltipScrollCue(tt);
+      }, delayMs);
+    }
   }
 
   function clearLiveOverlayTimers(tt) {
@@ -469,6 +534,7 @@
         noteEl.setAttribute('data-open', '0');
         void noteEl.offsetHeight;
         noteEl.setAttribute('data-open', '1');
+        scheduleTooltipScrollCueSync(tt, 320);
       } else if (prevOpen && !nextNoteOpen) {
         // Disappear: preserve content during collapse animation, then clear
         if (ov.noteTimer) {
@@ -482,6 +548,7 @@
 
         noteEl.removeAttribute('data-switching');
         noteEl.setAttribute('data-open', '0');
+        scheduleTooltipScrollCueSync(tt, 280);
         ov.noteTimer = setTimeout(() => {
           ov.noteTimer = null;
           if (!tt.isConnected || ov.noteOpen) return;
@@ -726,6 +793,7 @@
     if (typeof window.__ag_sync_hud_controls === 'function') {
       window.__ag_sync_hud_controls(tt);
     }
+    scheduleTooltipScrollCueSync(tt, 0);
 
     const heroEls = getTooltipHeroElements(tt);
     const nextVals = heroEls.map((el) => (el ? String(el.textContent || '').trim() : ''));
@@ -873,6 +941,23 @@
           if (MODULES.metrics) setTooltipPinned(true);
           return;
         }
+        const scrollDownBtn = e.target && e.target.closest ? e.target.closest('[data-ag-tt-scroll-down="1"]') : null;
+        if (scrollDownBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const wrap = tt.querySelector('.ag-tt-wrap');
+          if (wrap) {
+            const step = Math.max(140, Math.round(wrap.clientHeight * 0.75));
+            const remaining = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight;
+            const targetTop = remaining <= step + 40 ? wrap.scrollHeight : wrap.scrollTop + step;
+            if (typeof wrap.scrollTo === 'function') {
+              wrap.scrollTo({ top: targetTop, behavior: 'smooth' });
+            } else {
+              wrap.scrollTop = targetTop;
+            }
+          }
+          return;
+        }
         const prefsBtn = e.target && e.target.closest ? e.target.closest('[data-ag-tt-prefs="1"]') : null;
         if (prefsBtn) {
           e.preventDefault();
@@ -888,6 +973,7 @@
           const ownerPane = getPaneByKey(ownerKey);
           const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
           if (pill) positionMetricsTooltip(pill, tt, ownerPane ? ownerPane.inputBox : null);
+          else scheduleTooltipScrollCueSync(tt);
           return;
         }
         const btn = e.target && e.target.closest ? e.target.closest('.ag-tt-btn-toggle') : null;
@@ -905,6 +991,7 @@
         const ownerPane = getPaneByKey(ownerKey);
         const pill = document.getElementById(ownerKey === 'side' ? 'ag-side-metrics-pill' : 'ag-live-metrics-pill');
         if (pill) positionMetricsTooltip(pill, tt, ownerPane ? ownerPane.inputBox : null);
+        else scheduleTooltipScrollCueSync(tt);
       });
     }
     return tt;
@@ -2551,6 +2638,7 @@
     const activeTt = document.getElementById('ag-live-metrics-tooltip');
     if (activeTt) {
       clearLiveOverlayTimers(activeTt);
+      clearTooltipScrollCueTimer(activeTt);
       activeTt.__agLiveOverlay = null;
     }
     activeTurnBadgeEl = null;
