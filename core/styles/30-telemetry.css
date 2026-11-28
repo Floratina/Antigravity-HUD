@@ -1263,6 +1263,29 @@
   border-top: 1px solid var(--ag-tt-hairline) !important;
 }
 
+#ag-live-metrics-tooltip .ag-tt-quota-fullrow.is-first {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: none !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-fullrow.is-multi,
+#ag-live-metrics-tooltip .ag-tt-quota-solo {
+  display: flex;
+  flex-direction: column;
+  gap: 7px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 14px !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-quota-bar-item.is-span-full {
+  grid-column: 1 / -1;
+}
+
 /* Popover Footer (Anchored in both L1 & L2) */
 #ag-live-metrics-tooltip .ag-tt-footer-clip {
   display: block !important;

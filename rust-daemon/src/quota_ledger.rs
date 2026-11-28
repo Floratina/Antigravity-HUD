@@ -79,12 +79,23 @@ pub struct LocalCycleTotals {
     pub calls: u64,
 }
 
-pub fn classify_model_pool_key(
-    model_name: &str,
-    has_dedicated_argon: bool,
-    has_dedicated_carbon: bool,
-) -> &'static str {
+#[derive(Clone, Debug)]
+pub struct PoolMatchRule {
+    pub pool_key: String,
+    pub keywords: Vec<String>,
+}
+
+pub fn classify_model_pool_key(model_name: &str, extra_rules: &[PoolMatchRule]) -> String {
     let lower = model_name.to_ascii_lowercase();
+    for rule in extra_rules {
+        if rule
+            .keywords
+            .iter()
+            .any(|kw| !kw.is_empty() && lower.contains(kw))
+        {
+            return rule.pool_key.clone();
+        }
+    }
     if lower.contains("claude")
         || lower.contains("anthropic")
         || lower.contains("sonnet")
@@ -96,15 +107,9 @@ pub fn classify_model_pool_key(
         || lower.contains("oss")
         || lower.contains("3p")
     {
-        return "Claude & GPT";
+        return "Claude & GPT".to_string();
     }
-    if has_dedicated_carbon && lower.contains("carbon") {
-        return "Carbon";
-    }
-    if has_dedicated_argon && lower.contains("argon") {
-        return "Argon";
-    }
-    "Gemini"
+    "Gemini".to_string()
 }
 
 fn round1(v: f64) -> f64 {
@@ -240,8 +245,7 @@ impl AccountQuotaLedger {
         conversations_dirs: &[PathBuf],
         window_starts_by_key: &HashMap<String, i64>,
         now_ms: i64,
-        has_dedicated_argon: bool,
-        has_dedicated_carbon: bool,
+        extra_rules: &[PoolMatchRule],
     ) -> HashMap<String, LocalCycleTotals> {
         let mut totals: HashMap<String, LocalCycleTotals> = HashMap::new();
         let min_start_ms = window_starts_by_key.values().copied().min().unwrap_or(now_ms);
@@ -292,11 +296,7 @@ impl AccountQuotaLedger {
                         if st.ts_ms < min_start_ms || st.ts_ms > now_ms + 60_000 {
                             continue;
                         }
-                        let pool = classify_model_pool_key(
-                            &st.model_name,
-                            has_dedicated_argon,
-                            has_dedicated_carbon,
-                        );
+                        let pool = classify_model_pool_key(&st.model_name, extra_rules);
                         for (win_key, &win_start) in window_starts_by_key {
                             if let Some((k_pool, _)) = win_key.split_once('|') {
                                 if k_pool == pool && st.ts_ms >= win_start {

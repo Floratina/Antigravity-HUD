@@ -2,11 +2,14 @@
 //!
 //! Reads official quota summaries (`GetUserStatus` + `RetrieveUserQuotaSummary`) over
 //! strict loopback HTTP/1.1 with zero external HTTP/TLS crates and zero popup windows.
-//! Supports all Antigravity subscription tiers (Free / Pro / Ultra 5x / Ultra 20x),
-//! dedicated Pro Argon weekly pools, and adaptive 5h / weekly / monthly window compatibility.
+//! Dynamically discovers whatever quota pools and window combinations the active
+//! subscription tier provides (Free / Trial / Pro / Ultra 5x / Ultra 20x / custom pools),
+//! without hardcoding specific flagship model names.
 
 use crate::config::home_dir;
-use crate::quota_ledger::{AccountQuotaLedger, LocalCycleTotals, WindowAccountAttribution};
+use crate::quota_ledger::{
+    AccountQuotaLedger, LocalCycleTotals, PoolMatchRule, WindowAccountAttribution,
+};
 use crate::sqlite_metrics::now_epoch_ms;
 use chrono::DateTime;
 use serde::Serialize;
@@ -45,7 +48,10 @@ pub struct AccountQuotaInfo {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuotaWindowBucket {
-    pub window_kind: String, // "5h" | "weekly" | "monthly"
+    pub window_id: String,   // Stable identifier within pool (e.g. "weekly", "5h", or bucketId)
+    pub window_kind: String, // "5h" | "daily" | "weekly" | "monthly" | "custom"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub window_label: Option<String>,
     pub period_days: Option<u32>,
     pub remaining_fraction: f64,
     pub remaining_pct: f64,
@@ -60,7 +66,7 @@ pub struct QuotaWindowBucket {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuotaPoolPayload {
-    pub pool_key: String,   // "Gemini" | "Claude & GPT" | "Argon" | "Carbon"
+    pub pool_key: String,   // "Gemini" | "Claude & GPT" | dynamically discovered pool key
     pub pool_label: String, // Display name
     pub is_available: bool,
     pub has_5h: bool,
@@ -69,6 +75,9 @@ pub struct QuotaPoolPayload {
     pub short_window: Option<QuotaWindowBucket>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub long_window: Option<QuotaWindowBucket>,
+    pub windows: Vec<QuotaWindowBucket>,
+    #[serde(skip)]
+    pub match_keywords: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -267,30 +276,213 @@ fn is_third_party_text(text: &str) -> bool {
         || lower.contains("third-party")
         || lower.contains("third_party")
         || lower.contains("third party")
+        || lower.contains("partner")
 }
 
-fn is_argon_model_identifier(parts: &[&str]) -> bool {
-    let text = parts.join(" ").to_ascii_lowercase();
-    let has_argon = text.contains("argon")
-        || text.contains("model_placeholder_m417")
-        || text.contains("model_placeholder_m418")
-        || text.contains("model_placeholder_m419")
-        || text.contains("model_placeholder_m681");
-    if (text.contains("hydrogen") || text.contains("gemini-flash-worker-agy")) && !has_argon {
+fn is_generic_third_party_group_name(name: &str) -> bool {
+    let lower = name.trim().to_ascii_lowercase();
+    if lower.is_empty() {
         return false;
     }
-    has_argon
+    let has_claude = lower.contains("claude") || lower.contains("anthropic");
+    let has_gpt = lower.contains("gpt") || lower.contains("openai");
+    lower.contains("3p")
+        || lower.contains("third-party")
+        || lower.contains("third_party")
+        || lower.contains("third party")
+        || lower.contains("partner")
+        || (has_claude && has_gpt)
 }
 
-fn is_carbon_model_identifier(parts: &[&str]) -> bool {
-    let text = parts.join(" ").to_ascii_lowercase();
-    let has_carbon = text.contains("carbon")
-        || text.contains("model_placeholder_m690")
-        || text.contains("model_placeholder_m691");
-    if (text.contains("hydrogen") || text.contains("gemini-flash-worker-agy")) && !has_carbon {
-        return false;
+fn is_generic_gemini_group_name(name: &str) -> bool {
+    let norm: String = name
+        .trim()
+        .to_ascii_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    matches!(
+        norm.as_str(),
+        "gemini"
+            | "gemini models"
+            | "gemini model"
+            | "gemini 模型"
+            | "google gemini"
+            | "google models"
+            | "google model"
+            | "1p"
+            | "first-party"
+            | "first party"
+            | "first-party models"
+            | "default"
+    )
+}
+
+fn strip_window_tokens_from_id(raw: &str) -> String {
+    let tokens: Vec<&str> = raw
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .filter(|t| {
+            let l = t.to_ascii_lowercase();
+            !matches!(
+                l.as_str(),
+                "5h" | "five"
+                    | "hour"
+                    | "hours"
+                    | "daily"
+                    | "day"
+                    | "days"
+                    | "24h"
+                    | "1d"
+                    | "weekly"
+                    | "week"
+                    | "7d"
+                    | "monthly"
+                    | "month"
+                    | "30d"
+                    | "wtu"
+                    | "quota"
+                    | "limit"
+                    | "bucket"
+                    | "pool"
+            )
+        })
+        .collect();
+    tokens.join("-")
+}
+
+fn title_case_slug(slug: &str) -> String {
+    slug.split(|c: char| c == '-' || c == '_' || c == ' ')
+        .filter(|s| !s.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                None => String::new(),
+                Some(first) => {
+                    if part.len() <= 3 && part.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) {
+                        part.to_string()
+                    } else {
+                        let mut s = first.to_uppercase().to_string();
+                        s.push_str(&chars.as_str().to_ascii_lowercase());
+                        s
+                    }
+                }
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn normalize_family_label_from_model(label: &str, model_id: &str, raw_key: &str) -> String {
+    let candidate = if !label.trim().is_empty() {
+        label.trim()
+    } else if !model_id.trim().is_empty() {
+        model_id.trim()
+    } else {
+        raw_key.trim()
+    };
+    if candidate.is_empty() {
+        return "专项额度".to_string();
     }
-    has_carbon
+
+    // Strip trailing parenthetical tier/effort hints like "(High)", "(Low)", "(Thinking)", "(Preview)"
+    let mut base = candidate.to_string();
+    while let Some(open) = base.rfind('(') {
+        if base.ends_with(')') && open > 0 {
+            base = base[..open].trim().to_string();
+        } else {
+            break;
+        }
+    }
+
+    // Strip trailing effort words when space-separated
+    let mut parts: Vec<&str> = base.split_whitespace().collect();
+    while parts.len() > 1 {
+        let last = parts.last().unwrap().to_ascii_lowercase();
+        if matches!(
+            last.as_str(),
+            "high" | "low" | "medium" | "max" | "fast" | "thinking" | "preview"
+        ) {
+            parts.pop();
+        } else {
+            break;
+        }
+    }
+    let cleaned = parts.join(" ");
+    if cleaned.is_empty() {
+        candidate.to_string()
+    } else if !cleaned.contains(' ') && (cleaned.contains('-') || cleaned.contains('_')) {
+        title_case_slug(&cleaned)
+    } else {
+        cleaned
+    }
+}
+
+fn extract_pool_match_keywords(texts: &[&str], is_third_party_pool: bool) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for text in texts {
+        for tok in text.split(|c: char| !c.is_ascii_alphanumeric()) {
+            let l = tok.to_ascii_lowercase();
+            if l.len() < 3 || l.chars().all(|c| c.is_ascii_digit()) {
+                continue;
+            }
+            let is_stop = matches!(
+                l.as_str(),
+                "gemini"
+                    | "google"
+                    | "model"
+                    | "models"
+                    | "within"
+                    | "this"
+                    | "group"
+                    | "the"
+                    | "and"
+                    | "for"
+                    | "with"
+                    | "weekly"
+                    | "monthly"
+                    | "daily"
+                    | "hour"
+                    | "hours"
+                    | "limit"
+                    | "quota"
+                    | "pool"
+                    | "bucket"
+                    | "wtu"
+                    | "high"
+                    | "low"
+                    | "medium"
+                    | "fast"
+                    | "thinking"
+                    | "preview"
+                    | "latest"
+                    | "pro"
+                    | "ultra"
+                    | "free"
+                    | "tier"
+                    | "placeholder"
+                    | "dedicated"
+                    | "shared"
+                    | "special"
+            );
+            if is_stop {
+                continue;
+            }
+            if !is_third_party_pool
+                && matches!(
+                    l.as_str(),
+                    "claude" | "gpt" | "openai" | "anthropic" | "third" | "party" | "partner"
+                )
+            {
+                continue;
+            }
+            if seen.insert(l.clone()) {
+                out.push(l);
+            }
+        }
+    }
+    out
 }
 
 #[derive(Clone, Debug)]
@@ -346,20 +538,22 @@ fn normalize_quota_fraction(raw: &Value, now_ms: i64) -> Option<NormalizedFracti
     })
 }
 
-fn classify_bucket_window(bucket: &Value, now_ms: i64) -> &'static str {
-    let w = bucket
+fn classify_bucket_window(bucket: &Value, now_ms: i64) -> (&'static str, Option<String>) {
+    let raw_w = bucket
         .get("window")
         .and_then(|v| v.as_str())
         .unwrap_or("")
-        .trim()
-        .to_ascii_lowercase();
+        .trim();
+    let w = raw_w.to_ascii_lowercase();
+    let raw_b_name = bucket
+        .get("displayName")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim();
     let id_and_name = format!(
         "{} {}",
         bucket.get("bucketId").and_then(|v| v.as_str()).unwrap_or(""),
-        bucket
-            .get("displayName")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
+        raw_b_name
     )
     .to_ascii_lowercase();
 
@@ -371,14 +565,24 @@ fn classify_bucket_window(bucket: &Value, now_ms: i64) -> &'static str {
         || id_and_name.contains("five_hour")
         || id_and_name.contains("five-hour")
     {
-        return "5h";
+        return ("5h", None);
+    }
+    if w == "daily"
+        || w == "1d"
+        || w == "24h"
+        || w.contains("daily")
+        || w.contains("24h")
+        || id_and_name.contains("daily")
+        || id_and_name.contains("24h")
+    {
+        return ("daily", None);
     }
     if w.contains("month")
         || w == "30d"
         || id_and_name.contains("month")
         || id_and_name.contains("30d")
     {
-        return "monthly";
+        return ("monthly", None);
     }
     if w == "weekly"
         || w == "7d"
@@ -386,19 +590,32 @@ fn classify_bucket_window(bucket: &Value, now_ms: i64) -> &'static str {
         || id_and_name.contains("week")
         || id_and_name.contains("7d")
     {
-        return "weekly";
+        return ("weekly", None);
     }
 
     if let Some(rms) = parse_iso_ms(bucket.get("resetTime").and_then(|v| v.as_str())) {
         let delta = rms - now_ms;
         if delta > 0 && delta <= 6 * 3600 * 1000 {
-            return "5h";
+            return ("5h", None);
+        }
+        if delta > 6 * 3600 * 1000 && delta <= 28 * 3600 * 1000 {
+            return ("daily", None);
         }
         if delta > 8 * 86_400_000 {
-            return "monthly";
+            return ("monthly", None);
+        }
+        if delta > 0 {
+            return ("weekly", None);
         }
     }
-    "weekly"
+
+    if !raw_b_name.is_empty() {
+        return ("custom", Some(raw_b_name.to_string()));
+    }
+    if !raw_w.is_empty() {
+        return ("custom", Some(raw_w.to_string()));
+    }
+    ("weekly", None)
 }
 
 fn classify_pool_identity(
@@ -406,32 +623,83 @@ fn classify_pool_identity(
     group_desc: &str,
     bucket_id: &str,
     bucket_name: &str,
-) -> (&'static str, &'static str) {
-    let g_name_trim = group_name.trim();
-    let g_desc_l = group_desc.to_ascii_lowercase();
-    let primary = format!("{} {} {}", bucket_id, bucket_name, group_name);
-    let primary_l = primary.to_ascii_lowercase();
+    has_explicit_generic_3p: bool,
+    has_claimed_3p_slot: bool,
+) -> (String, String, bool) {
+    let g_name = group_name.trim();
+    let b_id = bucket_id.trim();
+    let b_name = bucket_name.trim();
 
-    if primary_l.contains("carbon")
-        || (g_desc_l.contains("carbon")
-            && !g_desc_l.contains("flash")
-            && !g_name_trim.eq_ignore_ascii_case("gemini models"))
-    {
-        return ("Carbon", "Gemini 4 Carbon");
+    if !g_name.is_empty() {
+        if is_generic_gemini_group_name(g_name) {
+            return ("Gemini".to_string(), "Gemini 模型".to_string(), false);
+        }
+        if is_generic_third_party_group_name(g_name) {
+            return (
+                "Claude & GPT".to_string(),
+                "Claude 与 GPT 模型".to_string(),
+                true,
+            );
+        }
+        if is_third_party_text(g_name) {
+            // If the tier only exposes a single third-party group (e.g. "Claude Models") and no
+            // generic "Claude and GPT models" group exists, place it in the right column while
+            // preserving its exact official display name.
+            if !has_explicit_generic_3p && !has_claimed_3p_slot {
+                return ("Claude & GPT".to_string(), g_name.to_string(), true);
+            }
+            return (g_name.to_string(), g_name.to_string(), true);
+        }
+        // Any other named group (e.g. "Gemini 4 Argon", "Gemini 4 Carbon", future flagship pools)
+        // becomes a dynamically discovered pool using its official displayName.
+        return (g_name.to_string(), g_name.to_string(), false);
     }
-    if primary_l.contains("argon")
-        || (g_desc_l.contains("argon")
-            && !g_desc_l.contains("flash")
-            && !g_name_trim.eq_ignore_ascii_case("gemini models"))
+
+    // Flat top-level buckets without group displayName
+    let stripped_id = strip_window_tokens_from_id(b_id);
+    let stripped_l = stripped_id.to_ascii_lowercase();
+    let primary = format!("{} {} {}", b_id, b_name, group_desc);
+
+    if matches!(
+        stripped_l.as_str(),
+        "" | "gemini" | "google" | "1p" | "default"
+    ) && !is_third_party_text(&primary)
     {
-        return ("Argon", "Gemini 4 Argon");
+        return ("Gemini".to_string(), "Gemini 模型".to_string(), false);
     }
-    if is_third_party_text(&primary)
-        || (!primary_l.contains("gemini") && is_third_party_text(group_desc))
+    if matches!(
+        stripped_l.as_str(),
+        "3p" | "third-party" | "thirdparty" | "claude-gpt" | "claudegpt" | "partner"
+    ) || is_generic_third_party_group_name(b_name)
     {
-        return ("Claude & GPT", "Claude 与 GPT 模型");
+        return (
+            "Claude & GPT".to_string(),
+            "Claude 与 GPT 模型".to_string(),
+            true,
+        );
     }
-    ("Gemini", "Gemini 模型")
+    if is_third_party_text(&primary) && !has_explicit_generic_3p && !has_claimed_3p_slot {
+        return (
+            "Claude & GPT".to_string(),
+            "Claude 与 GPT 模型".to_string(),
+            true,
+        );
+    }
+
+    let dynamic_label = if !b_name.is_empty() {
+        b_name.to_string()
+    } else if !stripped_id.is_empty() {
+        title_case_slug(&stripped_id)
+    } else if !b_id.is_empty() {
+        b_id.to_string()
+    } else {
+        "Gemini 模型".to_string()
+    };
+    if is_generic_gemini_group_name(&dynamic_label) {
+        return ("Gemini".to_string(), "Gemini 模型".to_string(), false);
+    }
+    let is_3p = is_third_party_text(&dynamic_label) || is_third_party_text(b_id);
+    (dynamic_label.clone(), dynamic_label, is_3p)
 }
 
 fn fractions_match(a: &NormalizedFraction, b: &NormalizedFraction) -> bool {
@@ -446,14 +714,32 @@ fn fractions_match(a: &NormalizedFraction, b: &NormalizedFraction) -> bool {
     true
 }
 
-fn make_window_bucket(norm: &NormalizedFraction, window_kind: &str) -> QuotaWindowBucket {
+fn window_sort_rank(kind: &str) -> u8 {
+    match kind {
+        "monthly" => 0,
+        "weekly" => 1,
+        "daily" => 2,
+        "5h" => 3,
+        _ => 4,
+    }
+}
+
+fn make_window_bucket(
+    norm: &NormalizedFraction,
+    window_kind: &str,
+    window_id: String,
+    window_label: Option<String>,
+) -> QuotaWindowBucket {
     let period_days = match window_kind {
+        "daily" => Some(1),
         "weekly" => Some(7),
         "monthly" => Some(30),
         _ => None,
     };
     QuotaWindowBucket {
+        window_id,
         window_kind: window_kind.to_string(),
+        window_label,
         period_days,
         remaining_fraction: norm.remaining_fraction,
         remaining_pct: norm.remaining_pct,
@@ -468,9 +754,105 @@ fn make_window_bucket(norm: &NormalizedFraction, window_kind: &str) -> QuotaWind
 struct PoolBuilder {
     pool_key: String,
     pool_label: String,
-    bucket_5h: Option<QuotaWindowBucket>,
-    bucket_long: Option<QuotaWindowBucket>,
-    fallback_5h: Option<QuotaWindowBucket>,
+    is_third_party: bool,
+    windows: Vec<QuotaWindowBucket>,
+    match_keywords: Vec<String>,
+}
+
+impl PoolBuilder {
+    fn add_keywords(&mut self, kws: Vec<String>) {
+        for kw in kws {
+            if !self.match_keywords.contains(&kw) {
+                self.match_keywords.push(kw);
+            }
+        }
+    }
+
+    fn push_window(&mut self, mut candidate: QuotaWindowBucket) {
+        // Avoid duplicate exact bucketId or identical (kind, fraction, reset)
+        for existing in &self.windows {
+            if existing.window_id == candidate.window_id {
+                return;
+            }
+            if existing.window_kind == candidate.window_kind {
+                let same_frac = (existing.remaining_fraction - candidate.remaining_fraction).abs() <= 0.005;
+                let same_reset = match (existing.reset_ms, candidate.reset_ms) {
+                    (Some(a), Some(b)) => (a - b).abs() <= 120_000,
+                    (None, None) => true,
+                    _ => false,
+                };
+                if same_frac && same_reset {
+                    return;
+                }
+            }
+        }
+
+        // Compatibility safeguard: if two buckets were both tagged "5h" but their reset times
+        // clearly belong to short vs weekly windows, promote the longer-reset one to "weekly".
+        if candidate.window_kind == "5h" {
+            if let Some(prev) = self.windows.iter_mut().find(|w| w.window_kind == "5h") {
+                let prev_rms = prev.reset_ms.unwrap_or(0);
+                let next_rms = candidate.reset_ms.unwrap_or(0);
+                if prev_rms > 0 && next_rms > 0 && (prev_rms - next_rms).abs() > 6 * 3600 * 1000 {
+                    if next_rms < prev_rms {
+                        prev.window_kind = "weekly".to_string();
+                        prev.period_days = Some(7);
+                        if prev.window_id == "5h" {
+                            prev.window_id = "weekly".to_string();
+                        }
+                    } else {
+                        candidate.window_kind = "weekly".to_string();
+                        candidate.period_days = Some(7);
+                        if candidate.window_id == "5h" {
+                            candidate.window_id = "weekly".to_string();
+                        }
+                    }
+                }
+            }
+        }
+
+        // Ensure window_id uniqueness inside this pool
+        let base_id = candidate.window_id.clone();
+        let mut suffix = 2usize;
+        while self.windows.iter().any(|w| w.window_id == candidate.window_id) {
+            candidate.window_id = format!("{}#{}", base_id, suffix);
+            suffix += 1;
+        }
+        self.windows.push(candidate);
+    }
+
+    fn finalize(mut self) -> QuotaPoolPayload {
+        self.windows.sort_by(|a, b| {
+            let ra = window_sort_rank(&a.window_kind);
+            let rb = window_sort_rank(&b.window_kind);
+            ra.cmp(&rb)
+                .then_with(|| b.reset_ms.unwrap_or(0).cmp(&a.reset_ms.unwrap_or(0)))
+        });
+
+        let short_w = self
+            .windows
+            .iter()
+            .find(|w| w.window_kind == "5h")
+            .cloned();
+        let long_w = self
+            .windows
+            .iter()
+            .find(|w| w.window_kind != "5h")
+            .cloned();
+        let is_avail = !self.windows.is_empty();
+
+        QuotaPoolPayload {
+            pool_key: self.pool_key,
+            pool_label: self.pool_label,
+            is_available: is_avail,
+            has_5h: short_w.is_some(),
+            has_long: long_w.is_some(),
+            short_window: short_w,
+            long_window: long_w,
+            windows: self.windows,
+            match_keywords: self.match_keywords,
+        }
+    }
 }
 
 pub fn build_quota_pools(
@@ -479,14 +861,26 @@ pub fn build_quota_pools(
     now_ms: i64,
 ) -> Vec<QuotaPoolPayload> {
     let mut builders: HashMap<String, PoolBuilder> = HashMap::new();
-    let ensure_pool = |map: &mut HashMap<String, PoolBuilder>, key: &str, label: &str| {
-        map.entry(key.to_string()).or_insert_with(|| PoolBuilder {
-            pool_key: key.to_string(),
-            pool_label: label.to_string(),
-            bucket_5h: None,
-            bucket_long: None,
-            fallback_5h: None,
-        });
+    let mut insertion_order: Vec<String> = Vec::new();
+
+    let ensure_pool = |map: &mut HashMap<String, PoolBuilder>,
+                       order: &mut Vec<String>,
+                       key: &str,
+                       label: &str,
+                       is_third_party: bool| {
+        if !map.contains_key(key) {
+            order.push(key.to_string());
+            map.insert(
+                key.to_string(),
+                PoolBuilder {
+                    pool_key: key.to_string(),
+                    pool_label: label.to_string(),
+                    is_third_party,
+                    windows: Vec::new(),
+                    match_keywords: Vec::new(),
+                },
+            );
+        }
     };
 
     let mut raw_groups: Vec<Value> = official_quota
@@ -509,6 +903,29 @@ pub fn build_quota_pools(
         }
     }
 
+    // Pre-scan whether any group explicitly represents the generic "Claude & GPT / 3P" bucket
+    let has_explicit_generic_3p = raw_groups.iter().any(|grp| {
+        let g_name = grp.get("displayName").and_then(|v| v.as_str()).unwrap_or("");
+        if is_generic_third_party_group_name(g_name) {
+            return true;
+        }
+        if g_name.trim().is_empty() {
+            if let Some(buckets) = grp.get("buckets").and_then(|v| v.as_array()) {
+                return buckets.iter().any(|b| {
+                    let b_id = b.get("bucketId").and_then(|v| v.as_str()).unwrap_or("");
+                    let b_name = b.get("displayName").and_then(|v| v.as_str()).unwrap_or("");
+                    let stripped = strip_window_tokens_from_id(b_id).to_ascii_lowercase();
+                    matches!(
+                        stripped.as_str(),
+                        "3p" | "third-party" | "thirdparty" | "claude-gpt" | "claudegpt" | "partner"
+                    ) || is_generic_third_party_group_name(b_name)
+                });
+            }
+        }
+        false
+    });
+
+    // 1. Dynamically ingest every group/bucket returned by RetrieveUserQuotaSummary
     for grp in &raw_groups {
         let g_name = grp
             .get("displayName")
@@ -527,39 +944,41 @@ pub fn build_quota_pools(
             };
             let b_id = b.get("bucketId").and_then(|v| v.as_str()).unwrap_or("");
             let b_name = b.get("displayName").and_then(|v| v.as_str()).unwrap_or("");
-            let (pool_key, pool_label) = classify_pool_identity(g_name, g_desc, b_id, b_name);
-            let win = classify_bucket_window(b, now_ms);
-            ensure_pool(&mut builders, pool_key, pool_label);
-            let builder = builders.get_mut(pool_key).unwrap();
-            if win == "5h" {
-                let candidate = make_window_bucket(&norm, "5h");
-                if builder.bucket_5h.is_none() {
-                    builder.bucket_5h = Some(candidate);
-                } else if builder.bucket_long.is_none() {
-                    let prev_rms = builder.bucket_5h.as_ref().and_then(|x| x.reset_ms).unwrap_or(0);
-                    let next_rms = candidate.reset_ms.unwrap_or(0);
-                    if prev_rms > 0 && next_rms > 0 && next_rms < prev_rms {
-                        let mut moved = builder.bucket_5h.take().unwrap();
-                        moved.window_kind = "weekly".to_string();
-                        moved.period_days = Some(7);
-                        builder.bucket_long = Some(moved);
-                        builder.bucket_5h = Some(candidate);
-                    } else {
-                        builder.bucket_long = Some(make_window_bucket(&norm, "weekly"));
-                    }
-                }
-            } else if builder.bucket_long.is_none() {
-                builder.bucket_long = Some(make_window_bucket(&norm, win));
+            let has_claimed_3p = builders.contains_key("Claude & GPT");
+            let (pool_key, pool_label, is_3p) = classify_pool_identity(
+                g_name,
+                g_desc,
+                b_id,
+                b_name,
+                has_explicit_generic_3p,
+                has_claimed_3p,
+            );
+            let (win_kind, win_label) = classify_bucket_window(b, now_ms);
+            let win_id = if !b_id.trim().is_empty() {
+                b_id.trim().to_string()
+            } else {
+                win_kind.to_string()
+            };
+
+            ensure_pool(&mut builders, &mut insertion_order, &pool_key, &pool_label, is_3p);
+            let builder = builders.get_mut(&pool_key).unwrap();
+            if pool_key != "Gemini" && pool_key != "Claude & GPT" {
+                let kws = extract_pool_match_keywords(&[&pool_key, &pool_label, g_desc, b_id], is_3p);
+                builder.add_keywords(kws);
             }
+            builder.push_window(make_window_bucket(&norm, win_kind, win_id, win_label));
         }
     }
 
-    // Inspect clientModelConfigs for Pro Shape-3 fallback (divergent Argon/Carbon quotaInfo)
-    // and for fallback when RetrieveUserQuotaSummary is unavailable.
-    let mut sample_argon: Option<NormalizedFraction> = None;
-    let mut sample_carbon: Option<NormalizedFraction> = None;
-    let mut sample_std_gemini: Option<NormalizedFraction> = None;
+    // 2. Generic clientModelConfigs divergence discovery & fallback (zero hardcoded model names)
+    struct ModelQuotaSample {
+        family_label: String,
+        raw_texts: Vec<String>,
+        is_third_party: bool,
+        norm: NormalizedFraction,
+    }
 
+    let mut samples: Vec<ModelQuotaSample> = Vec::new();
     for cfg in client_configs {
         let raw_key = cfg
             .pointer("/modelOrAlias/model")
@@ -574,22 +993,30 @@ pub fn build_quota_pools(
         let Some(norm) = normalize_quota_fraction(q_info, now_ms) else {
             continue;
         };
-        if is_third_party_text(&combined) {
-            continue;
-        }
-        let parts = [raw_key, model_id, label];
-        if is_carbon_model_identifier(&parts) {
-            if sample_carbon.is_none() {
-                sample_carbon = Some(norm);
-            }
-        } else if is_argon_model_identifier(&parts) {
-            if sample_argon.is_none() {
-                sample_argon = Some(norm);
-            }
-        } else if sample_std_gemini.is_none() {
-            sample_std_gemini = Some(norm);
-        }
+        let is_3p = is_third_party_text(&combined);
+        let family_label = normalize_family_label_from_model(label, model_id, raw_key);
+        samples.push(ModelQuotaSample {
+            family_label,
+            raw_texts: vec![label.to_string(), model_id.to_string(), raw_key.to_string()],
+            is_third_party: is_3p,
+            norm,
+        });
     }
+
+    let infer_window_kind = |norm: &NormalizedFraction| -> &'static str {
+        let delta = norm.reset_ms.map(|r| r - now_ms).unwrap_or(0);
+        if delta > 8 * 86_400_000 {
+            "monthly"
+        } else if delta > 28 * 3600 * 1000 {
+            "weekly"
+        } else if delta > 6 * 3600 * 1000 {
+            "daily"
+        } else if delta > 0 {
+            "5h"
+        } else {
+            "weekly"
+        }
+    };
 
     let bucket_to_norm = |b: &QuotaWindowBucket| NormalizedFraction {
         remaining_fraction: b.remaining_fraction,
@@ -600,121 +1027,129 @@ pub fn build_quota_pools(
         reset_ms: b.reset_ms,
     };
 
-    if !builders.contains_key("Argon") {
-        if let Some(ref argon_q) = sample_argon {
-            let gem = builders.get("Gemini");
-            let has_baseline = sample_std_gemini.is_some()
-                || gem.map_or(false, |g| g.bucket_5h.is_some() || g.bucket_long.is_some());
-            let matches_shared = sample_std_gemini
-                .as_ref()
-                .map_or(false, |g| fractions_match(argon_q, g))
-                || gem
-                    .and_then(|g| g.bucket_5h.as_ref())
-                    .map_or(false, |b| fractions_match(argon_q, &bucket_to_norm(b)))
-                || gem
-                    .and_then(|g| g.bucket_long.as_ref())
-                    .map_or(false, |b| fractions_match(argon_q, &bucket_to_norm(b)));
-            if has_baseline && !matches_shared {
-                ensure_pool(&mut builders, "Argon", "Gemini 4 Argon");
-                builders.get_mut("Argon").unwrap().bucket_long =
-                    Some(make_window_bucket(argon_q, "weekly"));
-            }
-        }
+    // Group samples by (is_third_party, matching fraction/reset) into clusters
+    struct SampleCluster {
+        is_third_party: bool,
+        rep: NormalizedFraction,
+        labels: Vec<String>,
+        raw_texts: Vec<String>,
+        count: usize,
     }
 
-    if !builders.contains_key("Carbon") {
-        if let Some(ref carbon_q) = sample_carbon {
-            let gem = builders.get("Gemini");
-            let arg = builders.get("Argon");
-            let has_baseline = sample_std_gemini.is_some()
-                || sample_argon.is_some()
-                || gem.map_or(false, |g| g.bucket_5h.is_some() || g.bucket_long.is_some())
-                || arg.map_or(false, |a| a.bucket_long.is_some());
-            let matches_shared = sample_std_gemini
-                .as_ref()
-                .map_or(false, |g| fractions_match(carbon_q, g))
-                || sample_argon
-                    .as_ref()
-                    .map_or(false, |a| fractions_match(carbon_q, a))
-                || gem
-                    .and_then(|g| g.bucket_5h.as_ref())
-                    .map_or(false, |b| fractions_match(carbon_q, &bucket_to_norm(b)))
-                || gem
-                    .and_then(|g| g.bucket_long.as_ref())
-                    .map_or(false, |b| fractions_match(carbon_q, &bucket_to_norm(b)))
-                || arg
-                    .and_then(|a| a.bucket_long.as_ref())
-                    .map_or(false, |b| fractions_match(carbon_q, &bucket_to_norm(b)));
-            if has_baseline && !matches_shared {
-                ensure_pool(&mut builders, "Carbon", "Gemini 4 Carbon");
-                builders.get_mut("Carbon").unwrap().bucket_long =
-                    Some(make_window_bucket(carbon_q, "weekly"));
+    let mut clusters: Vec<SampleCluster> = Vec::new();
+    for s in samples {
+        if let Some(c) = clusters
+            .iter_mut()
+            .find(|c| c.is_third_party == s.is_third_party && fractions_match(&c.rep, &s.norm))
+        {
+            c.count += 1;
+            if !c.labels.contains(&s.family_label) {
+                c.labels.push(s.family_label);
             }
-        }
-    }
-
-    // Fallback: populate pools from clientModelConfigs when RetrieveUserQuotaSummary returned empty
-    let has_dedicated_argon = builders.contains_key("Argon");
-    let has_dedicated_carbon = builders.contains_key("Carbon");
-    for cfg in client_configs {
-        let raw_key = cfg
-            .pointer("/modelOrAlias/model")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        let model_id = cfg.get("modelId").and_then(|v| v.as_str()).unwrap_or("");
-        let label = cfg.get("label").and_then(|v| v.as_str()).unwrap_or("");
-        let combined = format!("{} {} {}", raw_key, model_id, label);
-        let parts = [raw_key, model_id, label];
-        let (pool_key, pool_label) = if is_third_party_text(&combined) {
-            ("Claude & GPT", "Claude 与 GPT 模型")
-        } else if has_dedicated_carbon && is_carbon_model_identifier(&parts) {
-            ("Carbon", "Gemini 4 Carbon")
-        } else if has_dedicated_argon && is_argon_model_identifier(&parts) {
-            ("Argon", "Gemini 4 Argon")
+            c.raw_texts.extend(s.raw_texts);
         } else {
-            ("Gemini", "Gemini 模型")
+            clusters.push(SampleCluster {
+                is_third_party: s.is_third_party,
+                rep: s.norm,
+                labels: vec![s.family_label],
+                raw_texts: s.raw_texts,
+                count: 1,
+            });
+        }
+    }
+
+    // Fallback populate primary Gemini & Claude & GPT pools when summary didn't supply them
+    for is_3p in [false, true] {
+        let primary_key = if is_3p { "Claude & GPT" } else { "Gemini" };
+        let primary_label = if is_3p {
+            "Claude 与 GPT 模型"
+        } else {
+            "Gemini 模型"
         };
-        ensure_pool(&mut builders, pool_key, pool_label);
-        let builder = builders.get_mut(pool_key).unwrap();
-        if builder.bucket_5h.is_none() && builder.bucket_long.is_none() && builder.fallback_5h.is_none() {
-            if let Some(q_info) = cfg.get("quotaInfo") {
-                if let Some(norm) = normalize_quota_fraction(q_info, now_ms) {
-                    let delta = norm.reset_ms.map(|r| r - now_ms).unwrap_or(0);
-                    if pool_key == "Argon" || pool_key == "Carbon" || delta > 6 * 3600 * 1000 {
-                        let win = if delta > 8 * 86_400_000 {
-                            "monthly"
-                        } else {
-                            "weekly"
-                        };
-                        builder.bucket_long = Some(make_window_bucket(&norm, win));
-                    } else {
-                        builder.fallback_5h = Some(make_window_bucket(&norm, "5h"));
-                    }
-                }
+        if !builders.contains_key(primary_key) {
+            if let Some(best) = clusters
+                .iter()
+                .filter(|c| c.is_third_party == is_3p)
+                .max_by_key(|c| c.count)
+            {
+                let wk = infer_window_kind(&best.rep);
+                ensure_pool(
+                    &mut builders,
+                    &mut insertion_order,
+                    primary_key,
+                    primary_label,
+                    is_3p,
+                );
+                builders
+                    .get_mut(primary_key)
+                    .unwrap()
+                    .push_window(make_window_bucket(&best.rep, wk, wk.to_string(), None));
             }
         }
     }
 
-    // Ensure canonical left/right columns always exist
-    ensure_pool(&mut builders, "Gemini", "Gemini 模型");
-    ensure_pool(&mut builders, "Claude & GPT", "Claude 与 GPT 模型");
+    // Any cluster whose quotaInfo diverges from all existing pools of the same party becomes
+    // a dynamically discovered dedicated pool (Shape-3 fallback, works for any future model).
+    for c in &clusters {
+        let primary_key = if c.is_third_party {
+            "Claude & GPT"
+        } else {
+            "Gemini"
+        };
+        if !builders.contains_key(primary_key) {
+            continue;
+        }
+        let matches_any_existing = builders.values().any(|b| {
+            b.is_third_party == c.is_third_party
+                && b.windows
+                    .iter()
+                    .any(|w| fractions_match(&c.rep, &bucket_to_norm(w)))
+        });
+        if matches_any_existing {
+            continue;
+        }
 
-    let order = ["Gemini", "Claude & GPT", "Argon", "Carbon"];
+        let pool_name = c
+            .labels
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "专项额度".to_string());
+        if is_generic_gemini_group_name(&pool_name)
+            || is_generic_third_party_group_name(&pool_name)
+        {
+            continue;
+        }
+        let wk = infer_window_kind(&c.rep);
+        ensure_pool(
+            &mut builders,
+            &mut insertion_order,
+            &pool_name,
+            &pool_name,
+            c.is_third_party,
+        );
+        let builder = builders.get_mut(&pool_name).unwrap();
+        let text_refs: Vec<&str> = c.raw_texts.iter().map(|s| s.as_str()).collect();
+        builder.add_keywords(extract_pool_match_keywords(&text_refs, c.is_third_party));
+        builder.push_window(make_window_bucket(&c.rep, wk, wk.to_string(), None));
+    }
+
+    // 3. Emit only pools that actually have available quota windows, in canonical order:
+    //    Gemini (if present) -> Claude & GPT (if present) -> all dynamically discovered extra pools
     let mut pools = Vec::new();
-    for key in order {
-        if let Some(b) = builders.remove(key) {
-            let short_w = b.bucket_5h.or(b.fallback_5h);
-            let long_w = b.bucket_long;
-            let is_avail = short_w.is_some() || long_w.is_some();
-            pools.push(QuotaPoolPayload {
-                pool_key: b.pool_key,
-                pool_label: b.pool_label,
-                is_available: is_avail,
-                has_5h: short_w.is_some(),
-                has_long: long_w.is_some(),
-                short_window: short_w,
-                long_window: long_w,
-            });
+    for canonical in ["Gemini", "Claude & GPT"] {
+        if let Some(b) = builders.remove(canonical) {
+            let finalized = b.finalize();
+            if finalized.is_available {
+                pools.push(finalized);
+            }
+        }
+    }
+    for key in insertion_order {
+        if let Some(b) = builders.remove(&key) {
+            let finalized = b.finalize();
+            if finalized.is_available {
+                pools.push(finalized);
+            }
         }
     }
     pools
@@ -1044,61 +1479,69 @@ impl QuotaWorkerState {
             return self.make_stale_or_error("官方额度暂不可用", now_ms_u64);
         }
 
-        // 3. Optional account-scoped family-group usage tracking
+        // 3. Optional account-scoped family-group usage tracking (dynamic across all pools & windows)
         if self.track_account_usage {
-            let has_argon = pools.iter().any(|p| p.pool_key == "Argon" && p.is_available);
-            let has_carbon = pools.iter().any(|p| p.pool_key == "Carbon" && p.is_available);
+            let extra_rules: Vec<PoolMatchRule> = pools
+                .iter()
+                .filter(|p| {
+                    p.is_available
+                        && p.pool_key != "Gemini"
+                        && p.pool_key != "Claude & GPT"
+                        && !p.match_keywords.is_empty()
+                })
+                .map(|p| PoolMatchRule {
+                    pool_key: p.pool_key.clone(),
+                    keywords: p.match_keywords.clone(),
+                })
+                .collect();
+
             let mut win_starts: HashMap<String, i64> = HashMap::new();
             for p in &pools {
-                if let Some(ref sw) = p.short_window {
-                    let start = sw
-                        .reset_ms
-                        .map(|r| r - 5 * 3600 * 1000)
-                        .unwrap_or(now_ms - 5 * 3600 * 1000);
-                    win_starts.insert(format!("{}|5h", p.pool_key), start);
-                }
-                if let Some(ref lw) = p.long_window {
-                    let span_ms = i64::from(lw.period_days.unwrap_or(7)) * 86_400_000;
-                    let start = lw.reset_ms.map(|r| r - span_ms).unwrap_or(now_ms - span_ms);
-                    win_starts.insert(format!("{}|{}", p.pool_key, lw.window_kind), start);
+                for w in &p.windows {
+                    let span_ms = if w.window_kind == "5h" {
+                        5 * 3600 * 1000
+                    } else {
+                        i64::from(w.period_days.unwrap_or(7)) * 86_400_000
+                    };
+                    let start = w.reset_ms.map(|r| r - span_ms).unwrap_or(now_ms - span_ms);
+                    win_starts.insert(format!("{}|{}", p.pool_key, w.window_id), start);
                 }
             }
             let local_map = self.ledger.scan_local_cycle_usage(
                 &self.conversations_dirs,
                 &win_starts,
                 now_ms,
-                has_argon,
-                has_carbon,
+                &extra_rules,
             );
             for p in &mut pools {
-                if let Some(ref mut sw) = p.short_window {
-                    let key = format!("{}|5h", p.pool_key);
-                    let totals = local_map.get(&key).copied().unwrap_or(LocalCycleTotals::default());
+                for w in &mut p.windows {
+                    let key = format!("{}|{}", p.pool_key, w.window_id);
+                    let totals = local_map
+                        .get(&key)
+                        .copied()
+                        .unwrap_or(LocalCycleTotals::default());
                     let attr = self.ledger.observe_window(
                         &email,
                         &p.pool_key,
-                        "5h",
-                        sw.used_pct,
-                        sw.reset_ms.unwrap_or(0),
+                        &w.window_id,
+                        w.used_pct,
+                        w.reset_ms.unwrap_or(0),
                         totals,
                         now_ms,
                     );
-                    sw.account_usage = Some(attr);
+                    w.account_usage = Some(attr);
                 }
-                if let Some(ref mut lw) = p.long_window {
-                    let key = format!("{}|{}", p.pool_key, lw.window_kind);
-                    let totals = local_map.get(&key).copied().unwrap_or(LocalCycleTotals::default());
-                    let attr = self.ledger.observe_window(
-                        &email,
-                        &p.pool_key,
-                        &lw.window_kind,
-                        lw.used_pct,
-                        lw.reset_ms.unwrap_or(0),
-                        totals,
-                        now_ms,
-                    );
-                    lw.account_usage = Some(attr);
-                }
+                // Keep legacy short_window / long_window mirrors in sync with windows
+                p.short_window = p
+                    .windows
+                    .iter()
+                    .find(|w| w.window_kind == "5h")
+                    .cloned();
+                p.long_window = p
+                    .windows
+                    .iter()
+                    .find(|w| w.window_kind != "5h")
+                    .cloned();
             }
             self.ledger.persist_if_needed(false);
         }
@@ -1264,16 +1707,125 @@ mod tests {
         assert_eq!(pools.len(), 3);
         assert_eq!(pools[0].pool_key, "Gemini");
         assert!(pools[0].has_5h && pools[0].has_long);
+        assert_eq!(pools[0].windows.len(), 2);
         assert_eq!(pools[0].long_window.as_ref().unwrap().remaining_pct, 74.0);
         assert_eq!(pools[0].short_window.as_ref().unwrap().remaining_pct, 95.0);
 
         assert_eq!(pools[1].pool_key, "Claude & GPT");
         assert!(pools[1].has_5h && pools[1].has_long);
+        assert_eq!(pools[1].windows.len(), 2);
 
-        assert_eq!(pools[2].pool_key, "Argon");
+        assert_eq!(pools[2].pool_key, "Gemini 4 Argon");
+        assert_eq!(pools[2].pool_label, "Gemini 4 Argon");
         assert!(!pools[2].has_5h && pools[2].has_long);
+        assert_eq!(pools[2].windows.len(), 1);
         assert_eq!(pools[2].long_window.as_ref().unwrap().remaining_pct, 0.0);
         assert_eq!(pools[2].long_window.as_ref().unwrap().used_pct, 100.0);
+        assert!(pools[2].match_keywords.contains(&"argon".to_string()));
+    }
+
+    #[test]
+    fn test_dynamic_future_pools_and_multi_windows() {
+        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+        let summary = json!({
+            "groups": [
+                {
+                    "displayName": "Gemini Models",
+                    "buckets": [
+                        { "bucketId": "gemini-weekly", "window": "weekly", "remainingFraction": 0.8, "resetTime": "2026-12-03T07:00:00Z" },
+                        { "bucketId": "gemini-5h", "window": "5h", "remainingFraction": 0.9, "resetTime": "2026-11-28T14:00:00Z" }
+                    ]
+                },
+                {
+                    "displayName": "Claude and GPT models",
+                    "buckets": [
+                        { "bucketId": "3p-weekly", "window": "weekly", "remainingFraction": 0.95, "resetTime": "2026-12-05T07:00:00Z" }
+                    ]
+                },
+                {
+                    "displayName": "Gemini 5 Krypton",
+                    "description": "Models within this group: Gemini 5 Krypton",
+                    "buckets": [
+                        { "bucketId": "krypton-monthly", "window": "monthly", "remainingFraction": 0.7, "resetTime": "2026-12-25T00:00:00Z" },
+                        { "bucketId": "krypton-weekly", "window": "weekly", "remainingFraction": 0.5, "resetTime": "2026-12-04T00:00:00Z" },
+                        { "bucketId": "krypton-5h", "window": "5h", "remainingFraction": 0.85, "resetTime": "2026-11-28T13:30:00Z" }
+                    ]
+                }
+            ]
+        });
+
+        let pools = build_quota_pools(Some(&summary), &[], now_ms);
+        assert_eq!(pools.len(), 3);
+        assert_eq!(pools[2].pool_key, "Gemini 5 Krypton");
+        assert_eq!(pools[2].pool_label, "Gemini 5 Krypton");
+        assert_eq!(pools[2].windows.len(), 3);
+        assert_eq!(pools[2].windows[0].window_kind, "monthly");
+        assert_eq!(pools[2].windows[1].window_kind, "weekly");
+        assert_eq!(pools[2].windows[2].window_kind, "5h");
+        assert!(pools[2].match_keywords.contains(&"krypton".to_string()));
+    }
+
+    #[test]
+    fn test_free_tier_gemini_only_omits_empty_third_party_pool() {
+        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+        let summary = json!({
+            "groups": [
+                {
+                    "displayName": "Gemini Models",
+                    "buckets": [
+                        { "bucketId": "gemini-monthly", "window": "monthly", "remainingFraction": 0.88, "resetTime": "2026-12-28T10:00:00Z" }
+                    ]
+                }
+            ]
+        });
+
+        let pools = build_quota_pools(Some(&summary), &[], now_ms);
+        assert_eq!(pools.len(), 1);
+        assert_eq!(pools[0].pool_key, "Gemini");
+        assert_eq!(pools[0].windows.len(), 1);
+        assert_eq!(pools[0].windows[0].window_kind, "monthly");
+    }
+
+    #[test]
+    fn test_client_model_configs_generic_divergence_discovery() {
+        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+        let summary = json!({
+            "groups": [
+                {
+                    "displayName": "Gemini Models",
+                    "buckets": [
+                        { "bucketId": "gemini-5h", "window": "5h", "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+                    ]
+                }
+            ]
+        });
+        let configs = vec![
+            json!({
+                "label": "Gemini 4 Neon (High)",
+                "modelId": "gemini-4-neon",
+                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 5 Xenon (High)",
+                "modelId": "gemini-5-xenon-high",
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 5 Xenon (Low)",
+                "modelId": "gemini-5-xenon-low",
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+            })
+        ];
+
+        let pools = build_quota_pools(Some(&summary), &configs, now_ms);
+        assert_eq!(pools.len(), 2);
+        assert_eq!(pools[0].pool_key, "Gemini");
+        assert_eq!(pools[1].pool_key, "Gemini 5 Xenon");
+        assert_eq!(pools[1].pool_label, "Gemini 5 Xenon");
+        assert_eq!(pools[1].windows.len(), 1);
+        assert_eq!(pools[1].windows[0].window_kind, "weekly");
+        assert_eq!(pools[1].windows[0].remaining_pct, 45.0);
+        assert!(pools[1].match_keywords.contains(&"xenon".to_string()));
     }
 
     #[test]

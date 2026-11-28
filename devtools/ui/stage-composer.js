@@ -355,6 +355,25 @@
       };
     };
 
+    var makePool = function (key, label, windows) {
+      var shortW = null;
+      var longW = null;
+      for (var i = 0; i < windows.length; i++) {
+        if (windows[i].windowKind === '5h' && !shortW) shortW = windows[i];
+        else if (windows[i].windowKind !== '5h' && !longW) longW = windows[i];
+      }
+      return {
+        poolKey: key,
+        poolLabel: label,
+        isAvailable: windows.length > 0,
+        has5h: Boolean(shortW),
+        hasLong: Boolean(longW),
+        shortWindow: shortW,
+        longWindow: longW,
+        windows: windows
+      };
+    };
+
     if (cfg.quotaPreset === 'free-monthly') {
       return {
         available: true,
@@ -363,24 +382,8 @@
         trackAccountUsage: cfg.quotaTrackAcct,
         account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
         pools: [
-          {
-            poolKey: 'Gemini',
-            poolLabel: 'Gemini 模型',
-            isAvailable: true,
-            has5h: false,
-            hasLong: true,
-            shortWindow: null,
-            longWindow: makeBucket('monthly', 30, levels.freeMo, moReset, 'family')
-          },
-          {
-            poolKey: 'Claude & GPT',
-            poolLabel: 'Claude 与 GPT 模型',
-            isAvailable: true,
-            has5h: false,
-            hasLong: true,
-            shortWindow: null,
-            longWindow: makeBucket('weekly', 7, levels.freeWk, wkReset, 'baseline')
-          }
+          makePool('Gemini', 'Gemini 模型', [makeBucket('monthly', 30, levels.freeMo, moReset, 'family')]),
+          makePool('Claude & GPT', 'Claude 与 GPT 模型', [makeBucket('weekly', 7, levels.freeWk, wkReset, 'baseline')])
         ]
       };
     }
@@ -391,61 +394,48 @@
         isStale: cfg.quotaStale,
         fetchedAtMs: now,
         trackAccountUsage: cfg.quotaTrackAcct,
-        account: { tierBadge: 'Google AI Pro', emailMasked: 'fl***na@gmail.com' },
+        account: { tierBadge: 'Google AI Free', emailMasked: 'fl***na@gmail.com' },
         pools: [
-          {
-            poolKey: 'Gemini',
-            poolLabel: 'Gemini 模型',
-            isAvailable: true,
-            has5h: true,
-            hasLong: true,
-            longWindow: makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
-            shortWindow: makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
-          },
-          {
-            poolKey: 'Claude & GPT',
-            poolLabel: 'Claude 与 GPT 模型',
-            isAvailable: false,
-            has5h: false,
-            hasLong: false,
-            longWindow: null,
-            shortWindow: null
-          }
+          makePool('Gemini', 'Gemini 模型', [
+            makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
+            makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+          ])
         ]
       };
     }
 
     var pools = [
-      {
-        poolKey: 'Gemini',
-        poolLabel: 'Gemini 模型',
-        isAvailable: true,
-        has5h: true,
-        hasLong: true,
-        longWindow: makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
-        shortWindow: makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
-      },
-      {
-        poolKey: 'Claude & GPT',
-        poolLabel: 'Claude 与 GPT 模型',
-        isAvailable: true,
-        has5h: true,
-        hasLong: true,
-        longWindow: makeBucket('weekly', 7, levels.tpLong, wkReset, 'baseline'),
-        shortWindow: makeBucket('5h', null, levels.tp5h, h5Reset, 'self-only')
-      }
+      makePool('Gemini', 'Gemini 模型', [
+        makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
+        makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+      ]),
+      makePool('Claude & GPT', 'Claude 与 GPT 模型', [
+        makeBucket('weekly', 7, levels.tpLong, wkReset, 'baseline'),
+        makeBucket('5h', null, levels.tp5h, h5Reset, 'self-only')
+      ])
     ];
 
     if (cfg.quotaPreset === 'pro') {
-      pools.push({
-        poolKey: 'Argon',
-        poolLabel: 'Gemini 4 Argon',
-        isAvailable: true,
-        has5h: false,
-        hasLong: true,
-        shortWindow: null,
-        longWindow: makeBucket('weekly', 7, levels.argonLong, argonReset, 'family')
-      });
+      pools.push(
+        makePool('Gemini 4 Argon', 'Gemini 4 Argon', [
+          makeBucket('weekly', 7, levels.argonLong, argonReset, 'family')
+        ])
+      );
+    } else if (cfg.quotaPreset === 'pro-extra-2') {
+      pools.push(
+        makePool('Gemini 4 Carbon', 'Gemini 4 Carbon', [
+          makeBucket('weekly', 7, levels.argonLong, argonReset, 'family'),
+          makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+        ])
+      );
+    } else if (cfg.quotaPreset === 'pro-extra-3') {
+      pools.push(
+        makePool('Gemini 4 Carbon', 'Gemini 4 Carbon', [
+          makeBucket('monthly', 30, levels.freeMo, moReset, 'baseline'),
+          makeBucket('weekly', 7, levels.argonLong, argonReset, 'family'),
+          makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+        ])
+      );
     }
 
     var tierBadge =
@@ -766,11 +756,13 @@
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">订阅与池形态</span>' +
           '<select class="ctrl-select" style="width:184px;" id="sel-quota-preset">' +
-            '<option value="pro"' + (cfg.quotaPreset === 'pro' ? ' selected' : '') + '>Pro（双列 + Argon 整行）</option>' +
+            '<option value="pro"' + (cfg.quotaPreset === 'pro' ? ' selected' : '') + '>Pro（双列 + 额外单窗口池）</option>' +
+            '<option value="pro-extra-2"' + (cfg.quotaPreset === 'pro-extra-2' ? ' selected' : '') + '>动态额外池（2 窗口并排）</option>' +
+            '<option value="pro-extra-3"' + (cfg.quotaPreset === 'pro-extra-3' ? ' selected' : '') + '>动态额外池（3 窗口 2+1）</option>' +
             '<option value="ultra-5x"' + (cfg.quotaPreset === 'ultra-5x' ? ' selected' : '') + '>Ultra 5x（双列 4 条）</option>' +
             '<option value="ultra-20x"' + (cfg.quotaPreset === 'ultra-20x' ? ' selected' : '') + '>Ultra 20x（双列 4 条）</option>' +
-            '<option value="free-monthly"' + (cfg.quotaPreset === 'free-monthly' ? ' selected' : '') + '>Free（月限+周限，无 5h）</option>' +
-            '<option value="partial-empty"' + (cfg.quotaPreset === 'partial-empty' ? ' selected' : '') + '>部分池暂无数据</option>' +
+            '<option value="free-monthly"' + (cfg.quotaPreset === 'free-monthly' ? ' selected' : '') + '>Free（双列：月限+周限）</option>' +
+            '<option value="partial-empty"' + (cfg.quotaPreset === 'partial-empty' ? ' selected' : '') + '>Free 仅 Gemini（独占一行）</option>' +
             '<option value="off"' + (cfg.quotaPreset === 'off' ? ' selected' : '') + '>关闭额度区块</option>' +
           '</select>' +
         '</div>' +

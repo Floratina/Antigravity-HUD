@@ -184,11 +184,35 @@
     };
   }
 
+  function getQuotaWindowLabelHud(bucket) {
+    if (!bucket) return '每周限额';
+    const k = String(bucket.windowKind || '').toLowerCase();
+    if (k === '5h') return '5 小时限额';
+    if (k === 'daily') return '每日限额';
+    if (k === 'monthly') return '每月限额';
+    if (k === 'weekly') return '每周限额';
+    if (bucket.windowLabel && String(bucket.windowLabel).trim()) {
+      return String(bucket.windowLabel).trim();
+    }
+    return k ? k : '周期限额';
+  }
+
+  function getQuotaPoolWindowsHud(pool) {
+    if (!pool || typeof pool !== 'object') return [];
+    if (Array.isArray(pool.windows) && pool.windows.length > 0) {
+      return pool.windows.filter((w) => w && typeof w === 'object');
+    }
+    const out = [];
+    if (pool.longWindow && typeof pool.longWindow === 'object') out.push(pool.longWindow);
+    if (pool.shortWindow && typeof pool.shortWindow === 'object') out.push(pool.shortWindow);
+    return out;
+  }
+
   function renderQuotaBarItemHtml(bucket, opts) {
     if (!bucket) return '';
     const o = opts || {};
-    const winKind = bucket.windowKind === 'monthly' ? 'monthly' : bucket.windowKind === '5h' ? '5h' : 'weekly';
-    const defaultLabel = winKind === '5h' ? '5 小时限额' : winKind === 'monthly' ? '每月限额' : '每周限额';
+    const winKind = String(bucket.windowKind || 'weekly').toLowerCase();
+    const defaultLabel = getQuotaWindowLabelHud(bucket);
     const labelText = o.labelOverride || defaultLabel;
     const remPct = Math.max(0, Math.min(100, Number(bucket.remainingPct) || 0));
     const usedPct = Math.max(0, Math.min(100, Number(bucket.usedPct != null ? bucket.usedPct : 100 - remPct)));
@@ -295,6 +319,7 @@
     return (
       '<div class="ag-tt-quota-bar-item' +
       (o.isFullRow ? ' is-fullrow' : '') +
+      (o.isSpanFull ? ' is-span-full' : '') +
       '">' +
       '<div class="ag-tt-quota-bar-top">' +
       '<span class="ag-tt-quota-bar-lbl">' +
@@ -318,6 +343,23 @@
     );
   }
 
+  function renderQuotaSubgridWindowsHtml(windows, sharedOpts) {
+    const isOdd = windows.length % 2 === 1;
+    let html = '<div class="ag-tt-quota-subgrid">';
+    for (let i = 0; i < windows.length; i++) {
+      const spanFull = isOdd && i === windows.length - 1;
+      html += renderQuotaBarItemHtml(windows[i], {
+        dailyBudget: sharedOpts.dailyBudget,
+        trackAccountUsage: sharedOpts.trackAccountUsage,
+        nowMs: sharedOpts.nowMs,
+        isFullRow: spanFull,
+        isSpanFull: spanFull
+      });
+    }
+    html += '</div>';
+    return html;
+  }
+
   function renderQuotaSectionHtml(quotaPayload, runtimeCfg, nowMs) {
     const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || (typeof MODULES !== 'undefined' ? MODULES : {});
@@ -330,49 +372,36 @@
     const dailyBudget = quotaCfg.dailyBudget || { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] };
     const trackAccountUsage = Boolean(quotaCfg.trackAccountUsage);
     const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    const sharedOpts = { dailyBudget, trackAccountUsage, nowMs: now };
 
     const pools = quotaPayload.pools;
-    const findPool = (k) => {
-      for (let i = 0; i < pools.length; i++) {
-        if (pools[i] && pools[i].poolKey === k) return pools[i];
-      }
-      return null;
-    };
+    let geminiPool = null;
+    let thirdPartyPool = null;
+    const extraPools = [];
 
-    const geminiPool = findPool('Gemini');
-    const thirdPartyPool = findPool('Claude & GPT');
-    const extraFullPools = [];
     for (let i = 0; i < pools.length; i++) {
       const p = pools[i];
-      if (!p || !p.isAvailable) continue;
-      if (p.poolKey !== 'Gemini' && p.poolKey !== 'Claude & GPT') {
-        extraFullPools.push(p);
+      if (!p || p.isAvailable === false) continue;
+      const wins = getQuotaPoolWindowsHud(p);
+      if (wins.length === 0) continue;
+      if (p.poolKey === 'Gemini' && !geminiPool) {
+        geminiPool = { pool: p, windows: wins };
+      } else if (p.poolKey === 'Claude & GPT' && !thirdPartyPool) {
+        thirdPartyPool = { pool: p, windows: wins };
+      } else {
+        extraPools.push({ pool: p, windows: wins });
       }
     }
 
-    const renderColumn = (pool, fallbackTitle) => {
-      const title = (pool && pool.poolLabel) || fallbackTitle;
+    if (!geminiPool && !thirdPartyPool && extraPools.length === 0) {
+      return '';
+    }
+
+    const renderPrimaryColumn = (entry, fallbackTitle) => {
+      const title = (entry.pool && entry.pool.poolLabel) || fallbackTitle;
       const bars = [];
-      if (pool && pool.longWindow) {
-        bars.push(
-          renderQuotaBarItemHtml(pool.longWindow, {
-            dailyBudget,
-            trackAccountUsage,
-            nowMs: now
-          })
-        );
-      }
-      if (pool && pool.shortWindow) {
-        bars.push(
-          renderQuotaBarItemHtml(pool.shortWindow, {
-            dailyBudget,
-            trackAccountUsage,
-            nowMs: now
-          })
-        );
-      }
-      if (bars.length === 0) {
-        bars.push('<div class="ag-tt-quota-empty">暂无数据</div>');
+      for (let i = 0; i < entry.windows.length; i++) {
+        bars.push(renderQuotaBarItemHtml(entry.windows[i], sharedOpts));
       }
       return (
         '<div class="ag-tt-quota-col">' +
@@ -384,22 +413,71 @@
       );
     };
 
-    let fullRowsHtml = '';
-    for (let i = 0; i < extraFullPools.length; i++) {
-      const ep = extraFullPools[i];
-      const bucket = ep.longWindow || ep.shortWindow;
-      if (!bucket) continue;
-      const winText = bucket.windowKind === 'monthly' ? '每月限额' : bucket.windowKind === '5h' ? '5 小时限额' : '每周限额';
-      fullRowsHtml +=
-        '<div class="ag-tt-quota-fullrow">' +
-        renderQuotaBarItemHtml(bucket, {
-          labelOverride: (ep.poolLabel || ep.poolKey) + ' · ' + winText,
-          dailyBudget,
-          trackAccountUsage,
-          nowMs: now,
-          isFullRow: true
-        }) +
+    const renderSoloPrimary = (entry, fallbackTitle) => {
+      const title = (entry.pool && entry.pool.poolLabel) || fallbackTitle;
+      const bodyHtml =
+        entry.windows.length === 1
+          ? renderQuotaBarItemHtml(entry.windows[0], {
+              dailyBudget,
+              trackAccountUsage,
+              nowMs: now,
+              isFullRow: true
+            })
+          : renderQuotaSubgridWindowsHtml(entry.windows, sharedOpts);
+      return (
+        '<div class="ag-tt-quota-solo">' +
+        '<div class="ag-tt-quota-col-hdr">' +
+        escapeStatusHtml(title) +
+        '</div>' +
+        bodyHtml +
+        '</div>'
+      );
+    };
+
+    let primaryHtml = '';
+    if (geminiPool && thirdPartyPool) {
+      primaryHtml =
+        '<div class="ag-tt-quota-grid">' +
+        renderPrimaryColumn(geminiPool, 'Gemini 模型') +
+        renderPrimaryColumn(thirdPartyPool, 'Claude 与 GPT 模型') +
         '</div>';
+    } else if (geminiPool) {
+      primaryHtml = renderSoloPrimary(geminiPool, 'Gemini 模型');
+    } else if (thirdPartyPool) {
+      primaryHtml = renderSoloPrimary(thirdPartyPool, 'Claude 与 GPT 模型');
+    }
+
+    let fullRowsHtml = '';
+    for (let i = 0; i < extraPools.length; i++) {
+      const ep = extraPools[i].pool;
+      const wins = extraPools[i].windows;
+      const poolTitle = ep.poolLabel || ep.poolKey || '专项额度';
+      const isFirstBlock = !primaryHtml && i === 0;
+      if (wins.length === 1) {
+        const winText = getQuotaWindowLabelHud(wins[0]);
+        fullRowsHtml +=
+          '<div class="ag-tt-quota-fullrow' +
+          (isFirstBlock ? ' is-first' : '') +
+          '">' +
+          renderQuotaBarItemHtml(wins[0], {
+            labelOverride: poolTitle + ' · ' + winText,
+            dailyBudget,
+            trackAccountUsage,
+            nowMs: now,
+            isFullRow: true
+          }) +
+          '</div>';
+      } else {
+        fullRowsHtml +=
+          '<div class="ag-tt-quota-fullrow is-multi' +
+          (isFirstBlock ? ' is-first' : '') +
+          '">' +
+          '<div class="ag-tt-quota-col-hdr">' +
+          escapeStatusHtml(poolTitle) +
+          '</div>' +
+          renderQuotaSubgridWindowsHtml(wins, sharedOpts) +
+          '</div>';
+      }
     }
 
     const tierBadge = quotaPayload.account && quotaPayload.account.tierBadge ? String(quotaPayload.account.tierBadge) : '';
@@ -413,10 +491,7 @@
       '</span>' +
       (tierBadge ? '<span class="ag-tt-quota-tier">' + escapeStatusHtml(tierBadge) + '</span>' : '') +
       '</div>' +
-      '<div class="ag-tt-quota-grid">' +
-      renderColumn(geminiPool, 'Gemini 模型') +
-      renderColumn(thirdPartyPool, 'Claude 与 GPT 模型') +
-      '</div>' +
+      primaryHtml +
       fullRowsHtml +
       '</div>'
     );
