@@ -8,17 +8,10 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "check": "node -e \"import('node:fs').then(fs => { import('node:child_process').then(({execFileSync}) => { const walk = d => fs.existsSync(d) ? fs.readdirSync(d, {withFileTypes:true}).flatMap(e => e.isDirectory() ? walk(d+'/'+e.name) : (/\\.mjs$/.test(e.name) ? [d+'/'+e.name] : [])) : []; for (const f of ['install.mjs', ...walk('core'), ...walk('tests')]) execFileSync(process.execPath, ['--check', f], {stdio:'inherit'}); const rt = fs.readdirSync('core/runtime').filter(n => n.endsWith('.js')).sort().map(n => fs.readFileSync('core/runtime/'+n, 'utf8')).join('\\n'); execFileSync(process.execPath, ['--input-type=commonjs', '--check'], {input: 'const __AG_BOOT_PAYLOAD__ = {};\\n' + rt, stdio:['pipe','inherit','inherit']}); }); })\"",
+    "check": "node -e \"import('node:fs').then(fs => { import('node:child_process').then(({execFileSync}) => { const walk = d => fs.existsSync(d) ? fs.readdirSync(d, {withFileTypes:true}).flatMap(e => e.isDirectory() ? walk(d+'/'+e.name) : (/\\.mjs$/.test(e.name) ? [d+'/'+e.name] : [])) : []; for (const f of [...walk('scripts'), ...walk('devtools'), ...walk('tests')]) execFileSync(process.execPath, ['--check', f], {stdio:'inherit'}); const rt = fs.readdirSync('core/runtime').filter(n => n.endsWith('.js')).sort().map(n => fs.readFileSync('core/runtime/'+n, 'utf8')).join('\\n'); execFileSync(process.execPath, ['--input-type=commonjs', '--check'], {input: 'const __AG_BOOT_PAYLOAD__ = {};\\n' + rt, stdio:['pipe','inherit','inherit']}); }); })\"",
     "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.mjs",
-    "manifest": "node install.mjs build-manifest",
-    "install-theme": "node install.mjs install",
-    "relaunch": "node install.mjs relaunch",
-    "doctor": "node --disable-warning=ExperimentalWarning install.mjs doctor",
-    "verify": "node --disable-warning=ExperimentalWarning install.mjs verify",
-    "pack": "node install.mjs pack",
     "rust:build": "node scripts/hud-plugin.mjs build",
     "rust:test": "cargo test --manifest-path rust-daemon/Cargo.toml",
-    "rust:parity": "node --disable-warning=ExperimentalWarning scripts/verify-rust-parity.mjs",
     "plugin:install": "node scripts/hud-plugin.mjs install",
     "plugin:sync": "node scripts/hud-plugin.mjs sync",
     "plugin:pack": "node scripts/hud-plugin.mjs pack",
@@ -32,10 +25,10 @@
   },
   "keywords": [
     "antigravity",
-    "codex-theme",
-    "theme",
+    "hud",
     "telemetry",
     "cdp",
-    "localization"
+    "localization",
+    "rust-sidecar"
   ]
 }

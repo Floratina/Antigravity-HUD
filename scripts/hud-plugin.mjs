@@ -4,21 +4,19 @@
  *
  * Commands:
  *   node scripts/hud-plugin.mjs build
- *   node scripts/hud-plugin.mjs install [--sync-user] [--skip-build]
- *   node scripts/hud-plugin.mjs sync
+ *   node scripts/hud-plugin.mjs install [--sync-user] [--sync-config] [--skip-build]
+ *   node scripts/hud-plugin.mjs sync [--sync-user]
+ *   node scripts/hud-plugin.mjs pack [--skip-build]
  *   node scripts/hud-plugin.mjs retire-legacy
  *   node scripts/hud-plugin.mjs status
  */
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { stripUtf8Bom } from '../core/shared.mjs';
-import { detectEnvironment, ensureArgvRemoteDebugging, inspectLiveWindow } from '../core/installer/env.mjs';
-import { ensureCdpLaunchers } from '../core/installer/cdp-launch.mjs';
-import { SERVICE_IDS, uninstallSystemService } from '../core/installer/service.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +26,24 @@ const PLUGIN_DIR_NAME = 'agy-hud';
 const SIDECAR_NAME = 'daemon';
 const EXE_NAME = process.platform === 'win32' ? 'agy-hud-sidecar.exe' : 'agy-hud-sidecar';
 
+const SERVICE_IDS = Object.freeze({
+  installDirName: 'agy-hud',
+  wrapperFileName: 'antigravity-codex-daemon.mjs',
+  macLabel: 'com.antigravity.codex-theme',
+  linuxUnit: 'antigravity-codex-theme.service',
+  winTaskName: 'AntigravityCodexThemeDaemon',
+  winVbsName: 'AntigravityCodexThemeDaemon.vbs'
+});
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://127.0.0.1',
+  'https://127.0.0.1',
+  'http://localhost',
+  'https://localhost',
+  'vscode-file://',
+  'plugin://swarm--'
+];
+
 const PLUGIN_TARGET_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', PLUGIN_DIR_NAME);
 const LEGACY_TARGET_DIR = path.join(os.homedir(), '.gemini', 'antigravity', SERVICE_IDS.installDirName);
 const LEGACY_WRAPPER_FILE = path.join(os.homedir(), '.gemini', 'antigravity', 'scripts', SERVICE_IDS.wrapperFileName);
@@ -35,6 +51,11 @@ const LEGACY_WRAPPER_FILE = path.join(os.homedir(), '.gemini', 'antigravity', 's
 const argv = process.argv.slice(2);
 const subcommand = argv.find((a) => !a.startsWith('-')) || 'help';
 const hasFlag = (f) => argv.some((a) => a === f || a.startsWith(`${f}=`));
+
+function stripUtf8Bom(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.charCodeAt(0) === 0xfeff ? raw.slice(1) : raw;
+}
 
 function sha256FileSafe(filePath) {
   try {
@@ -58,6 +79,495 @@ function copyDirClean(srcDir, destDir, filterFn = null) {
       fs.copyFileSync(s, d);
     }
   }
+}
+
+function skipJsoncTrivia(raw, startIdx) {
+  let k = startIdx;
+  const len = raw.length;
+  while (k < len) {
+    if (/\s/.test(raw[k])) {
+      k++;
+    } else if (raw[k] === '/' && raw[k + 1] === '/') {
+      k += 2;
+      while (k < len && raw[k] !== '\n') k++;
+    } else if (raw[k] === '/' && raw[k + 1] === '*') {
+      k += 2;
+      while (k + 1 < len && !(raw[k] === '*' && raw[k + 1] === '/')) k++;
+      k += 2;
+    } else {
+      break;
+    }
+  }
+  return k;
+}
+
+function inspectJsoncRootObject(raw, targetProp = 'remote-debugging-port') {
+  let i = 0;
+  const len = raw.length;
+  let depth = 0;
+  let openBraceIdx = -1;
+  let closeBraceIdx = -1;
+  let hasTopProps = false;
+  let hasRemoteDebuggingPort = false;
+
+  while (i < len) {
+    const ch = raw[i];
+    const next = i + 1 < len ? raw[i + 1] : '';
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < len && raw[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i + 1 < len && !(raw[i] === '*' && raw[i + 1] === '/')) i++;
+      i += 2;
+      continue;
+    }
+    if (ch === '"') {
+      i++;
+      let val = '';
+      while (i < len) {
+        if (raw[i] === '\\') {
+          val += raw.slice(i, i + 2);
+          i += 2;
+          continue;
+        }
+        if (raw[i] === '"') {
+          i++;
+          break;
+        }
+        val += raw[i++];
+      }
+      if (depth === 1 && openBraceIdx !== -1 && closeBraceIdx === -1) {
+        hasTopProps = true;
+        if (val === targetProp) {
+          const k = skipJsoncTrivia(raw, i);
+          if (raw[k] === ':') {
+            hasRemoteDebuggingPort = true;
+          }
+        }
+      }
+      continue;
+    }
+    if (ch === '{') {
+      if (depth === 0 && openBraceIdx === -1) openBraceIdx = i;
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0 && openBraceIdx !== -1 && closeBraceIdx === -1) closeBraceIdx = i;
+    } else if (depth === 1 && openBraceIdx !== -1 && closeBraceIdx === -1 && !/\s/.test(ch)) {
+      hasTopProps = true;
+    }
+    i++;
+  }
+
+  return { openBraceIdx, closeBraceIdx, hasTopProps, hasRemoteDebuggingPort };
+}
+
+function ensureArgvRemoteDebugging(channel = 'auto') {
+  const home = os.homedir();
+  const dirs =
+    channel === 'insiders'
+      ? ['.antigravity-insiders']
+      : channel === 'stable'
+      ? ['.antigravity']
+      : ['.antigravity', '.antigravity-insiders'];
+
+  const results = [];
+  for (const d of dirs) {
+    const defaultPort = d === '.antigravity-insiders' ? 9223 : 9222;
+    const argvDir = path.join(home, d);
+    const argvPath = path.join(argvDir, 'argv.json');
+    if (!fs.existsSync(argvDir)) continue;
+    try {
+      if (!fs.existsSync(argvPath)) {
+        fs.writeFileSync(argvPath, JSON.stringify({ 'remote-debugging-port': defaultPort }, null, 2) + '\n', 'utf8');
+        results.push({ path: argvPath, port: defaultPort, action: 'created' });
+        continue;
+      }
+      const raw = fs.readFileSync(argvPath, 'utf8');
+      const parsedInfo = inspectJsoncRootObject(raw);
+      if (parsedInfo.hasRemoteDebuggingPort) {
+        results.push({ path: argvPath, action: 'already-present' });
+        continue;
+      }
+      if (parsedInfo.openBraceIdx !== -1 && parsedInfo.closeBraceIdx > parsedInfo.openBraceIdx) {
+        const afterOpen = raw.slice(parsedInfo.openBraceIdx + 1);
+        const comma = parsedInfo.hasTopProps ? ',' : '';
+        const trailingNl = afterOpen.startsWith('\n') || afterOpen.startsWith('\r') ? '' : '\n';
+        const patched =
+          raw.slice(0, parsedInfo.openBraceIdx + 1) +
+          `\n\t"remote-debugging-port": ${defaultPort}${comma}${trailingNl}` +
+          afterOpen;
+        fs.writeFileSync(argvPath, patched, 'utf8');
+        results.push({ path: argvPath, port: defaultPort, action: 'patched' });
+      } else {
+        results.push({ path: argvPath, action: 'skipped', error: 'root JSON object not found' });
+      }
+    } catch (e) {
+      results.push({ path: argvPath, action: 'skipped', error: e.message });
+    }
+  }
+  return results;
+}
+
+function ensureCdpLaunchers(channel = 'auto') {
+  const home = os.homedir();
+  const allowStable = channel !== 'insiders';
+  const allowInsiders = channel !== 'stable';
+
+  if (process.platform === 'win32') {
+    const psPatch = [
+      `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`,
+      `$ErrorActionPreference = 'SilentlyContinue'`,
+      `$allowStable = $${allowStable ? 'true' : 'false'}`,
+      `$allowInsiders = $${allowInsiders ? 'true' : 'false'}`,
+      `$wsh = New-Object -ComObject WScript.Shell`,
+      `$rawDirs = if ($env:AG_WIN32_LNK_DIRS) { $env:AG_WIN32_LNK_DIRS -split ';' } else { @(`,
+      `  [Environment]::GetFolderPath('Desktop'),`,
+      `  [Environment]::GetFolderPath('CommonDesktopDirectory'),`,
+      `  (Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'),`,
+      `  (Join-Path $env:ProgramData 'Microsoft\\Windows\\Start Menu\\Programs'),`,
+      `  (Join-Path $env:APPDATA 'Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar')`,
+      `) }`,
+      `$dirs = @($rawDirs | Where-Object { $_ -and (Test-Path -LiteralPath $_) })`,
+      `$patched = @(); $already = @(); $skipped = @()`,
+      `foreach ($d in $dirs) {`,
+      `  Get-ChildItem -LiteralPath $d -Filter '*.lnk' -Recurse -ErrorAction SilentlyContinue | ForEach-Object {`,
+      `    $lnkPath = $_.FullName`,
+      `    try {`,
+      `      $sc = $wsh.CreateShortcut($lnkPath)`,
+      `      $leaf = [IO.Path]::GetFileName([string]$sc.TargetPath)`,
+      `      $isStable = ($leaf -ieq 'Antigravity.exe')`,
+      `      $isIns = ($leaf -ieq 'Antigravity - Insiders.exe')`,
+      `      if ((-not $isStable -or -not $allowStable) -and (-not $isIns -or -not $allowInsiders)) { return }`,
+      `      $argsStr = [string]$sc.Arguments`,
+      `      if ($argsStr -match '--remote-debugging-port') { $already += $lnkPath; return }`,
+      `      $sc.Arguments = if ($argsStr.Trim()) { "$($argsStr.Trim()) --remote-debugging-port=0" } else { '--remote-debugging-port=0' }`,
+      `      $sc.Save()`,
+      `      $patched += $lnkPath`,
+      `    } catch { $skipped += $lnkPath }`,
+      `  }`,
+      `}`,
+      `@{ patched = $patched; already = $already; skipped = $skipped } | ConvertTo-Json -Compress -Depth 3`
+    ].join('\n');
+    const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', psPatch], {
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: 8000
+    });
+    try {
+      const parsed = JSON.parse(stripUtf8Bom(String(r.stdout || '').trim()) || '{}');
+      const normArr = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+      return {
+        platform: 'win32',
+        mode: 'in-place-lnk',
+        patched: normArr(parsed.patched),
+        already: normArr(parsed.already),
+        skipped: normArr(parsed.skipped)
+      };
+    } catch {
+      return { platform: 'win32', mode: 'in-place-lnk', patched: [], already: [], skipped: [] };
+    }
+  }
+
+  if (process.platform === 'linux') {
+    const updated = [];
+    const sysApps = '/usr/share/applications';
+    const userApps = path.join(home, '.local', 'share', 'applications');
+    const names = [
+      allowStable ? 'antigravity.desktop' : null,
+      allowInsiders ? 'antigravity-insiders.desktop' : null
+    ].filter(Boolean);
+    for (const name of names) {
+      try {
+        const srcPath = fs.existsSync(path.join(userApps, name))
+          ? path.join(userApps, name)
+          : path.join(sysApps, name);
+        if (!fs.existsSync(srcPath)) continue;
+        const raw = fs.readFileSync(srcPath, 'utf8');
+        const next = raw.replace(/^(Exec=.*)$/gm, (line) =>
+          /--remote-debugging-port/.test(line) ? line : `${line} --remote-debugging-port=0`
+        );
+        fs.mkdirSync(userApps, { recursive: true });
+        const destPath = path.join(userApps, name);
+        fs.writeFileSync(destPath, next, 'utf8');
+        updated.push(destPath);
+      } catch {}
+    }
+    return { platform: 'linux', mode: 'desktop-entry', desktopFiles: updated };
+  }
+
+  return { platform: process.platform, mode: 'native-sidecar' };
+}
+
+function uninstallLegacySystemService(targetDir) {
+  const home = os.homedir();
+  const tmpDir = os.tmpdir();
+  try {
+    for (const f of fs.readdirSync(tmpDir)) {
+      if ((f.startsWith('ag-theme-daemon-') || f.startsWith('ag-codex-daemon-')) && f.endsWith('.pid')) {
+        const pidPath = path.join(tmpDir, f);
+        try {
+          const pid = parseInt(fs.readFileSync(pidPath, 'utf8').trim(), 10);
+          if (pid > 0 && pid !== process.pid) process.kill(pid, 'SIGTERM');
+        } catch {}
+        try {
+          fs.unlinkSync(pidPath);
+        } catch {}
+      }
+    }
+  } catch {}
+
+  if (process.platform === 'darwin') {
+    const uid = process.getuid ? process.getuid() : 501;
+    const launchAgentsDir = path.join(home, 'Library', 'LaunchAgents');
+    for (const label of ['com.antigravity.customfont', 'com.antigravity.theme', SERVICE_IDS.macLabel]) {
+      try {
+        execSync(`launchctl bootout gui/${uid}/${label} 2>/dev/null || true`);
+      } catch {}
+      const plistFile = path.join(launchAgentsDir, `${label}.plist`);
+      try {
+        if (fs.existsSync(plistFile)) fs.unlinkSync(plistFile);
+      } catch {}
+    }
+  } else if (process.platform === 'linux') {
+    for (const unit of ['antigravity-theme.service', SERVICE_IDS.linuxUnit]) {
+      try {
+        execSync(`systemctl --user disable --now ${unit} 2>/dev/null || true`);
+        const serviceFile = path.join(home, '.config', 'systemd', 'user', unit);
+        if (fs.existsSync(serviceFile)) fs.unlinkSync(serviceFile);
+      } catch {}
+    }
+    try {
+      execSync('systemctl --user daemon-reload 2>/dev/null || true');
+    } catch {}
+  } else if (process.platform === 'win32') {
+    const appData = process.env.APPDATA || path.join(home, 'AppData', 'Roaming');
+    const startupDir = path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
+    for (const taskName of ['AntigravityThemeDaemon', SERVICE_IDS.winTaskName]) {
+      try {
+        spawnSync('schtasks', ['/Delete', '/TN', taskName, '/F'], { stdio: 'ignore', windowsHide: true });
+      } catch {}
+      try {
+        spawnSync('reg', ['delete', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', '/v', taskName, '/f'], {
+          stdio: 'ignore',
+          windowsHide: true
+        });
+      } catch {}
+    }
+    for (const vbsPath of [
+      path.join(startupDir, 'AntigravityThemeDaemon.vbs'),
+      path.join(startupDir, SERVICE_IDS.winVbsName),
+      path.join(targetDir, SERVICE_IDS.winVbsName)
+    ]) {
+      try {
+        if (fs.existsSync(vbsPath)) fs.unlinkSync(vbsPath);
+      } catch {}
+    }
+  }
+}
+
+function fetchTargetsFromPort(port, timeoutMs = 450) {
+  return new Promise((resolve) => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/json/list', timeout: timeoutMs }, (res) => {
+      let data = '';
+      res.on('data', (c) => (data += c));
+      res.on('end', () => {
+        try {
+          resolve(JSON.parse(data));
+        } catch {
+          resolve([]);
+        }
+      });
+    });
+    req.on('error', () => resolve([]));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve([]);
+    });
+  });
+}
+
+function getChannelPortFiles() {
+  const home = os.homedir();
+  const buildInfo = (isInsiders) => {
+    const appDirName = isInsiders ? 'Antigravity - Insiders' : 'Antigravity';
+    const dotDir = path.join(home, isInsiders ? '.antigravity-insiders' : '.antigravity');
+    let portFile;
+    if (process.platform === 'darwin') {
+      portFile = path.join(home, 'Library/Application Support', appDirName, 'DevToolsActivePort');
+    } else if (process.platform === 'win32') {
+      const appData = process.env.APPDATA || path.join(home, 'AppData/Roaming');
+      portFile = path.join(appData, appDirName, 'DevToolsActivePort');
+    } else {
+      const xdg = process.env.XDG_CONFIG_HOME || path.join(home, '.config');
+      portFile = path.join(xdg, appDirName, 'DevToolsActivePort');
+    }
+    const portFileExists = fs.existsSync(portFile);
+    const appExists = portFileExists || fs.existsSync(path.dirname(portFile)) || fs.existsSync(dotDir);
+    return { portFile, portFileExists, appExists };
+  };
+  return {
+    stable: buildInfo(false),
+    insiders: buildInfo(true)
+  };
+}
+
+async function inspectLiveWindow() {
+  const channels = getChannelPortFiles();
+  const candidateFiles = [channels.stable.portFile, channels.insiders.portFile];
+  const candidatePorts = [];
+  if (channels.stable.appExists) candidatePorts.push(9222);
+  if (channels.insiders.appExists) candidatePorts.push(9223);
+
+  let port = null;
+  let targets = [];
+  const triedPorts = new Set();
+
+  for (const pf of candidateFiles) {
+    if (pf && fs.existsSync(pf)) {
+      const raw = fs.readFileSync(pf, 'utf8').trim();
+      const parsed = parseInt(raw.split(/\r?\n/)[0], 10);
+      if (parsed > 0 && !triedPorts.has(parsed)) {
+        triedPorts.add(parsed);
+        const res = await fetchTargetsFromPort(parsed);
+        if (res.length > 0) {
+          port = parsed;
+          targets = res;
+          break;
+        }
+      }
+    }
+  }
+  if (targets.length === 0) {
+    for (const fb of candidatePorts) {
+      if (fb > 0 && !triedPorts.has(fb)) {
+        triedPorts.add(fb);
+        const fbTargets = await fetchTargetsFromPort(fb);
+        if (fbTargets.length > 0) {
+          port = fb;
+          targets = fbTargets;
+          break;
+        }
+      }
+    }
+  }
+  if (!port || targets.length === 0) {
+    return {
+      reachable: false,
+      reason: 'No active CDP port responded (Antigravity 2.33.0+ requires --remote-debugging-port=0 opt-in launch)'
+    };
+  }
+
+  const pages = targets.filter(
+    (t) =>
+      t.type === 'page' &&
+      t.webSocketDebuggerUrl &&
+      !String(t.url || '').startsWith('devtools://') &&
+      DEFAULT_ALLOWED_ORIGINS.some((prefix) => String(t.url || '').startsWith(prefix)) &&
+      !String(t.title || '').includes('Launchpad')
+  );
+
+  if (pages.length === 0) {
+    return { reachable: true, port, pages: 0, reason: 'No active workbench page target' };
+  }
+
+  const evaluatePageState = (candidate) =>
+    new Promise((resolve) => {
+      const ws = new WebSocket(candidate.webSocketDebuggerUrl);
+      const timer = setTimeout(() => {
+        try {
+          ws.close();
+        } catch {}
+        resolve(null);
+      }, 2000);
+      ws.addEventListener('open', () => {
+        ws.send(
+          JSON.stringify({
+            id: 1,
+            method: 'Runtime.evaluate',
+            params: {
+              expression: `(() => ({
+                __isHost: !!(
+                  (window.location && window.location.protocol === 'vscode-file:') ||
+                  (window.__APP_CONFIG__ && window.__APP_CONFIG__.productName === 'antigravity') ||
+                  (window.electronNative && (
+                    typeof window.electronNative.setTitleBarOverlay === 'function' ||
+                    typeof window.electronNative.getZoomLevel === 'function'
+                  )) ||
+                  (typeof document !== 'undefined' && document.querySelector &&
+                    document.querySelector('link[href*="/jetbox.css"], body[data-agy-theme], body[data-newux-theme], [id="antigravity.agentSidePanelInputBox"]'))
+                ),
+                version: window.__ag_patch_version || null,
+                bodyReady: window.__ag_body_ready === true,
+                hasStyle: !!document.getElementById('ag-codex-theme'),
+                hasUserStyle: !!document.getElementById('ag-user-custom-style'),
+                preset: document.documentElement ? document.documentElement.getAttribute('data-ag-preset') : null,
+                themeMode: document.documentElement ? document.documentElement.getAttribute('data-ag-theme-mode') : null,
+                pageType: document.documentElement ? document.documentElement.getAttribute('data-ag-page-type') : null,
+                dictCount: window.__ag_i18n_dict ? Object.keys(window.__ag_i18n_dict).length : 0,
+                protoSafe: window.__ag_i18n_dict ? Object.getPrototypeOf(window.__ag_i18n_dict) === null : false,
+                modules: window.__AG_CODEX_CTX__ ? window.__AG_CODEX_CTX__.modules : null,
+                pillMounted: !!document.getElementById('ag-live-metrics-pill'),
+                pillText: document.getElementById('ag-live-metrics-pill')?.textContent || null
+              }))()`,
+              returnByValue: true
+            }
+          })
+        );
+      });
+      ws.addEventListener('message', (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data));
+          if (msg.id === 1) {
+            clearTimeout(timer);
+            ws.close();
+            resolve(msg.result?.result?.value || null);
+          }
+        } catch {}
+      });
+      ws.addEventListener('error', () => {
+        clearTimeout(timer);
+        resolve(null);
+      });
+    });
+
+  let selected = null;
+  let firstHostCandidate = null;
+  let firstNullCandidate = null;
+
+  for (const candidate of pages) {
+    const rawState = await evaluatePageState(candidate);
+    if (rawState === null) {
+      if (!firstNullCandidate) firstNullCandidate = { page: candidate, state: null };
+      continue;
+    }
+    const isHost = rawState.__isHost === true;
+    const cleanState = { ...rawState };
+    delete cleanState.__isHost;
+    if (isHost) {
+      if (cleanState.hasStyle === true) {
+        selected = { page: candidate, state: cleanState };
+        break;
+      }
+      if (!firstHostCandidate) firstHostCandidate = { page: candidate, state: cleanState };
+    }
+  }
+
+  if (!selected) selected = firstHostCandidate || firstNullCandidate;
+  if (!selected) {
+    return { reachable: true, port, pages: 0, reason: 'No active workbench page target' };
+  }
+
+  return {
+    reachable: true,
+    port,
+    targetId: selected.page.id,
+    title: selected.page.title,
+    state: selected.state
+  };
 }
 
 function buildRustRelease() {
@@ -170,7 +680,7 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
   }
   copyDirClean(path.join(pluginSrc, 'assets'), path.join(PLUGIN_TARGET_DIR, 'assets'));
 
-  // 2. Copy hot-reloadable frontend core assets (`i18n.json`, `runtime/*.js`, non-Codex `styles/*.css`)
+  // 2. Copy hot-reloadable frontend core assets (`i18n.json`, `runtime/*.js`, `styles/*.css`)
   const targetCore = path.join(PLUGIN_TARGET_DIR, 'core');
   fs.mkdirSync(targetCore, { recursive: true });
   fs.copyFileSync(path.join(ROOT_DIR, 'core', 'i18n.json'), path.join(targetCore, 'i18n.json'));
@@ -197,9 +707,7 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
     const dest = path.join(targetUser, fname);
     const devSrc = path.join(devUser, fname);
     const legSrc = path.join(legacyUser, fname);
-    // Never overwrite user's live runtime `config.json` on normal `sync` / `--sync-user`
-    // so UI-toggled switches (typography, telemetryPosition, modules, etc.) survive syncs.
-    // Only overwrite `config.json` when `--sync-config` is explicitly requested.
+    // Never overwrite user's live runtime `config.json` unless `--sync-config` is explicitly requested
     const shouldOverwrite = fname === 'config.json' ? syncConfig : syncUser;
     if (shouldOverwrite && fs.existsSync(devSrc)) {
       fs.copyFileSync(devSrc, dest);
@@ -244,7 +752,7 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
 
   // 5. Ensure CDP launch flags remain intact on shortcuts & argv.json
   const argvStatus = ensureArgvRemoteDebugging('auto');
-  const launcherInfo = ensureCdpLaunchers('auto', { withLauncher: false });
+  const launcherInfo = ensureCdpLaunchers('auto');
 
   // Run one immediate `--once` pass so the UI reflects updates right away even if Sidecar hasn't ticked yet
   spawnSync(destBin, ['--root-dir', PLUGIN_TARGET_DIR, '--once'], {
@@ -273,7 +781,6 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
 }
 
 function runRetireLegacy() {
-  // Preserve `user/` into plugin directory first if legacy dir exists and plugin `user/` is not initialized
   if (fs.existsSync(path.join(LEGACY_TARGET_DIR, 'user'))) {
     const targetUser = path.join(PLUGIN_TARGET_DIR, 'user');
     fs.mkdirSync(targetUser, { recursive: true });
@@ -286,13 +793,9 @@ function runRetireLegacy() {
     }
   }
 
-  // 1. Uninstall OS autostart (Scheduled Task / Registry Run / Startup .vbs / LaunchAgent / systemd)
-  uninstallSystemService(LEGACY_TARGET_DIR);
-
-  // 2. Stop any remaining stray Node daemon processes
+  uninstallLegacySystemService(LEGACY_TARGET_DIR);
   const extraStoppedPids = stopStrayLegacyNodeDaemons();
 
-  // 3. Remove legacy wrapper script and legacy runtime dir (`~/.gemini/antigravity/agy-hud`)
   let removedWrapper = false;
   let removedLegacyDir = false;
   try {
@@ -308,8 +811,7 @@ function runRetireLegacy() {
     }
   } catch {}
 
-  // 4. Explicitly keep `--remote-debugging-port=0` on Antigravity shortcuts!
-  const launcherInfo = ensureCdpLaunchers('auto', { withLauncher: false });
+  const launcherInfo = ensureCdpLaunchers('auto');
 
   console.log(
     '[Legacy Node Daemon Retired]',
@@ -354,8 +856,7 @@ async function runStatus() {
     } catch {}
   }
 
-  const env = await detectEnvironment('auto');
-  const live = await inspectLiveWindow(env);
+  const live = await inspectLiveWindow();
 
   let runtimeHud = null;
   if (live.reachable && live.port && live.targetId) {
@@ -545,7 +1046,7 @@ switch (subcommand) {
     console.log(`Antigravity-HUD Rust Sidecar Plugin CLI:
   node scripts/hud-plugin.mjs build                      Compile Rust Sidecar release binary
   node scripts/hud-plugin.mjs install [--sync-user]      Build & deploy All-in-Plugin to ~/.gemini/config/plugins/agy-hud
-  node scripts/hud-plugin.mjs sync                       Fast sync core/ & user/ changes without rebuilding Rust
+  node scripts/hud-plugin.mjs sync [--sync-user]         Fast sync core/ changes without rebuilding Rust
   node scripts/hud-plugin.mjs pack [--skip-build]        Build portable pure-ZIP plugin release into dist/
   node scripts/hud-plugin.mjs retire-legacy              Stop & remove legacy Node daemon / Scheduled Task / .vbs
   node scripts/hud-plugin.mjs status                     Inspect running Sidecar, memory footprint & CDP status`);

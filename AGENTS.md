@@ -57,12 +57,9 @@ Antigravity-HUD-dev/
 │   ├── i18n.override.json         # 自定义汉化词条覆盖
 │   └── custom.js                  # 可选前端脚本钩子模板（默认留空）
 ├── scripts/
-│   ├── hud-plugin.mjs             # 开发期构建、插件目录同步、状态检查与旧版常驻清理工具
-│   └── verify-rust-parity.mjs     # SQLite / Protobuf 解析回归对比工具
+│   └── hud-plugin.mjs             # 开发期构建、插件目录同步、ZIP 打包、状态检查与旧版清理工具
 └── LICENSE                        # MIT 协议（保留原作者版权声明）
 ```
-
-> 注：仓库内保留的 `core/daemon/`、`core/installer/` 与 `install.mjs` 仅作为重构过渡期的离线对比参考与快捷方式辅助工具，**不参与实际运行**；新功能开发请直接在 `rust-daemon/` 与 `core/runtime/` 中进行。
 
 ---
 
@@ -128,7 +125,6 @@ Antigravity-HUD-dev/
      npm run rust:test
      npm run rust:build
      ```
-     （若改动了 `protobuf.rs` 或 `sqlite_metrics.rs` 的解析口径，可额外运行 `npm run rust:parity` 校验真实会话数据库输出。）
 3. **本地插件目录同步规范（热更新）**：
    - 部署脚本默认仅在 `~/.gemini/config/plugins/agy-hud/user/` 下对应文件不存在时才会初始化，以免覆盖用户在界面上切换的开关状态。
    - **仅修改了开发目录的 `core/` 或 `user/` 文件**（免重编 Rust，秒级同步并在约 `1s` 内热重载生效）：
