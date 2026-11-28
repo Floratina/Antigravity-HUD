@@ -823,6 +823,67 @@
 
   window.__ag_sync_hud_controls = syncAllHudConfigControls;
 
+  function isHudNodeVisible(node) {
+    if (!node || !node.isConnected) return false;
+    if (typeof node.getClientRects === 'function' && node.getClientRects().length === 0) return false;
+    const rect = typeof node.getBoundingClientRect === 'function' ? node.getBoundingClientRect() : null;
+    return Boolean(rect && rect.width > 0 && rect.height > 0);
+  }
+
+  function isCustomizationsOverviewVisible(scopeRoot) {
+    const root = scopeRoot && scopeRoot.querySelectorAll ? scopeRoot : document.body;
+    if (!root) return false;
+
+    const inputs = root.querySelectorAll('input');
+    for (let i = 0; i < inputs.length; i++) {
+      const inp = inputs[i];
+      if (!isHudNodeVisible(inp)) continue;
+      const combined =
+        String(inp.getAttribute('placeholder') || '') +
+        ' ' +
+        String(inp.getAttribute('data-ag-orig-placeholder') || '') +
+        ' ' +
+        String(inp.getAttribute('aria-label') || '');
+      if (/search\s+customizations|搜索自定义项/i.test(combined)) {
+        return true;
+      }
+    }
+
+    let hasMarketplaceTab = false;
+    let hasInstalledTab = false;
+    const controls = root.querySelectorAll('button, [role="tab"], [role="radio"]');
+    for (let i = 0; i < controls.length; i++) {
+      const ctrl = controls[i];
+      if (!isHudNodeVisible(ctrl)) continue;
+      if (ctrl.closest('#ag-hud-plugin-card')) continue;
+      const txt = String(ctrl.textContent || '').trim();
+      if (txt === 'Marketplace' || txt === '插件市场') hasMarketplaceTab = true;
+      else if (txt === 'Installed' || txt === '已安装') hasInstalledTab = true;
+      if (hasMarketplaceTab && hasInstalledTab) return true;
+    }
+
+    return false;
+  }
+
+  function hasPluginDetailControl(container) {
+    if (!container || !container.querySelector) return false;
+    if (
+      container.querySelector(
+        '[role="switch"], button[aria-label*="Delete"], button[aria-label*="删除"], button[aria-label*="Uninstall"], button[aria-label*="卸载"], [data-testid*="sidecar"], [data-testid*="plugin-detail"], [data-testid*="plugin-toggle"], [data-testid*="plugin-enable"]'
+      )
+    ) {
+      return true;
+    }
+    const btns = container.querySelectorAll('button');
+    for (let i = 0; i < btns.length; i++) {
+      const t = String(btns[i].textContent || '').trim();
+      if (/^(Disable|Enable|Uninstall|Delete plugin|Start Plugin|禁用|启用|卸载|卸载插件|启动插件)$/i.test(t)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function findAgyHudPluginDetailAnchor() {
     if (!document.body || IS_SWARM_PLUGIN_FRAME) return null;
     const candidates = document.body.querySelectorAll('h1, h2, h3, [role="heading"], div, span');
@@ -831,24 +892,24 @@
       if (!el || el.children.length > 2) continue;
       if (
         el.closest(
-          '#ag-hud-plugin-card, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .monaco-editor, .xterm, pre, code, [data-markdown-root], [data-testid="conversation-view"], [data-testid="conversation-row-sidebar"], [data-testid="side-question-tab-content"]'
+          '#ag-hud-plugin-card, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, .monaco-editor, .xterm, pre, code, [data-markdown-root], [data-testid="conversation-view"], [data-testid="conversation-row-sidebar"], [data-testid="side-question-tab-content"], a, button, [role="button"]'
         )
       ) {
         continue;
       }
       const txt = String(el.textContent || '').trim();
       if (txt !== 'Antigravity HUD' && txt !== 'agy-hud') continue;
+      if (!isHudNodeVisible(el)) continue;
+
+      const viewRoot = el.closest('[role="dialog"]') || document.body;
+      if (isCustomizationsOverviewVisible(viewRoot)) continue;
 
       // Walk up to find the plugin detail header/summary container that has the plugin switch or delete button,
       // while avoiding plugin list cards (which link to multiple plugins in a grid/list).
       let cur = el.parentElement;
       for (let depth = 0; depth < 7 && cur && cur !== document.body; depth++, cur = cur.parentElement) {
-        const hasSwitchOrDelete = Boolean(
-          cur.querySelector(
-            '[role="switch"], button[aria-label*="Delete"], button[aria-label*="删除"], [data-testid*="plugin"], [data-testid*="sidecar"]'
-          )
-        );
-        if (!hasSwitchOrDelete) continue;
+        if (cur.querySelector('#ag-hud-plugin-card')) continue;
+        if (!hasPluginDetailControl(cur)) continue;
         // Make sure this container is a single-plugin detail view rather than a multi-plugin list
         const switches = cur.querySelectorAll('[role="switch"]');
         const headings = cur.querySelectorAll('h1, h2, h3');
