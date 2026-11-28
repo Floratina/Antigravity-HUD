@@ -1473,6 +1473,13 @@ function buildAuxPreloadBridgeJs() {
     if (url === '/api/status' && method === 'GET') {
       return makeJsonResponse(mockState, 200);
     }
+    if (url === '/api/open-settings' && method === 'POST') {
+      window.parent.postMessage({ type: 'studio-aux-event', action: 'open-settings', connected: Boolean(mockState.cdpConnected) }, '*');
+      if (!mockState.cdpConnected) {
+        return makeJsonResponse({ ok: false, error: '主窗口尚未连接，请先重启并启用 HUD' }, 200);
+      }
+      return makeJsonResponse({ ok: true }, 200);
+    }
     if (url === '/api/relaunch' && method === 'POST') {
       window.parent.postMessage({ type: 'studio-aux-event', action: 'relaunch', outcome: mockActions.relaunchOutcome }, '*');
       return new Promise(function (resolve) {

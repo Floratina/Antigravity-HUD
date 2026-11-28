@@ -5,6 +5,7 @@
 //! Serves a native-themed status & one-click relaunch panel that works even when
 //! Antigravity was launched without `--remote-debugging-port=0`.
 
+use crate::cdp::DaemonEvent;
 use crate::config::BASE_VERSION;
 use crate::launcher::{self, LauncherStatus};
 use serde::Serialize;
@@ -14,6 +15,7 @@ use std::env;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
@@ -245,6 +247,7 @@ fn write_http_response(
 fn handle_connection(
     mut stream: TcpStream,
     state: &SharedHudState,
+    event_tx: &Sender<DaemonEvent>,
     ui_token: Option<&str>,
 ) {
     let Some(req) = parse_http_request(&mut stream) else {
@@ -342,6 +345,27 @@ fn handle_connection(
                 &body,
             );
         }
+        ("POST", "/api/open-settings") => {
+            let connected = state.lock().map(|g| g.cdp_connected).unwrap_or(false);
+            if connected {
+                let _ = event_tx.send(DaemonEvent::OpenSettings);
+                write_http_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    br#"{"ok":true}"#,
+                );
+            } else {
+                write_http_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    r#"{"ok":false,"error":"主窗口尚未连接，请先重启并启用 HUD"}"#.as_bytes(),
+                );
+            }
+        }
         _ => {
             write_http_response(
                 &mut stream,
@@ -354,7 +378,7 @@ fn handle_connection(
     }
 }
 
-pub fn start_if_configured(state: SharedHudState) -> Option<u16> {
+pub fn start_if_configured(state: SharedHudState, event_tx: Sender<DaemonEvent>) -> Option<u16> {
     let port_str = env::var("ANTIGRAVITY_SIDECAR_WEB_PORT").ok()?;
     let port: u16 = port_str.trim().parse().ok()?;
     if port == 0 {
@@ -381,9 +405,10 @@ pub fn start_if_configured(state: SharedHudState) -> Option<u16> {
                 continue;
             };
             let st = Arc::clone(&state);
+            let tx = event_tx.clone();
             let tok = ui_token.clone();
             thread::spawn(move || {
-                handle_connection(stream, &st, tok.as_deref());
+                handle_connection(stream, &st, &tx, tok.as_deref());
             });
         }
     });
@@ -624,6 +649,37 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     margin-top: 14px;
   }
 
+  .action-links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+
+  .settings-link {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 2px 0;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--primary-bg);
+    cursor: pointer;
+    text-align: left;
+    transition: opacity 0.14s ease;
+  }
+
+  .settings-link:hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 2.5px;
+  }
+
+  .settings-link:disabled {
+    opacity: 0.48;
+    cursor: default;
+  }
+
   .btn-main {
     appearance: none;
     border: none;
@@ -690,7 +746,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
 
   .divider {
     height: 1px;
-    margin: 18px 0 8px;
+    margin: 12px 0 8px;
     background: var(--line);
   }
 
@@ -915,6 +971,10 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       </button>
     </div>
 
+    <div class="action-links">
+      <button type="button" class="settings-link" id="btn-open-settings">转到设置页面</button>
+    </div>
+
     <div class="divider"></div>
 
     <section class="rows" aria-label="运行状态">
@@ -966,6 +1026,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   var btnRelaunch = document.getElementById('btn-relaunch');
   var btnRelaunchIcon = document.getElementById('btn-relaunch-icon');
   var btnRelaunchText = document.getElementById('btn-relaunch-text');
+  var btnOpenSettings = document.getElementById('btn-open-settings');
   var elToast = document.getElementById('hud-toast');
   var elLauncherText = document.getElementById('row-launcher-text');
   var elLauncherRow = document.getElementById('row-launcher');
@@ -1176,6 +1237,20 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     var open = disc.getAttribute('data-open') === '1';
     disc.setAttribute('data-open', open ? '0' : '1');
   });
+
+  if (btnOpenSettings) {
+    btnOpenSettings.addEventListener('click', async function () {
+      try {
+        var res = await window.__agSidecarFetch('/api/open-settings', { method: 'POST', body: '{}' });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.ok) {
+          showToast((data && data.error) || '请先点击上方按钮重启并启用 HUD。', 'info', 4000);
+        }
+      } catch (e) {
+        showToast('未能打开设置页面，请手动前往 自定义 > 插件。', 'err', 4000);
+      }
+    });
+  }
 
   refreshStatus();
   setInterval(function () {

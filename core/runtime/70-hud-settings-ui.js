@@ -529,12 +529,20 @@
         ? '已配置 ' + cfg.sshHostsCount + ' 台远程主机（只读脱敏）'
         : '在 user/config.json 的 sshHosts 中配置主机后生效';
 
+    const statusIcoOk =
+      '<svg class="ag-hud-status-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="10"/>' +
+      '<path d="m9 12 2 2 4-4"/>' +
+      '</svg>';
+
     return (
       '<div class="ag-hud-card-hdr">' +
       '<span class="ag-hud-card-title">运行状态与功能配置</span>' +
-      '<span class="ag-hud-card-status"><span class="ag-hud-status-dot"></span>' +
+      '<span class="ag-hud-card-status" data-tone="ok">' +
+      statusIcoOk +
+      '<span>' +
       escapeStatusHtml(engineLabel) +
-      '</span>' +
+      '</span></span>' +
       '</div>' +
       '<div class="ag-hud-card-rows">' +
       '<div class="ag-hud-row">' +
@@ -972,6 +980,128 @@
     });
   }
 
+  function clickVisibleNavTarget(root, textRe, opts) {
+    if (!root || !root.querySelectorAll) return false;
+    const o = opts || {};
+    const sel = o.selector || 'a, button, [role="tab"], [role="button"], [role="menuitem"], [role="link"]';
+    const els = root.querySelectorAll(sel);
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (!isHudNodeVisible(el)) continue;
+      if (el.closest('#ag-hud-plugin-card, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip')) continue;
+      if (o.excludeConversation && el.closest('[data-testid="conversation-view"], [data-testid="side-question-tab-content"], [data-markdown-root]')) {
+        continue;
+      }
+      const txt = String(el.textContent || '').trim();
+      const aria = String(el.getAttribute('aria-label') || '').trim();
+      if (textRe.test(txt) || (aria && textRe.test(aria))) {
+        if (o.skipIfSelected) {
+          const selAttr = el.getAttribute('aria-selected') || el.getAttribute('data-state') || el.getAttribute('aria-current');
+          if (selAttr === 'true' || selAttr === 'active' || selAttr === 'page') return true;
+        }
+        try {
+          el.click();
+          return true;
+        } catch (e) {}
+      }
+    }
+    return false;
+  }
+
+  function clickAgyHudPluginListItem(root) {
+    if (!root || !root.querySelectorAll) return false;
+    const nodes = root.querySelectorAll('a, button, [role="button"], #customization-card, [data-testid*="plugin"], [data-testid*="customization"]');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (!isHudNodeVisible(el)) continue;
+      if (el.closest('#ag-hud-plugin-card, #ag-live-metrics-tooltip, #ag-turn-metrics-tooltip, [data-testid="conversation-view"], [data-markdown-root]')) {
+        continue;
+      }
+      const txt = String(el.textContent || '').trim();
+      if (!txt || txt.length > 260) continue;
+      if (/\bAntigravity\s+HUD\b|\bagy-hud\b/i.test(txt)) {
+        try {
+          el.click();
+          return true;
+        } catch (e) {}
+      }
+    }
+    return false;
+  }
+
+  window.__ag_open_hud_settings = function () {
+    if (IS_SWARM_PLUGIN_FRAME || !document.body) return false;
+    const existingCard = document.getElementById('ag-hud-plugin-card');
+    if (existingCard && isHudNodeVisible(existingCard)) {
+      try {
+        existingCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {}
+      return true;
+    }
+
+    const inCustomizations = () =>
+      Boolean(
+        document.getElementById('customizations-installed') ||
+          document.getElementById('customizations-marketplace') ||
+          isCustomizationsOverviewVisible(document.body)
+      );
+
+    if (!inCustomizations()) {
+      const hrefLink = document.querySelector('a[href*="customization"]');
+      if (hrefLink && isHudNodeVisible(hrefLink)) {
+        try { hrefLink.click(); } catch (e) {}
+      } else {
+        clickVisibleNavTarget(document.body, /^(Customizations|自定义)$/i, { excludeConversation: true });
+      }
+    }
+
+    if (window.__ag_open_settings_timer) {
+      clearTimeout(window.__ag_open_settings_timer);
+      window.__ag_open_settings_timer = null;
+    }
+
+    let attempts = 0;
+    let clickedInstalled = false;
+    let clickedPlugins = false;
+    let clickedHudItem = false;
+
+    const step = () => {
+      window.__ag_open_settings_timer = null;
+      attempts += 1;
+      const cardNow = document.getElementById('ag-hud-plugin-card');
+      if (cardNow && isHudNodeVisible(cardNow)) {
+        try { cardNow.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        return;
+      }
+
+      if (inCustomizations()) {
+        if (!clickedInstalled && !document.getElementById('customizations-installed')) {
+          clickedInstalled = clickVisibleNavTarget(document.body, /^(Installed|已安装)$/i, {
+            excludeConversation: true,
+            skipIfSelected: true
+          });
+        }
+        if (!clickedPlugins) {
+          clickedPlugins = clickVisibleNavTarget(document.body, /^(Plugins|插件)$/i, {
+            excludeConversation: true,
+            skipIfSelected: true
+          });
+        }
+        if (!clickedHudItem) {
+          const scope = document.getElementById('customizations-installed') || document.body;
+          clickedHudItem = clickAgyHudPluginListItem(scope);
+        }
+      }
+
+      if (attempts < 18) {
+        window.__ag_open_settings_timer = setTimeout(step, 70);
+      }
+    };
+
+    window.__ag_open_settings_timer = setTimeout(step, 80);
+    return true;
+  };
+
   if (!IS_SWARM_PLUGIN_FRAME) {
     if (typeof MutationObserver !== 'undefined') {
       const cardObs = new MutationObserver(() => {
@@ -1004,6 +1134,10 @@
       if (_quotaWeightDebounce) {
         clearTimeout(_quotaWeightDebounce);
         _quotaWeightDebounce = null;
+      }
+      if (window.__ag_open_settings_timer) {
+        clearTimeout(window.__ag_open_settings_timer);
+        window.__ag_open_settings_timer = null;
       }
       if (_hudCardRaf) {
         cancelAnimationFrame(_hudCardRaf);

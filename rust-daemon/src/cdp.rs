@@ -38,6 +38,7 @@ pub enum DaemonEvent {
     UpdateConfig {
         raw_patch: String,
     },
+    OpenSettings,
     FrameNavigated {
         target_id: String,
     },
@@ -577,6 +578,24 @@ impl CdpManager {
         let ids: Vec<String> = self.attached.keys().cloned().collect();
         for id in ids {
             self.push_quota_to_target(&id, bundle);
+        }
+    }
+
+    pub fn open_hud_settings(&mut self) {
+        let ids: Vec<String> = self
+            .attached
+            .iter()
+            .filter(|(_, e)| !e.is_swarm_iframe)
+            .map(|(id, _)| id.clone())
+            .collect();
+        let expr = "window.__ag_open_hud_settings && window.__ag_open_hud_settings();";
+        for id in ids {
+            if let Some(entry) = self.attached.get(&id) {
+                entry.call_fire_and_forget(
+                    "Runtime.evaluate",
+                    json!({ "expression": expr, "returnByValue": false }),
+                );
+            }
         }
     }
 

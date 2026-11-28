@@ -235,17 +235,58 @@
 #ag-hud-plugin-card .ag-hud-card-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background-color: color-mix(in srgb, var(--foreground, #0D0F12) 6%, transparent);
   color: var(--secondary-foreground, #4B5563);
-  line-height: 1.4;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-#ag-hud-plugin-card .ag-hud-status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: #10B981;
+#ag-hud-plugin-card .ag-hud-card-status[data-tone="ok"] {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #0E9F6E;
+}
+
+#ag-hud-plugin-card .ag-hud-card-status[data-tone="warn"] {
+  background-color: rgba(245, 158, 11, 0.13);
+  color: #D97706;
+}
+
+#ag-hud-plugin-card .ag-hud-card-status[data-tone="error"] {
+  background-color: rgba(239, 68, 68, 0.11);
+  color: #DC2626;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-hud-plugin-card .ag-hud-card-status {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--secondary-foreground, #B8C4CE);
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-hud-plugin-card .ag-hud-card-status[data-tone="ok"] {
+  background-color: rgba(52, 211, 153, 0.14);
+  color: #34D399;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-hud-plugin-card .ag-hud-card-status[data-tone="warn"] {
+  background-color: rgba(251, 191, 36, 0.14);
+  color: #FBBF24;
+}
+
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-hud-plugin-card .ag-hud-card-status[data-tone="error"] {
+  background-color: rgba(248, 113, 113, 0.15);
+  color: #F87171;
+}
+
+#ag-hud-plugin-card .ag-hud-status-ico {
+  display: block;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
 }
 

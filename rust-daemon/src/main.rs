@@ -175,7 +175,7 @@ fn main() {
     };
 
     let quota_worker: Option<QuotaWorkerHandle> = if !cli.run_once {
-        let _ = web_ui::start_if_configured(Arc::clone(&shared_state));
+        let _ = web_ui::start_if_configured(Arc::clone(&shared_state), event_tx.clone());
         if bundle.active_config.enabled {
             spawn_startup_launcher_provision(Arc::clone(&shared_state));
         }
@@ -258,6 +258,9 @@ fn main() {
                                 eprintln!("[Sidecar] Failed to apply config patch: {}", err);
                             }
                         }
+                    }
+                    DaemonEvent::OpenSettings => {
+                        cdp_mgr.open_hud_settings();
                     }
                     DaemonEvent::FrameNavigated { target_id } => {
                         cdp_mgr.on_frame_navigated(&target_id, &bundle, &mut metrics_reader);
