@@ -133,7 +133,7 @@
   "quota.win_monthly": "每月限额",
   "quota.win_cycle": "周期限额",
   "quota.pct_left": "{0}% 剩余",
-  "quota.full": "已满额",
+  "quota.full": "未使用",
   "quota.reset_soon": "即将重置",
   "quota.reset_dh": "{0} 天 {1} 小时后重置",
   "quota.reset_d": "{0} 天后重置",

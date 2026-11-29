@@ -133,7 +133,7 @@
   "quota.win_monthly": "Monthly Limit",
   "quota.win_cycle": "Cycle Limit",
   "quota.pct_left": "{0}% left",
-  "quota.full": "Full",
+  "quota.full": "Unused",
   "quota.reset_soon": "Resetting soon",
   "quota.reset_dh": "Resets in {0}d {1}h",
   "quota.reset_d": "Resets in {0}d",

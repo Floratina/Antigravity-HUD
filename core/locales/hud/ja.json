@@ -133,7 +133,7 @@
   "quota.win_monthly": "月次上限",
   "quota.win_cycle": "期間上限",
   "quota.pct_left": "残り {0}%",
-  "quota.full": "満額",
+  "quota.full": "未使用",
   "quota.reset_soon": "まもなくリセット",
   "quota.reset_dh": "{0}日 {1}時間後にリセット",
   "quota.reset_d": "{0}日後にリセット",
