@@ -1,116 +1,163 @@
-# Antigravity-HUD
+<p align="center">
+  <img src="readme-assets/logo.png" alt="Antigravity HUD Logo" width="96" />
+</p>
 
-面向 Google Antigravity 桌面端的中文界面本地化与实时会话状态 / Token 统计插件，由本地 Rust Plugin Sidecar 驱动。
+<h1 align="center">Antigravity HUD</h1>
 
-> 当前分支（`rust-canary`）已完成从早期 Node.js 常驻脚本到原生 Rust Sidecar 插件架构的迁移。后续计划进一步封装为独立 `.exe` 一键安装程序；目前可通过仓库脚本从源码构建部署。
+<p align="center">
+  A lightweight multi-language localization, live session telemetry, and quota planning plugin for Google Antigravity Desktop, powered by a native Rust Plugin Sidecar.
+</p>
 
----
-
-## 功能简介
-
-本项目保留 Antigravity 原生界面配色与主题，不修改应用安装包本体，主要提供两项增强功能：
-
-### 1. 中文界面本地化（`i18n`）
-- 内置 `1,900+` 条界面词条，覆盖设置面板、菜单、侧边栏、权限配置、子代理与旁路提问（Side Question）面板。
-- 基于 `WeakMap` 在原文本节点与属性（`title`、`placeholder`、`aria-label`）上原地替换，不克隆 DOM 节点，不影响 React 原有事件绑定。
-- 支持通过 `user/i18n.override.json` 追加或覆盖自定义翻译词条；停用汉化或禁用插件时自动原地还原为英文界面。
-
-### 2. 实时会话状态与用量统计（`metrics`）
-- **输入框底部摘要栏**：在模型选择器与发送按钮之间展示最近一次调用的生成速度（`t/s`）、上下文窗口占比（`Ctx`）与缓存命中率（`Cache`）。支持「紧凑」与「详细」（补充首字延迟 `TTFT`、精确上下文容量与单步输出 `Out`）两种显示模式，侧栏较窄时自动换行至输入框底部。
-- **动态运行状态指示**：空闲时不展示多余圆点或占位文字；在模型流式生成、上下文压缩、耗时等待/自动重试或请求异常时显示对应的状态图标与提示信息。
-- **两级用量浮窗**：悬停在摘要栏上预览一级概览（生成速度、上下文剩余容量与分段进度条、缓存命中率）；点击可固定并展开二级明细（首字与流式耗时拆分、思考与正文 Token 占比、本轮多步汇总及整场会话累计输入输出）。
-- **每轮回复尾部统计**：在每条助手回复底部工具栏附带当轮模型、输入输出 Token、缓存命中率与生成速度，悬停可查看当轮详情拆解（同时支持主对话与右侧旁路提问面板）。
-- **可选 SSH 远程会话统计**：在开启 `modules.sshRemote` 并显式配置 `sshHosts` 时，可通过只读远程查询提取脱敏数值元数据，不在本地拷贝或落盘 `.db` 文件。
-
-### 3. 插件页设置与辅助功能
-- **双入口开关同步**：既可在 Antigravity 原生插件详情页（`技能与自定义 → 扩展插件 → Antigravity HUD`）查看 Sidecar 连接状态并管理全部子功能开关，也可在底部统计浮窗右下角展开快捷偏好栏即时切换，所有改动自动写回 `user/config.json`。
-- **快捷键与设置修复**：支持 `Ctrl/Cmd + -/=/0` 界面缩放快捷键，并包含设置弹窗路由死锁自动恢复。
+<p align="center">
+  <strong>English</strong> | <a href="README-ZH-Hans.md">简体中文</a>
+</p>
 
 ---
 
-## 工作原理
+**Antigravity HUD** is derived from and refactored based on [nkjDSLcvanv/antigravity-codex-theme](https://github.com/nkjDSLcvanv/antigravity-codex-theme) (MIT License; upstream also drew early inspiration from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)).
 
-1. **原生生命周期托管**：插件安装于 `~/.gemini/config/plugins/agy-hud/`。Antigravity 启动时由 `language_server` 自动拉起 `sidecars/daemon/agy-hud-sidecar.exe`（Windows 下无控制台黑框、无系统托盘图标，不注册系统开机计划任务），关闭软件或在插件页点击停用后进程即刻退出。
-2. **只读增量数据库解析**：Rust Sidecar 内置静态编译的 SQLite 3，按文件修改时间与大小签名节流，仅在会话数据变化时以只读模式增量读取 `~/.gemini/antigravity/conversations/*.db` 与 `language_server.log` 尾部重试记录，将结构化 JSON 指标通过本地 CDP WebSocket 推送至前端渲染。
-3. **外部文件热重载**：前端运行时脚本（`core/runtime/`）、样式（`core/styles/`）、词典（`core/i18n.json`）及用户配置（`user/`）均以普通文本文件保存在插件目录中，修改保存后约 `1 秒` 自动重新注入生效，日常调整样式或词条无需重新编译 Rust。
-4. **心跳检测与断连还原**：Sidecar 每秒向页面发送轻量心跳；当用户在原生插件页停用插件时，前端在约 `3.2 秒` 未收到心跳后自动清理所有注入样式与监听器，并将界面文本还原为英文原貌。
+Unlike the original theme-patching project, Antigravity HUD removes the Codex skin override and the OS-level background daemon. Instead, it preserves Antigravity's native Light/Dark appearance and runs as a standard Antigravity plugin backed by a native Rust Sidecar.
 
 ---
 
-## 环境要求与构建部署
+## Key Improvements & Features
 
-### 前置要求
-- **运行环境**：Windows 桌面端 Google Antigravity（启动快捷方式需带有 `--remote-debugging-port=0` 参数以开放本地调试端口；运行期不需要安装 Node.js）。
-- **源码构建环境**：Rust 工具链（`stable-x86_64-pc-windows-msvc`）及用于运行仓库构建脚本的 Node.js。
+Compared with `antigravity-codex-theme`, this project introduces a new backend architecture and a comprehensive set of telemetry, quota, localization, and typography capabilities:
 
-### 从源码编译并安装
+<p align="center">
+  <img src="readme-assets/consolidate/main-hud-EN.jpg" alt="Antigravity HUD Main Popover (Light & Dark)" width="760" />
+</p>
+
+### 1. Live Session Telemetry (`metrics`)
+
+- **Compact Status Summary**: Displays latest generation speed (`t/s`), context window utilization (`%`), and cache hit rate (`%`) right inside the input toolbar (or optionally in the top-right header of the main chat and Side Question panes).
+- **4-State Morphing Status Indicator**: Stays quiet when idle without placeholder dots or text. During active work, a shared-topology SVG indicator transitions smoothly across states: generating, waiting for response, executing tools, compacting context, retrying, or error.
+- **Two-Level Inspector Popover**:
+  - Hover to preview or click to pin the summary panel, then expand for full call and session metrics.
+  - **Current Context Breakdown**: Color-coded progress bar and itemized counts across 10 categories (`Tool Results`, `Assistant`, `System Prompt`, `System Tools`, `User Rules`, `Checkpoint`, `Skills`, `Subagents`, `User Input`, and `MCP Tools`).
+  - **Latency & Output Breakdown**: Splits response latency into `TTFT` and `Stream` duration, and splits turn output into `Think` and `Reply / Tools` tokens across steps.
+  - **Session Totals**: Tracks turns, model calls, context compactions, cumulative new vs. cached input, and cumulative output.
+  - **Quick Preferences Drawer**: Built-in footer drawer inside the popover to switch UI language, bar position, cache hit mode (`Session` vs. `Step`), or toggle the telemetry bar on the fly.
+- **Per-Message Footer & Hover Card**: Appends model name, input/output tokens, cache hit rate, and speed beneath each assistant reply (in both the main conversation and Side Question pane), with a hover card showing step count, context percentage, and token breakdown.
+- **Optional SSH Remote Telemetry**: When `modules.sshRemote` is enabled and `sshHosts` is configured, reads sanitized numeric session metadata from remote hosts without copying `.db` files locally.
+
+<p align="center">
+  <img src="readme-assets/consolidate/message-end-hud-EN.jpg" alt="Per-Message Telemetry Footer and Hover Card" width="620" />
+</p>
+
+### 2. Model Quota Monitoring & Planning (`quota`)
+
+- **Dynamic Pool Discovery**: Reads official quota summaries from the local Language Server (`GetUserStatus` / `RetrieveUserQuotaSummary`) and adapts dynamically to active subscription tiers (e.g., `Google AI Ultra · 5x`) and model pools (`Gemini Models`, `Claude & GPT Models`, or custom pools), showing remaining percentages and reset countdowns for weekly, 5-hour, and other cycle windows.
+- **Weekly Daily Budget Reference Line (Quota Planning)**: Displays daily reference ticks and today's target marker directly on the weekly limit progress bar. Supports both **Even** (7-day equal split) and **Custom** (Monday–Sunday daily weights) allocation modes in plugin settings, with hover tooltips comparing suggested cumulative usage against actual usage.
+- **Account Usage Attribution (`trackAccountUsage`)**: Designed for shared or family-group quota pools. Incrementally compares local SQLite conversation activity against official pool usage deltas to estimate local-account consumption versus external/group usage and pre-tracking baseline.
+
+### 3. Multi-Language Localization (`i18n`)
+
+<p align="center">
+  <img src="readme-assets/consolidate/main-hud-multilang.jpg" alt="Antigravity HUD Multi-Language Showcase" width="760" />
+</p>
+
+- **95%+ Estimated UI Coverage**: Ships with **2,900+ host UI entries** per language plus **255 HUD-specific strings**, covering settings, menus, sidebars, permission dialogs, subagent panels, and the Side Question pane.
+- **Four Languages Supported**: Native **English (`en`)**, **Simplified Chinese (`zh-CN`)**, **Traditional Chinese (Hong Kong) (`zh-HK`)**, and **Japanese (`ja`)**. Both Antigravity's interface and all HUD panels switch in sync.
+- **Non-Destructive Replacement**: Uses `WeakMap`-based in-place replacement on text nodes and attributes (`title`, `placeholder`, `aria-label`) without cloning DOM nodes or disrupting React event listeners. Switching back to English or disabling the plugin restores the original UI cleanly.
+- **Custom Overrides**: Supports user-defined additions and overrides via `user/i18n.override.json`.
+
+### 4. Independent Typography Controls (`typography`)
+
+- Toggleable font-size customization in the plugin settings card (turning it off immediately restores Antigravity's defaults):
+  - **Reply Font Size**: Adjustable from `12px` to `20px` (default `15px`, `0.5px` steps), scaling assistant reply text and headings proportionally.
+  - **UI Font Size**: Adjustable from `12px` to `18px` (default `14px`, `0.5px` steps), scaling sidebar, menu, and conversation control typography.
+
+---
+
+## Native Visual Design
+
+Antigravity HUD is designed to sit quietly inside the desktop client rather than looking like a separate overlay:
+
+- **Native Theme Alignment**: Reads Antigravity's own CSS variables (`--background`, `--foreground`, `--secondary-foreground`, `--muted-foreground`, `--glass`, `--glass-border`, `--border`, `--primary`) so popovers and settings cards match both Light and Dark modes automatically.
+- **Restrained Hierarchy**: Avoids nested card borders, dashed dividers, and unnecessary pill chrome, relying on clear typographic scale, spacing, and hairline separators. Status notices use soft borderless semantic tints.
+- **Continuous Micro-Animations**: Uses CSS Grid `0fr ↔ 1fr` layout transitions for smooth expansion/collapse, digit-by-digit odometer roll animations that only animate changed digits, smooth segmented bar transitions, and shared-topology SVG morphing between active states.
+- **Clean Typography**: Pairs `"Google Sans Flex"` / `"Google Sans"` for Latin text and numerals with native system UI fonts for CJK scripts, with `font-synthesis-weight: none` to prevent artificial faux-bolding.
+
+---
+
+## Performance & Lightweight Architecture
+
+- **Native Rust Sidecar**: Written in Rust with statically bundled SQLite (`rusqlite`), `tungstenite` WebSocket, zero external HTTP/TLS crates, and zero runtime dependency on Node.js. Release binary size is ~`2.6 MB` (~`1.2 MB` packaged ZIP).
+- **Low Memory Footprint**: Active runtime memory is approximately **13 MB private memory** (~20 MB working set) while connected to Antigravity and polling telemetry.
+- **Host-Managed Lifecycle**: Registered via `sidecar.json` inside the plugin directory. Antigravity spawns `agy-hud-sidecar` automatically on startup and terminates it immediately when Antigravity exits or the plugin is disabled—no Windows Scheduled Tasks, no persistent background services, no tray icon, and no popup console windows (`windows_subsystem = "windows"` + `CREATE_NO_WINDOW`).
+- **Throttled Read-Only Access**: Uses `1s` sync intervals with file `mtime`/`size` signature caching, skipping unchanged conversation databases and opening `.db` files strictly with `SQLITE_OPEN_READ_ONLY | SQLITE_OPEN_NO_MUTEX`.
+- **Clean Watchdog Teardown**: Sends a `1s` heartbeat over CDP; if disconnected or disabled for ~`3.2s`, the frontend automatically tears down injected styles, observers, and timers and restores the original English UI.
+- **Hot-Reloadable Text Assets**: `core/` and `user/` files remain plain text inside the plugin directory and hot-reload within ~`1s` after saving.
+
+---
+
+## Installation (Plugin ZIP)
+
+1. Download the release archive (`agy-hud-v*.zip`) and extract it into `~/.gemini/config/plugins/`, preserving the `agy-hud/` directory structure (so `plugin.json` is located at `~/.gemini/config/plugins/agy-hud/plugin.json`).
+   - *Upgrading*: Overwrite the existing folder, or back up your `user/` folder beforehand to keep custom configurations.
+2. Open Antigravity, go to **Customizations → Installed**, and enable **Antigravity HUD**.
+3. On first launch, the Sidecar automatically adds `--remote-debugging-port=0` to user-level Antigravity launch entries/shortcuts. If the HUD does not appear immediately, open the **Restart & Enable HUD** pane in the right sidebar and click the one-click restart button (or fully quit Antigravity from the system tray and reopen it).
+
+> **Migrating from legacy `antigravity-codex-theme`?**  
+> If you previously installed the old Node.js daemon or scheduled task, remove the old service (or run `npm run legacy:retire` from this repository) before enabling the plugin.
+
+---
+
+## Building & Deploying from Source
+
+If you want to clone the repository, inspect the code, or build from source:
+
+### Prerequisites
+
+- **Rust toolchain** (e.g., `stable-x86_64-pc-windows-msvc` on Windows; Cargo & `rustc`)
+- **Node.js `>= 22.13.0`** (used only for repository build/sync/packaging scripts; not required at runtime)
+- **Google Antigravity Desktop**
+
+### Build & Install Commands
 
 ```bash
-# 1. 若此前安装过旧版 Node 常驻服务，先执行一次清理（会保留快捷方式的 --remote-debugging-port=0 参数）
+# 1. Clone the repository
+git clone <your-repo-url>
+cd Antigravity-HUD-dev
+
+# 2. (Optional) Retire legacy Node.js daemon / scheduled tasks if migrating from older versions
 npm run legacy:retire
 
-# 2. 编译 Rust Sidecar Release 二进制并部署至 ~/.gemini/config/plugins/agy-hud
+# 3. Build the Rust Sidecar release binary and deploy to ~/.gemini/config/plugins/agy-hud
 npm run plugin:install -- --sync-user
 
-# 3. 查看 Sidecar 运行状态、内存占用与窗口挂载结果
+# 4. Check running Sidecar process, memory usage, and CDP attachment status
 npm run plugin:status
 ```
 
-### 日常开发维护命令
+### Development & Maintenance Scripts
 
-| 命令 | 说明 |
+| Command | Description |
 | :--- | :--- |
-| `npm run plugin:sync` | 仅将开发目录 `core/` 与 `user/` 的修改同步至插件目录（不重新编译 Rust，约 1 秒热重载生效） |
-| `npm run plugin:install` | 重新编译 Rust Sidecar 并更新插件目录（保留插件目录已有的 `user/*` 配置；覆盖同步时附加 `-- --sync-user`） |
-| `npm run plugin:status` | 检查 `agy-hud-sidecar.exe` 进程状态、内存占用、心跳延迟与 CDP 连接情况 |
-| `npm run rust:test` | 运行 `rust-daemon/` 单元测试 |
-| `npm run check` | 检查前端 `core/runtime/*.js` 拼接语法 |
-| `npm run legacy:retire` | 停止并移除旧版 Node 守护进程、Windows 计划任务与旧运行目录 |
+| `npm run plugin:sync` | Sync changes in `core/` (and `user/` with `-- --sync-user`) to the plugin folder without recompiling Rust (~1s hot-reload) |
+| `npm run plugin:install` | Rebuild the Rust Sidecar release binary and update the plugin folder (preserves existing `user/*` unless `-- --sync-user` or `-- --sync-config` is passed) |
+| `npm run plugin:pack` | Build a portable, pure-ZIP release archive into `dist/` |
+| `npm run plugin:status` | Inspect running `agy-hud-sidecar` processes, memory footprint, heartbeat age, and CDP target state |
+| `npm run rust:test` | Run unit tests in `rust-daemon/` |
+| `npm run check` | Syntax-check concatenated `core/runtime/*.js` scripts and `.mjs` tooling |
+| `npm run test` | Run Node-based frontend unit tests (`tests/*.test.mjs`) |
+| `npm run dev:studio:start` | Start the local browser Dev Studio (`http://127.0.0.1:4390`) for UI/style iteration |
 
 ---
 
-## 自定义配置（`user/` 目录）
+## User Configuration (`user/` Directory)
 
-部署后，个人配置文件位于 `~/.gemini/config/plugins/agy-hud/user/`，直接编辑保存后约 `1 秒` 自动热重载生效：
+After installation, personal settings live at `~/.gemini/config/plugins/agy-hud/user/` and hot-reload within ~`1s` on save (most options can also be toggled directly from the Antigravity plugin settings page):
 
-- **`config.json`**：功能模块与显示偏好配置
-  - `telemetryLayout`：`"compact"`（默认紧凑显示）或 `"detailed"`（详细显示）
-  - `telemetryCacheMode`：`"session"`（会话累计缓存命中率）或 `"step"`（最近单步缓存命中率）
-  - `contextLimit`：`"auto"`（优先读取模型原生上限）或手动指定最大上下文 Token 数
-  - `modules`：独立控制 `i18n`、`metrics`、`sshRemote`、`deadlockHealer`、`zoomShortcuts`、`customCss`、`customJs` 布尔开关
-  - `sshHosts`：配合 `modules.sshRemote: true` 使用的远端主机列表（如 `["dev-server"]`，默认为空）
-- **`i18n.override.json`**：自定义或覆盖界面中文翻译词条。
-- **`custom.css`**：自定义界面与浮窗样式覆写。
-- **`custom.js`**：可选前端扩展脚本钩子（支持通过 `ctx.onCleanup(fn)` 注册热重载清理回调）。
+- `config.json`: Feature toggles, language (`zh-CN` / `zh-HK` / `ja` / `en`), bar placement (`bottom` / `top-right`), cache mode (`session` / `step`), typography sizes, weekly quota daily budget weights, and SSH host list.
+- `i18n.override.json`: Custom translation overrides or additional UI entries.
+- `custom.css`: Custom CSS overrides.
+- `custom.js`: Optional frontend extension hook (supports `ctx.onCleanup(fn)` for clean hot-reloads).
 
 ---
 
-## 停用与卸载
+## License & Acknowledgments
 
-- **临时停用 / 重新启用**：在 Antigravity 内打开「技能与自定义 → 扩展插件 → Antigravity HUD」，切换顶部开关即可实时停用（约 3 秒自动恢复原版英文界面）或重新启用，无需重启软件。
-- **卸载插件**：先在插件页停用 Antigravity HUD，随后删除 `~/.gemini/config/plugins/agy-hud` 目录（如需保留个人词条或样式，可提前备份其中的 `user/` 文件夹）。
-
----
-
-## 目录结构
-
-```text
-Antigravity-HUD-dev/
-├── rust-daemon/        # Rust Sidecar 守护进程源码（配置打包、CDP 通信、SQLite 与 Protobuf 解析）
-├── plugin/             # Antigravity 插件清单（plugin.json）、图标与 Sidecar 配置模板
-├── core/
-│   ├── i18n.json       # 中文界面词典
-│   ├── runtime/        # 注入浏览器端的前端脚本（状态探测、HTML 渲染、汉化引擎、设置面板）
-│   └── styles/         # 统计仪表盘与设置面板基础样式
-├── user/               # 默认用户配置与样式覆写模板
-├── scripts/            # 开发期构建、同步、状态诊断与旧版清理脚本
-└── LICENSE             # MIT 开源协议
-```
-
----
-
-## 致谢与开源协议
-
-本项目基于 [nkjDSLcvanv/antigravity-codex-theme](https://github.com/nkjDSLcvanv/antigravity-codex-theme)（MIT License）衍生开发（上游早期调研亦参考了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)），在此基础上移除了主题换肤与系统级常驻服务，将后台重构为原生 Rust Plugin Sidecar 并调整为贴合宿主原生外观的界面组件。
-
-本项目遵循 [MIT License](LICENSE) 开源。
+- Based on [nkjDSLcvanv/antigravity-codex-theme](https://github.com/nkjDSLcvanv/antigravity-codex-theme) (MIT License), with early upstream inspiration from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch).
+- Licensed under the [MIT License](LICENSE).

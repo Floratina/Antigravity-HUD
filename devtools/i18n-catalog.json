@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-29T05:32:19.410Z",
+  "generatedAt": "2026-11-29T06:39:10.828Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -44437,6 +44437,531 @@
       "source": "dom-engine",
       "liveSeen": false,
       "liveDomContext": "弹出对话框「Open SSH Host」内的 <p> · #ssh-connect-dialog"
+    },
+    "Welcome to Antigravity!": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "欢迎使用 Antigravity！",
+      "lastTranslations": {
+        "zh-CN": "欢迎使用 Antigravity！",
+        "zh-HK": "歡迎使用 Antigravity！",
+        "ja": "Antigravity へようこそ！"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Welcome to Antigravity Insiders!": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "欢迎使用 Antigravity Insiders！",
+      "lastTranslations": {
+        "zh-CN": "欢迎使用 Antigravity Insiders！",
+        "zh-HK": "歡迎使用 Antigravity Insiders！",
+        "ja": "Antigravity Insiders へようこそ！"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sign in": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "登录",
+      "lastTranslations": {
+        "zh-CN": "登录",
+        "zh-HK": "登入",
+        "ja": "サインイン"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sign In": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "登录",
+      "lastTranslations": {
+        "zh-CN": "登录",
+        "zh-HK": "登入",
+        "ja": "サインイン"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sign out": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "注销",
+      "lastTranslations": {
+        "zh-CN": "注销",
+        "zh-HK": "登出",
+        "ja": "サインアウト"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sign in required.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "需要登录。",
+      "lastTranslations": {
+        "zh-CN": "需要登录。",
+        "zh-HK": "需要登入。",
+        "ja": "サインインが必要です。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Continue with SSO": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "通过单点登录继续",
+      "lastTranslations": {
+        "zh-CN": "通过单点登录继续",
+        "zh-HK": "透過單一登入繼續",
+        "ja": "SSO で続行"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sign In with SSO": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "使用单点登录",
+      "lastTranslations": {
+        "zh-CN": "使用单点登录",
+        "zh-HK": "使用單一登入",
+        "ja": "SSO でサインイン"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "and sign in again.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "并重新登录。",
+      "lastTranslations": {
+        "zh-CN": "并重新登录。",
+        "zh-HK": "並重新登入。",
+        "ja": "してから再度サインインしてください。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Privacy Notice": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "隐私声明",
+      "lastTranslations": {
+        "zh-CN": "隐私声明",
+        "zh-HK": "私隱聲明",
+        "ja": "プライバシー通知"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "(excluding product analytics data)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "（不含产品分析数据）",
+      "lastTranslations": {
+        "zh-CN": "（不含产品分析数据）",
+        "zh-HK": "（不含產品分析數據）",
+        "ja": "（プロダクト分析データを除く）"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "does not collect any of your prompts, content, or model responses but does collect general usage patterns such as feature adoption and active user counts (“product analytics”). Telemetry data will be handled in accordance with the Google Privacy Policy.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "不会收集您的任何提示词、内容或模型回复，但会收集常规使用模式，例如功能采用情况和活跃用户数（“产品分析”）。遥测数据将按照 Google 隐私权政策进行处理。",
+      "lastTranslations": {
+        "zh-CN": "不会收集您的任何提示词、内容或模型回复，但会收集常规使用模式，例如功能采用情况和活跃用户数（“产品分析”）。遥测数据将按照 Google 隐私权政策进行处理。",
+        "zh-HK": "不會收集您的任何提示詞、內容或模型回覆，但會收集一般使用模式，例如功能採用情況和活躍用戶數（「產品分析」）。遙測數據將按照 Google 私隱權政策進行處理。",
+        "ja": "はプロンプト、コンテンツ、モデルの応答を一切収集しませんが、機能の利用状況やアクティブユーザー数などの一般的な使用パターン（「プロダクト分析」）を収集します。テレメトリデータは Google プライバシー ポリシーに従って取り扱われます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "says.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "的回复。",
+      "lastTranslations": {
+        "zh-CN": "的回复。",
+        "zh-HK": "的回覆。",
+        "ja": "の回答に影響を与えたりすることはありません。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "’s agents are powerful and will help you get a lot done better and faster than before, but still make sure to verify the actions taken by the agent.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "的智能体能力强大，能助您更高效地完成更多工作，但仍请务必核实智能体执行的各项操作。",
+      "lastTranslations": {
+        "zh-CN": "的智能体能力强大，能助您更高效地完成更多工作，但仍请务必核实智能体执行的各项操作。",
+        "zh-HK": "的智能體能力強大，能助您更高效地完成更多工作，但仍請務必核實智能體執行的各項操作。",
+        "ja": "のエージェントは強力で、これまで以上に多くの作業を速く正確に進められますが、エージェントが実行した操作は必ず確認してください。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "does not collect any of your prompts, content, or model responses but will still collect general usage patterns (e.g., feature adoption, active user counts).": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "不会收集您的任何提示词、内容或模型回复，但仍会收集常规使用模式（例如功能采用情况和活跃用户数）。",
+      "lastTranslations": {
+        "zh-CN": "不会收集您的任何提示词、内容或模型回复，但仍会收集常规使用模式（例如功能采用情况和活跃用户数）。",
+        "zh-HK": "不會收集您的任何提示詞、內容或模型回覆，但仍會收集一般使用模式（例如功能採用情況和活躍用戶數）。",
+        "ja": "はプロンプト、コンテンツ、モデルの応答を一切収集しませんが、一般的な使用パターン（機能の利用状況やアクティブユーザー数など）は引き続き収集します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Help us improve Antigravity.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "帮助我们改进 Antigravity。",
+      "lastTranslations": {
+        "zh-CN": "帮助我们改进 Antigravity。",
+        "zh-HK": "協助我們改進 Antigravity。",
+        "ja": "Antigravity の改善にご協力ください。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Help us improve Antigravity Insiders.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "帮助我们改进 Antigravity Insiders。",
+      "lastTranslations": {
+        "zh-CN": "帮助我们改进 Antigravity Insiders。",
+        "zh-HK": "協助我們改進 Antigravity Insiders。",
+        "ja": "Antigravity Insiders の改善にご協力ください。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Allow Google to collect and use your Interactions data, subject to the": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "允许 Google 收集并使用您的交互数据，相关处理遵循",
+      "lastTranslations": {
+        "zh-CN": "允许 Google 收集并使用您的交互数据，相关处理遵循",
+        "zh-HK": "允許 Google 收集並使用您的互動數據，相關處理遵循",
+        "ja": "Google によるインタラクションデータの収集・利用を許可します（適用規約："
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    ". You can control this from your settings at any point.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "。您可随时在设置中调整此选项。",
+      "lastTranslations": {
+        "zh-CN": "。您可随时在设置中调整此选项。",
+        "zh-HK": "。您可隨時在設定中調整此選項。",
+        "ja": "）。この設定はいつでも変更できます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "We apologize for the inconvenience. Please try again later.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "给您带来不便，深表歉意，请稍后重试。",
+      "lastTranslations": {
+        "zh-CN": "给您带来不便，深表歉意，请稍后重试。",
+        "zh-HK": "為您帶來不便，深表歉意，請稍後重試。",
+        "ja": "ご不便をおかけして申し訳ありません。しばらくしてからもう一度お試しください。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Submit Appeal": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "提交申诉",
+      "lastTranslations": {
+        "zh-CN": "提交申诉",
+        "zh-HK": "提交申訴",
+        "ja": "異議申し立てを送信"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Verify": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "立即验证",
+      "lastTranslations": {
+        "zh-CN": "立即验证",
+        "zh-HK": "立即驗證",
+        "ja": "確認する"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sorry, this account is ineligible to use Antigravity": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "抱歉，当前帐户暂不符合 Antigravity 的使用资格",
+      "lastTranslations": {
+        "zh-CN": "抱歉，当前帐户暂不符合 Antigravity 的使用资格",
+        "zh-HK": "抱歉，目前帳戶暫不符合 Antigravity 的使用資格",
+        "ja": "申し訳ありませんが、このアカウントは Antigravity の利用対象外です"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sorry, this account is ineligible to use Antigravity Insiders": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "抱歉，当前帐户暂不符合 Antigravity Insiders 的使用资格",
+      "lastTranslations": {
+        "zh-CN": "抱歉，当前帐户暂不符合 Antigravity Insiders 的使用资格",
+        "zh-HK": "抱歉，目前帳戶暫不符合 Antigravity Insiders 的使用資格",
+        "ja": "申し訳ありませんが、このアカウントは Antigravity Insiders の利用対象外です"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Further action is required to use Antigravity": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "需要完成进一步验证方可使用 Antigravity",
+      "lastTranslations": {
+        "zh-CN": "需要完成进一步验证方可使用 Antigravity",
+        "zh-HK": "需要完成進一步驗證方可使用 Antigravity",
+        "ja": "Antigravity を使用するには追加の手続きが必要です"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Further action is required to use Antigravity Insiders": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "需要完成进一步验证方可使用 Antigravity Insiders",
+      "lastTranslations": {
+        "zh-CN": "需要完成进一步验证方可使用 Antigravity Insiders",
+        "zh-HK": "需要完成進一步驗證方可使用 Antigravity Insiders",
+        "ja": "Antigravity Insiders を使用するには追加の手続きが必要です"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Learn more by visiting our": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "了解更多详情，请访问我们的",
+      "lastTranslations": {
+        "zh-CN": "了解更多详情，请访问我们的",
+        "zh-HK": "了解更多詳情，請瀏覽我們的",
+        "ja": "詳細については以下をご覧ください："
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Authenticating...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "正在验证身份...",
+      "lastTranslations": {
+        "zh-CN": "正在验证身份...",
+        "zh-HK": "正在驗證身分...",
+        "ja": "認証中..."
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "There was an error with your authentication. To log in, click": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "身份验证发生错误。如需登录，请点击",
+      "lastTranslations": {
+        "zh-CN": "身份验证发生错误。如需登录，请点击",
+        "zh-HK": "身分驗證發生錯誤。如需登入，請按",
+        "ja": "認証エラーが発生しました。ログインするには"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "here": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "此处",
+      "lastTranslations": {
+        "zh-CN": "此处",
+        "zh-HK": "此處",
+        "ja": "こちら"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "To use the agent, please login": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "如需使用智能体，请点击登录：",
+      "lastTranslations": {
+        "zh-CN": "如需使用智能体，请点击登录：",
+        "zh-HK": "如需使用智能體，請按此登入：",
+        "ja": "エージェントを使用するにはログインしてください："
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Log in to use the agent": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "登录后即可使用智能体",
+      "lastTranslations": {
+        "zh-CN": "登录后即可使用智能体",
+        "zh-HK": "登入後即可使用智能體",
+        "ja": "エージェントを使用するにはログインしてください"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "You are logged in using environment credentials and cannot sign out from the application.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "当前使用环境凭据登录，无法在应用内注销。",
+      "lastTranslations": {
+        "zh-CN": "当前使用环境凭据登录，无法在应用内注销。",
+        "zh-HK": "目前使用環境憑證登入，無法在應用程式內登出。",
+        "ja": "環境認証情報でログインしているため、アプリからサインアウトできません。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "You cannot sign out from Remote Control. Please sign out on your local application.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "无法在远程控制中注销，请在本地桌面应用中执行注销。",
+      "lastTranslations": {
+        "zh-CN": "无法在远程控制中注销，请在本地桌面应用中执行注销。",
+        "zh-HK": "無法在遠端控制中登出，請在本機桌面應用程式中執行登出。",
+        "ja": "リモートコントロールからはサインアウトできません。ローカルのアプリからサインアウトしてください。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Your organization has run out of Antigravity funds. Prompt generation is paused until your administrator adds funds.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "您所在组织的 Antigravity 额度资金已用尽，在管理员补充资金前将暂停生成回复。",
+      "lastTranslations": {
+        "zh-CN": "您所在组织的 Antigravity 额度资金已用尽，在管理员补充资金前将暂停生成回复。",
+        "zh-HK": "您所屬組織的 Antigravity 額度資金已用盡，在管理員補充資金前將暫停生成回覆。",
+        "ja": "組織の Antigravity 残高が不足しています。管理者が資金を追加するまで生成は一時停止されます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
     }
   },
   "discovered": {
