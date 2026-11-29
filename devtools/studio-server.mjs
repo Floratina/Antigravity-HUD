@@ -1599,6 +1599,28 @@ ${STUDIO_FONTS_HEAD_HTML}
     };
     Object.assign(E.MODULES, window.__ag_hud_runtime_cfg.modules);
 
+    var applyStageTypo = function (rawTypo) {
+      var root = document.documentElement;
+      var t = rawTypo && typeof rawTypo === 'object' ? rawTypo : null;
+      if (!t || !t.enabled) {
+        root.removeAttribute('data-ag-custom-typography');
+        root.style.removeProperty('--ag-ui-font-size');
+        root.style.removeProperty('--ag-ui-font-scale');
+        root.style.removeProperty('--ag-reply-font-size');
+        root.style.removeProperty('--ag-reply-font-scale');
+        return;
+      }
+      var uiPx = Math.max(12, Math.min(18, Number(t.uiFontSize) || 14));
+      var repPx = Math.max(12, Math.min(20, Number(t.replyFontSize) || 15));
+      root.setAttribute('data-ag-custom-typography', '1');
+      root.style.setProperty('--ag-ui-font-size', uiPx + 'px');
+      root.style.setProperty('--ag-ui-font-scale', String(+(uiPx / 14).toFixed(6)));
+      root.style.setProperty('--ag-reply-font-size', repPx + 'px');
+      root.style.setProperty('--ag-reply-font-scale', String(+(repPx / 14).toFixed(6)));
+    };
+    window.__ag_apply_typography = applyStageTypo;
+    applyStageTypo(window.__ag_hud_runtime_cfg.typography);
+
     if (card && E.buildHudPluginCardInnerHtml) {
       card.innerHTML = E.buildHudPluginCardInnerHtml();
       if (E.syncAllHudConfigControls) E.syncAllHudConfigControls(card);

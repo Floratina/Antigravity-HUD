@@ -43,7 +43,7 @@
   flex: 1 1 0% !important;
   max-width: max-content !important;
   min-width: 0 !important;
-  height: 24px !important;
+  height: calc(24px * var(--ag-ui-font-scale, 1)) !important;
   margin-left: auto;
   margin-right: auto;
   padding: 0 12px !important;
@@ -51,7 +51,7 @@
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 350 !important;
   letter-spacing: 0 !important;
   line-height: 1.2 !important;
@@ -92,7 +92,7 @@
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 350 !important;
   letter-spacing: 0 !important;
   line-height: 1.35 !important;
@@ -109,8 +109,8 @@
 
 :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-metric-ico {
   display: block !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: calc(14px * var(--ag-ui-font-scale, 1)) !important;
+  height: calc(14px * var(--ag-ui-font-scale, 1)) !important;
   flex-shrink: 0 !important;
   opacity: 0.72 !important;
   transition: opacity 0.14s ease !important;
@@ -126,9 +126,9 @@
   box-sizing: border-box !important;
   width: calc(100% - 8px) !important;
   max-width: calc(100% - 8px) !important;
-  height: 25px !important;
-  min-height: 25px !important;
-  max-height: 25px !important;
+  height: calc(25px * var(--ag-ui-font-scale, 1)) !important;
+  min-height: calc(25px * var(--ag-ui-font-scale, 1)) !important;
+  max-height: calc(25px * var(--ag-ui-font-scale, 1)) !important;
   margin: 2px 4px 1px 4px !important;
   padding: 2px 4px 0 6px !important;
   justify-content: flex-start !important;
@@ -145,9 +145,9 @@
   flex: 0 0 auto !important;
   width: auto !important;
   max-width: max-content !important;
-  height: 28px !important;
-  min-height: 28px !important;
-  max-height: 28px !important;
+  height: calc(28px * var(--ag-ui-font-scale, 1)) !important;
+  min-height: calc(28px * var(--ag-ui-font-scale, 1)) !important;
+  max-height: calc(28px * var(--ag-ui-font-scale, 1)) !important;
   padding: 0 8px !important;
   margin: 0 4px 0 0 !important;
   border: none !important;
@@ -398,7 +398,7 @@
   position: fixed;
   z-index: 2147483647;
   box-sizing: border-box;
-  width: min(388px, calc(100vw - 24px)) !important;
+  width: min(calc(388px * var(--ag-ui-font-scale, 1)), calc(100vw - 24px)) !important;
   padding: 12px 0 9px !important;
   border-radius: 14px !important;
   background-color: var(--ag-tt-bg) !important;
@@ -407,7 +407,7 @@
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
-  font-size: 13px !important;
+  font-size: calc(13px * var(--ag-ui-font-scale, 1)) !important;
   line-height: 1.45 !important;
   color: var(--ag-tt-ink) !important;
   text-align: left;
@@ -599,7 +599,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-hdr-left {
-  font-size: 13px !important;
+  font-size: calc(13px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-2) !important;
   letter-spacing: 0 !important;
 }
@@ -611,7 +611,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-live-chip {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-brand) !important;
   background-color: var(--ag-tt-brand-bg) !important;
   padding: 1px 7px !important;
@@ -694,7 +694,7 @@
   box-shadow: none !important;
   background-color: rgba(245, 158, 11, 0.10) !important;
   color: var(--ag-tt-ink-2) !important;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   line-height: 1.5 !important;
   opacity: 0;
   transform: translateY(-3px);
@@ -780,7 +780,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-wait-note code {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   background-color: transparent !important;
   color: var(--ag-tt-ink) !important;
   padding: 0 !important;
@@ -809,7 +809,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-bento-lbl {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
   margin-bottom: 2px !important;
   white-space: nowrap;
@@ -822,7 +822,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-bento-val {
-  font-size: 19px !important;
+  font-size: calc(19px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 500 !important;
   line-height: 1.15 !important;
   letter-spacing: -0.015em !important;
@@ -836,7 +836,7 @@
 #ag-live-metrics-tooltip .ag-tt-pill {
   display: inline-block;
   padding: 0;
-  font-size: 19px !important;
+  font-size: calc(19px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 500 !important;
   line-height: 1.15 !important;
   letter-spacing: -0.015em !important;
@@ -849,12 +849,12 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-bento-unit {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
 }
 
 #ag-live-metrics-tooltip .ag-tt-bento-sub {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
   margin-top: 2px !important;
   white-space: nowrap;
@@ -874,7 +874,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 12.5px !important;
+  font-size: calc(12.5px * var(--ag-ui-font-scale, 1)) !important;
   margin-bottom: 4.5px !important;
 }
 
@@ -884,7 +884,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-bar-meta {
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-2) !important;
   white-space: nowrap;
 }
@@ -916,7 +916,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 4.5px !important;
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-2) !important;
 }
 
@@ -977,7 +977,7 @@
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   line-height: 1.4 !important;
 }
 
@@ -1074,7 +1074,7 @@
 
 #ag-live-metrics-tooltip .ag-tt-grid-2 .ag-tt-legend {
   flex-wrap: wrap !important;
-  font-size: 11px !important;
+  font-size: calc(11px * var(--ag-ui-font-scale, 1)) !important;
   gap: 4px;
 }
 
@@ -1082,7 +1082,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
   margin: 10px 0 7px !important;
   padding-top: 9px !important;
@@ -1112,13 +1112,13 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-quota-title {
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 400 !important;
   color: var(--ag-tt-ink-3) !important;
 }
 
 #ag-live-metrics-tooltip .ag-tt-quota-tier {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
   white-space: nowrap;
 }
@@ -1137,7 +1137,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-quota-col-hdr {
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 500 !important;
   color: var(--ag-tt-ink) !important;
   line-height: 1.3 !important;
@@ -1158,7 +1158,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   line-height: 1.3 !important;
 }
 
@@ -1235,7 +1235,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-quota-sub {
-  font-size: 10.5px !important;
+  font-size: calc(10.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
   line-height: 1.3 !important;
   white-space: nowrap;
@@ -1244,7 +1244,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-quota-acct {
-  font-size: 10.5px !important;
+  font-size: calc(10.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-2) !important;
   line-height: 1.3 !important;
   white-space: nowrap;
@@ -1253,7 +1253,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-quota-empty {
-  font-size: 10.5px !important;
+  font-size: calc(10.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
 }
 
@@ -1304,7 +1304,7 @@
 }
 
 #ag-live-metrics-tooltip .ag-tt-footer-summary {
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-3) !important;
   white-space: nowrap;
   overflow: hidden;
@@ -1328,7 +1328,7 @@
   padding: 2px 6px;
   border-radius: 5px;
   font-family: inherit !important;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   line-height: 1.3 !important;
   color: var(--ag-tt-brand) !important;
   cursor: pointer;
@@ -1385,7 +1385,7 @@
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 350 !important;
   line-height: 1.25 !important;
   letter-spacing: 0 !important;
@@ -1416,7 +1416,7 @@
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   font-weight: 350 !important;
   letter-spacing: 0 !important;
   min-width: 0;
@@ -1433,8 +1433,8 @@
 
 .ag-turn-metrics .ag-metric-ico {
   display: block !important;
-  width: 14px !important;
-  height: 14px !important;
+  width: calc(14px * var(--ag-ui-font-scale, 1)) !important;
+  height: calc(14px * var(--ag-ui-font-scale, 1)) !important;
   flex-shrink: 0 !important;
   opacity: 0.72 !important;
   transition: opacity 0.14s ease !important;
@@ -1466,8 +1466,8 @@
   z-index: 2147483647;
   box-sizing: border-box;
   width: max-content;
-  min-width: 324px !important;
-  max-width: min(620px, calc(100vw - 24px)) !important;
+  min-width: calc(324px * var(--ag-ui-font-scale, 1)) !important;
+  max-width: min(calc(620px * var(--ag-ui-font-scale, 1)), calc(100vw - 24px)) !important;
   padding: 10px 13px !important;
   border-radius: 12px !important;
   background-color: var(--ag-tmt-bg) !important;
@@ -1476,7 +1476,7 @@
   font-family: var(--ag-native-font) !important;
   font-variant-numeric: normal !important;
   font-synthesis-weight: none !important;
-  font-size: 12.5px !important;
+  font-size: calc(12.5px * var(--ag-ui-font-scale, 1)) !important;
   line-height: 1.5 !important;
   color: var(--ag-tmt-ink) !important;
   text-align: left;
@@ -1541,12 +1541,12 @@
 }
 
 #ag-turn-metrics-tooltip .ag-tmt-model {
-  font-size: 13px !important;
+  font-size: calc(13px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tmt-ink) !important;
 }
 
 #ag-turn-metrics-tooltip .ag-tmt-chip {
-  font-size: 11.5px !important;
+  font-size: calc(11.5px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tmt-ink-3) !important;
   background-color: transparent !important;
   padding: 0 !important;
@@ -1569,14 +1569,14 @@
 }
 
 #ag-turn-metrics-tooltip .ag-tmt-lbl {
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tmt-ink-3) !important;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 #ag-turn-metrics-tooltip .ag-tmt-val {
-  font-size: 12px !important;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tmt-ink) !important;
   text-align: right;
   word-break: keep-all;
