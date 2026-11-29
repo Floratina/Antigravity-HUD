@@ -507,6 +507,7 @@ async function inspectLiveWindow() {
                 preset: document.documentElement ? document.documentElement.getAttribute('data-ag-preset') : null,
                 themeMode: document.documentElement ? document.documentElement.getAttribute('data-ag-theme-mode') : null,
                 pageType: document.documentElement ? document.documentElement.getAttribute('data-ag-page-type') : null,
+                locale: window.__ag_i18n_locale || window.__ag_hud_runtime_cfg?.language || null,
                 dictCount: window.__ag_i18n_dict ? Object.keys(window.__ag_i18n_dict).length : 0,
                 protoSafe: window.__ag_i18n_dict ? Object.getPrototypeOf(window.__ag_i18n_dict) === null : false,
                 modules: window.__AG_CODEX_CTX__ ? window.__AG_CODEX_CTX__.modules : null,
@@ -680,10 +681,18 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
   }
   copyDirClean(path.join(pluginSrc, 'assets'), path.join(PLUGIN_TARGET_DIR, 'assets'));
 
-  // 2. Copy hot-reloadable frontend core assets (`i18n.json`, `runtime/*.js`, `styles/*.css`)
+  // 2. Copy hot-reloadable frontend core assets (`locales/{app,hud}/*.json`, `runtime/*.js`, `styles/*.css`)
   const targetCore = path.join(PLUGIN_TARGET_DIR, 'core');
   fs.mkdirSync(targetCore, { recursive: true });
-  fs.copyFileSync(path.join(ROOT_DIR, 'core', 'i18n.json'), path.join(targetCore, 'i18n.json'));
+  try {
+    const legacyI18nFile = path.join(targetCore, 'i18n.json');
+    if (fs.existsSync(legacyI18nFile)) fs.unlinkSync(legacyI18nFile);
+  } catch {}
+  copyDirClean(
+    path.join(ROOT_DIR, 'core', 'locales'),
+    path.join(targetCore, 'locales'),
+    (name, entry) => entry.isDirectory() || name.endsWith('.json')
+  );
   copyDirClean(
     path.join(ROOT_DIR, 'core', 'runtime'),
     path.join(targetCore, 'runtime'),
@@ -731,6 +740,10 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
       if (typeof cfg.enabled !== 'boolean') cfg.enabled = true;
       delete cfg.telemetryLayout;
       if (!cfg.modules || typeof cfg.modules !== 'object') cfg.modules = {};
+      if (typeof cfg.language !== 'string' || !['zh-CN', 'zh-HK', 'ja', 'en'].includes(cfg.language)) {
+        cfg.language = cfg.modules.i18n === false ? 'en' : 'zh-CN';
+      }
+      cfg.modules.i18n = cfg.language !== 'en';
       cfg.modules.theme = false;
       cfg.modules.cdpAutoRelaunch = false;
       fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
@@ -945,10 +958,14 @@ function runPack({ skipBuild = false } = {}) {
   }
   copyDirClean(path.join(pluginSrc, 'assets'), path.join(stageRoot, 'assets'));
 
-  // 2. Core runtime & styles
+  // 2. Core locales, runtime & styles
   const stageCore = path.join(stageRoot, 'core');
   fs.mkdirSync(stageCore, { recursive: true });
-  fs.copyFileSync(path.join(ROOT_DIR, 'core', 'i18n.json'), path.join(stageCore, 'i18n.json'));
+  copyDirClean(
+    path.join(ROOT_DIR, 'core', 'locales'),
+    path.join(stageCore, 'locales'),
+    (name, entry) => entry.isDirectory() || name.endsWith('.json')
+  );
   copyDirClean(
     path.join(ROOT_DIR, 'core', 'runtime'),
     path.join(stageCore, 'runtime'),

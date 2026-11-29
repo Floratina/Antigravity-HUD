@@ -23,12 +23,41 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const UI_DIR = path.join(__dirname, 'ui');
-const I18N_PATH = path.join(ROOT_DIR, 'core', 'i18n.json');
+const APP_LOCALES_DIR = path.join(ROOT_DIR, 'core', 'locales', 'app');
+const HUD_LOCALES_DIR = path.join(ROOT_DIR, 'core', 'locales', 'hud');
+const I18N_PATH = path.join(APP_LOCALES_DIR, 'zh-CN.json');
 const CATALOG_PATH = path.join(__dirname, 'i18n-catalog.json');
 const BUNDLE_BASELINE_PATH = path.join(__dirname, 'i18n-bundle-baseline.json');
 const PID_PATH = path.join(__dirname, '.studio.pid');
 const WEB_UI_RS_PATH = path.join(ROOT_DIR, 'rust-daemon', 'src', 'web_ui.rs');
+const PART_05_HUD_I18N_PATH = path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js');
 const PLUGIN_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins', 'agy-hud');
+
+const APP_SUPPORTED_LANGS = ['zh-CN', 'zh-HK', 'ja'];
+const HUD_SUPPORTED_LANGS = ['zh-CN', 'zh-HK', 'ja', 'en'];
+
+function normalizeAppLang(raw) {
+  const s = String(raw || '').trim();
+  if (s === 'zh-HK') return 'zh-HK';
+  if (s === 'ja') return 'ja';
+  return 'zh-CN';
+}
+
+function normalizeHudLang(raw) {
+  const s = String(raw || '').trim();
+  if (s === 'zh-HK') return 'zh-HK';
+  if (s === 'ja') return 'ja';
+  if (s === 'en') return 'en';
+  return 'zh-CN';
+}
+
+function getAppLocalePath(lang) {
+  return path.join(APP_LOCALES_DIR, `${normalizeAppLang(lang)}.json`);
+}
+
+function getHudLocalePath(lang) {
+  return path.join(HUD_LOCALES_DIR, `${normalizeHudLang(lang)}.json`);
+}
 
 const MIME_MAP = {
   '.html': 'text/html; charset=utf-8',
@@ -198,15 +227,30 @@ function getAuxPaneSource() {
   return { html, preload };
 }
 
-// Assemble the real production HUD runtime modules (40, 45, 50, 70) with a non-invasive studio bridge
+function loadAllHudLocalesFromDisk() {
+  const out = {};
+  for (const lang of HUD_SUPPORTED_LANGS) {
+    const raw = readJsonSafe(getHudLocalePath(lang), {});
+    const clean = {};
+    for (const [k, v] of Object.entries(raw || {})) {
+      if (!k.startsWith('_') && typeof v === 'string') clean[k] = v;
+    }
+    out[lang] = clean;
+  }
+  return out;
+}
+
+// Assemble the real production HUD runtime modules (05, 40, 45, 50, 70) with a non-invasive studio bridge
 function buildRealHudRuntimeJs(mode) {
+  const part05 = readTextSafe(PART_05_HUD_I18N_PATH);
   const part40 = readTextSafe(path.join(ROOT_DIR, 'core', 'runtime', '40-status-machine.js'));
   const part45 = readTextSafe(path.join(ROOT_DIR, 'core', 'runtime', '45-telemetry-renderer.js'));
   const part50 = readTextSafe(path.join(ROOT_DIR, 'core', 'runtime', '50-telemetry-ui.js'));
   const part70 = readTextSafe(path.join(ROOT_DIR, 'core', 'runtime', '70-hud-settings-ui.js'));
+  const liveHudLocalesJson = JSON.stringify(loadAllHudLocalesFromDisk());
 
   return `
-/* Live-assembled from real core/runtime/{40,45,50,70}-*.js (${mode}) */
+/* Live-assembled from real core/runtime/{05,40,45,50,70}-*.js (${mode}) */
 (function () {
   var PATCH_VERSION = '2.0.0-studio';
   var ENABLED = true;
@@ -233,6 +277,9 @@ function buildRealHudRuntimeJs(mode) {
     backend: 'rust-sidecar',
     version: '2.0.0',
     enabled: true,
+    language: 'zh-CN',
+    hudI18nLang: 'zh-CN',
+    hudI18n: null,
     telemetryCacheMode: 'session',
     telemetryPosition: 'bottom',
     modules: Object.assign({}, MODULES, { quota: true }),
@@ -247,6 +294,18 @@ function buildRealHudRuntimeJs(mode) {
   function normalizeModelMatchKey(label) {
     return String(label || '').toLowerCase().replace(/\\(extra\\)|\\bextra\\b/g, 'xhigh').replace(/[^a-z0-9]+/g, '');
   }
+
+${part05}
+
+  // Overlay live disk core/locales/hud/*.json onto HUD_BUILTIN_LOCALES for zero-drift hot reload
+  (function () {
+    var diskLocales = ${liveHudLocalesJson};
+    if (diskLocales && typeof HUD_BUILTIN_LOCALES === 'object') {
+      Object.keys(diskLocales).forEach(function (lk) {
+        HUD_BUILTIN_LOCALES[lk] = Object.assign({}, HUD_BUILTIN_LOCALES[lk] || {}, diskLocales[lk]);
+      });
+    }
+  })();
 
   // Studio-controlled probes (replace React Fiber reads with mock inputs from the parent control panel)
   window.__ag_studio_probe = {
@@ -309,6 +368,7 @@ ${part70}
 
   window.__AG_STUDIO_EXPORTS__ = {
     MODULES: MODULES,
+    hudT: typeof hudT === 'function' ? hudT : null,
     computeStatusSnapshot: computeStatusSnapshot,
     renderInlineTelemetryFromStats: renderInlineTelemetryFromStats,
     renderMetricsTooltipFromStats: renderMetricsTooltipFromStats,
@@ -343,10 +403,31 @@ function buildI18nTesterRuntimeJs() {
   // and exposing a helper to test computeTextTranslation & resolveAttrTranslation against any live dict/skip set.
   const injectedExport = `
     window.__AG_I18N_TESTER__ = {
-      setData: function (dictObj, skipList) {
+      setLocale: function (lang, dictObj, skipList) {
+        ACTIVE_LOCALE = normalizeAppI18nLocale(lang || 'zh-CN', true);
+        window.__ag_i18n_locale = ACTIVE_LOCALE;
+        i18nDictEpoch += 1;
+        if (dictObj && typeof dictObj === 'object') {
+          DICT = Object.assign(Object.create(null), dictObj);
+          window.__ag_i18n_dict = DICT;
+        }
+        if (Array.isArray(skipList)) {
+          SKIP_EXACT = new Set(skipList);
+          window.__ag_i18n_skip = SKIP_EXACT;
+        }
+        i18nHasDict = ACTIVE_LOCALE !== 'en' || Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
+      },
+      setData: function (dictObj, skipList, optLang) {
+        if (optLang) {
+          ACTIVE_LOCALE = normalizeAppI18nLocale(optLang, true);
+          window.__ag_i18n_locale = ACTIVE_LOCALE;
+        }
+        i18nDictEpoch += 1;
         DICT = Object.assign(Object.create(null), dictObj || {});
         SKIP_EXACT = new Set(Array.isArray(skipList) ? skipList : []);
-        i18nHasDict = Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
+        window.__ag_i18n_dict = DICT;
+        window.__ag_i18n_skip = SKIP_EXACT;
+        i18nHasDict = ACTIVE_LOCALE !== 'en' || Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
       },
       test: function (raw, mode) {
         var trimmed = String(raw || '').trim();
@@ -363,7 +444,7 @@ function buildI18nTesterRuntimeJs() {
           matched: true,
           kind: hitDict ? 'dict' : 'dynamic',
           output: res,
-          note: hitDict ? '命中主词典精确词条' : '命中 60-i18n-engine.js 动态正则规则'
+          note: hitDict ? '命中主词典精确词条 (' + ACTIVE_LOCALE + ')' : '命中 60-i18n-engine.js 动态正则规则 (' + ACTIVE_LOCALE + ')'
         };
       }
     };
@@ -936,16 +1017,44 @@ ${STUDIO_FONTS_HEAD_HTML}
         }
       }
 
+      var stageLang = state.language || (state.i18nOn === false ? 'en' : 'zh-CN');
+      document.documentElement.lang = stageLang;
+      var mockPromptEl = document.querySelector('.composer-input-mock');
+      if (mockPromptEl) {
+        mockPromptEl.textContent =
+          stageLang === 'zh-HK'
+            ? '問問 Gemini，@ 引用內容，/ 調用指令'
+            : stageLang === 'ja'
+            ? 'Gemini に質問、@ で参照、/ でコマンド実行'
+            : stageLang === 'en'
+            ? 'Ask Gemini, @ to mention, / for commands'
+            : '问问 Gemini，@ 引用内容，/ 调用指令';
+      }
+      var mockPolSpan = document.querySelector('.mock-policy-btn span');
+      if (mockPolSpan) {
+        mockPolSpan.textContent =
+          stageLang === 'zh-HK'
+            ? '完全放行'
+            : stageLang === 'ja'
+            ? '自動実行 (Turbo)'
+            : stageLang === 'en'
+            ? 'Turbo'
+            : '完全放行';
+      }
+
+      window.__ag_hud_runtime_cfg.language = stageLang;
+      window.__ag_hud_runtime_cfg.hudI18nLang = stageLang;
+      window.__ag_hud_runtime_cfg.hudI18n = state.hudI18n || null;
       window.__ag_hud_runtime_cfg.telemetryCacheMode = state.cacheMode === 'step' ? 'step' : 'session';
       window.__ag_hud_runtime_cfg.telemetryPosition = posMode;
-      window.__ag_hud_runtime_cfg.modules.i18n = state.i18nOn !== false;
+      window.__ag_hud_runtime_cfg.modules.i18n = stageLang !== 'en';
       window.__ag_hud_runtime_cfg.modules.metrics = true;
       window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
       window.__ag_hud_runtime_cfg.quota = Object.assign(
         { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
         state.quotaConfig || {}
       );
-      E.MODULES.i18n = state.i18nOn !== false;
+      E.MODULES.i18n = stageLang !== 'en';
       E.MODULES.metrics = true;
       E.MODULES.quota = state.quotaOn !== false;
       window.__ag_quota_payload = state.quotaPayload || null;
@@ -1283,6 +1392,24 @@ ${STUDIO_FONTS_HEAD_HTML}
     lastState = state;
     applyTheme(state.theme || 'light');
 
+    var stageLang = state.language || 'zh-CN';
+    document.documentElement.lang = stageLang;
+    window.__ag_hud_runtime_cfg.language = stageLang;
+    window.__ag_hud_runtime_cfg.hudI18nLang = stageLang;
+    window.__ag_hud_runtime_cfg.hudI18n = state.hudI18n || null;
+    window.__ag_hud_runtime_cfg.modules.i18n = stageLang !== 'en';
+    var msgP = document.querySelector('#msg-frame .msg-body p');
+    if (msgP) {
+      msgP.textContent =
+        stageLang === 'zh-HK'
+          ? '已完成本輪分析與修改，並驗證了相關單元測試與邊界案例。'
+          : stageLang === 'ja'
+          ? '今回の分析と修正が完了し、関連する単体テストと境界ケースを検証しました。'
+          : stageLang === 'en'
+          ? 'Completed the analysis and changes for this turn, and verified all unit tests and edge cases.'
+          : '已完成本轮分析与修改，并验证了相关单元测试与边界用例。';
+    }
+
     var frameEl = document.getElementById('msg-frame');
     if (frameEl && state.boxWidth) {
       frameEl.style.setProperty('--stage-turn-width', state.boxWidth + 'px');
@@ -1435,13 +1562,31 @@ ${STUDIO_FONTS_HEAD_HTML}
     document.documentElement.setAttribute('data-ag-theme-mode', dark ? 'dark' : 'light');
     document.body.classList.toggle('dark', dark);
 
+    var stageLang = state.language || (state.modules && state.modules.i18n === false ? 'en' : 'zh-CN');
+    document.documentElement.lang = stageLang;
+    var subEl = document.querySelector('.detail-sub');
+    if (subEl) {
+      subEl.textContent =
+        stageLang === 'zh-HK'
+          ? '面向 Antigravity 桌面端的多語言介面本地化與原生融合即時 Token / 狀態儀表盤'
+          : stageLang === 'ja'
+          ? 'Antigravity デスクトップ向けの多言語 UI ローカライズとネイティブ統合リアルタイム Token / ステータス HUD'
+          : stageLang === 'en'
+          ? 'Multi-language UI localization and native real-time Token & status HUD for Antigravity Desktop'
+          : '面向 Antigravity 桌面端的多语言界面本地化与原生融合实时 Token / 状态仪表盘';
+    }
+
+    var mergedMods = Object.assign({}, E.MODULES, state.modules || {}, { i18n: stageLang !== 'en' });
     window.__ag_hud_runtime_cfg = {
       backend: state.backend || 'rust-sidecar',
       version: state.version || '2.0.0',
       enabled: true,
+      language: stageLang,
+      hudI18nLang: stageLang,
+      hudI18n: state.hudI18n || null,
       telemetryCacheMode: state.telemetryCacheMode === 'step' ? 'step' : 'session',
       telemetryPosition: state.telemetryPosition === 'top-right' ? 'top-right' : 'bottom',
-      modules: Object.assign({}, E.MODULES, state.modules || {}),
+      modules: mergedMods,
       typography: Object.assign(
         { enabled: false, replyFontSize: 15, uiFontSize: 14 },
         state.typography || {}
@@ -1482,13 +1627,21 @@ ${STUDIO_FONTS_HEAD_HTML}
 
 function buildAuxPreloadBridgeJs() {
   const { preload } = getAuxPaneSource();
+  const hudLocalesJson = JSON.stringify(loadAllHudLocalesFromDisk());
   return `${preload}
 /* === Dev Studio Safe Mock Fetch Bridge for Aux Pane === */
 (function () {
+  var HUD_LOCALES_MAP = ${hudLocalesJson};
+  function resolveAuxHudI18n(lang, customMap) {
+    var lk = (lang === 'zh-HK' || lang === 'ja' || lang === 'en') ? lang : 'zh-CN';
+    return Object.assign({}, HUD_LOCALES_MAP.en || {}, HUD_LOCALES_MAP[lk] || {}, customMap || {});
+  }
   var mockState = {
     version: '2.0.0',
     patchVersion: '2.0.0-stable-studio',
     enabled: true,
+    language: 'zh-CN',
+    hudI18n: resolveAuxHudI18n('zh-CN'),
     cdpConnected: false,
     attachedTargets: 0,
     activeChannel: 'stable',
@@ -1516,6 +1669,15 @@ function buildAuxPreloadBridgeJs() {
     provisionOutcome: 'configured'
   };
 
+  function hydrateMockStateLocale(st) {
+    if (!st || typeof st !== 'object') return st;
+    var lk = (st.language === 'zh-HK' || st.language === 'ja' || st.language === 'en') ? st.language : 'zh-CN';
+    st.language = lk;
+    st.i18nEnabled = lk !== 'en';
+    st.hudI18n = resolveAuxHudI18n(lk, st.hudI18nOverride || null);
+    return st;
+  }
+
   function makeJsonResponse(obj, status) {
     var code = status || 200;
     return Promise.resolve({
@@ -1528,12 +1690,13 @@ function buildAuxPreloadBridgeJs() {
   window.__agSidecarFetch = function (url, opts) {
     var method = (opts && opts.method) || 'GET';
     if (url === '/api/status' && method === 'GET') {
-      return makeJsonResponse(mockState, 200);
+      return makeJsonResponse(hydrateMockStateLocale(mockState), 200);
     }
     if (url === '/api/open-settings' && method === 'POST') {
       window.parent.postMessage({ type: 'studio-aux-event', action: 'open-settings', connected: Boolean(mockState.cdpConnected) }, '*');
       if (!mockState.cdpConnected) {
-        return makeJsonResponse({ ok: false, error: '主窗口尚未连接，请先重启并启用 HUD' }, 200);
+        var dict = resolveAuxHudI18n(mockState.language, mockState.hudI18nOverride);
+        return makeJsonResponse({ ok: false, error: dict['aux.err_not_connected'] || '主窗口尚未连接，请先重启并启用 HUD' }, 200);
       }
       return makeJsonResponse({ ok: true }, 200);
     }
@@ -1727,6 +1890,8 @@ function buildAuxPaneLiveHtml() {
 // ============================================================================
 
 let ignoreOwnI18nWriteUntil = 0;
+let ignoreOwnHudI18nWriteUntil = 0;
+let ignoreOwnRuntimeWriteUntil = 0;
 let activeBoundPort = 0;
 
 // Server-side headless instance of real `core/runtime/60-i18n-engine.js` so Dev Studio
@@ -1734,14 +1899,13 @@ let activeBoundPort = 0;
 let cachedServerEngineSig = '';
 let cachedServerEngineTester = null;
 
-function getServerSideI18nEngine(rawDict) {
+function getServerSideI18nEngine(rawDict, lang = 'zh-CN') {
   const part60Path = path.join(ROOT_DIR, 'core', 'runtime', '60-i18n-engine.js');
   let mtime = 0;
   try {
     mtime = fs.statSync(part60Path).mtimeMs;
   } catch {}
-  const dictKeys = Object.keys(rawDict || {});
-  const sig = `${mtime}:${dictKeys.length}`;
+  const sig = `${mtime}`;
 
   if (!cachedServerEngineTester || cachedServerEngineSig !== sig) {
     const code = buildI18nTesterRuntimeJs();
@@ -1781,7 +1945,11 @@ function getServerSideI18nEngine(rawDict) {
       if (v === null || v === k) skips.push(k);
       else if (typeof v === 'string') cleanDict[k] = v;
     }
-    cachedServerEngineTester.setData(cleanDict, skips);
+    if (typeof cachedServerEngineTester.setLocale === 'function') {
+      cachedServerEngineTester.setLocale(normalizeAppLang(lang), cleanDict, skips);
+    } else {
+      cachedServerEngineTester.setData(cleanDict, skips);
+    }
   }
   return cachedServerEngineTester;
 }
@@ -1800,55 +1968,101 @@ function ensureCatalogReady() {
   return cat;
 }
 
-function getMergedI18nPayload() {
-  const rawDict = readJsonSafe(I18N_PATH, {});
+function getMergedI18nPayload(rawLang = 'zh-CN') {
+  const targetLang = normalizeAppLang(rawLang);
+  const targetPath = getAppLocalePath(targetLang);
+  const zhCnDict = readJsonSafe(I18N_PATH, {});
+  const rawDict = targetLang === 'zh-CN' ? zhCnDict : readJsonSafe(targetPath, {});
   const catalog = ensureCatalogReady();
-  const engine = getServerSideI18nEngine(rawDict);
+  const engine = getServerSideI18nEngine(rawDict, targetLang);
   const entries = [];
   const locationsSet = new Set();
 
   let translatedCount = 0;
   let skippedCount = 0;
+  let untranslatedCount = 0;
   let visibleCount = 0;
   let serverDynamicCount = 0;
 
-  for (const [key, val] of Object.entries(rawDict)) {
-    if (key.startsWith('_')) continue;
+  // Union of canonical zh-CN static keys + any extra keys already present in targetLang
+  const staticKeySet = new Set();
+  for (const k of Object.keys(zhCnDict)) {
+    if (!k.startsWith('_')) staticKeySet.add(k);
+  }
+  for (const k of Object.keys(rawDict)) {
+    if (!k.startsWith('_')) staticKeySet.add(k);
+  }
+
+  for (const key of staticKeySet) {
+    const hasInTarget = Object.prototype.hasOwnProperty.call(rawDict, key);
+    const val = hasInTarget ? rawDict[key] : undefined;
+    const zhRefVal = zhCnDict[key];
+    const zhCnRef = typeof zhRefVal === 'string' && zhRefVal !== key ? zhRefVal : '';
     const meta = (catalog.entries && catalog.entries[key]) || {
       location: '通用按钮、状态与弹窗',
       context: 'Antigravity 界面文本词条',
       uiRole: '界面文案',
       lastTranslation: '',
+      lastTranslations: {},
       edited: false,
       source: 'dict',
       liveSeen: false,
       liveDomContext: ''
     };
-    const skipped = val === null || val === key;
-    if (skipped) skippedCount++;
-    else translatedCount++;
-    if (meta.liveSeen) visibleCount++;
-    if (meta.source === 'server-model') serverDynamicCount++;
-    locationsSet.add(meta.location);
+    const perLocBackup =
+      (meta.lastTranslations && typeof meta.lastTranslations[targetLang] === 'string' && meta.lastTranslations[targetLang]) ||
+      (targetLang === 'zh-CN' ? meta.lastTranslation || '' : '');
 
-    entries.push({
-      key,
-      value: skipped ? null : String(val),
-      rawIdentitySkip: val === key,
-      skipped,
-      status: skipped ? 'skipped' : 'translated',
-      location: meta.location,
-      context: meta.context,
-      uiRole: meta.uiRole || '界面文案',
-      source: meta.source || 'dict',
-      lastTranslation: meta.lastTranslation || (!skipped ? String(val) : ''),
-      liveSeen: Boolean(meta.liveSeen),
-      liveDomContext: meta.liveDomContext || '',
-      kind: 'static'
-    });
+    if (hasInTarget) {
+      const skipped = val === null || val === key;
+      if (skipped) skippedCount++;
+      else translatedCount++;
+      if (meta.liveSeen) visibleCount++;
+      if (meta.source === 'server-model') serverDynamicCount++;
+      locationsSet.add(meta.location);
+
+      entries.push({
+        key,
+        value: skipped ? null : String(val),
+        zhCnRef,
+        rawIdentitySkip: val === key,
+        skipped,
+        status: skipped ? 'skipped' : 'translated',
+        location: meta.location,
+        context: meta.context,
+        uiRole: meta.uiRole || '界面文案',
+        source: meta.source || 'dict',
+        lastTranslation: perLocBackup || (!skipped ? String(val) : ''),
+        liveSeen: Boolean(meta.liveSeen),
+        liveDomContext: meta.liveDomContext || '',
+        kind: 'static'
+      });
+    } else {
+      // Static catalog entry not yet translated in non-zh-CN locale (e.g. ja)
+      untranslatedCount++;
+      if (meta.liveSeen) visibleCount++;
+      if (meta.source === 'server-model') serverDynamicCount++;
+      locationsSet.add(meta.location);
+
+      entries.push({
+        key,
+        value: '',
+        zhCnRef,
+        skipped: false,
+        status: 'untranslated',
+        location: meta.location,
+        context: meta.context,
+        uiRole: meta.uiRole || '界面文案',
+        source: meta.source || 'dict',
+        lastTranslation: perLocBackup,
+        liveSeen: Boolean(meta.liveSeen),
+        liveDomContext: meta.liveDomContext || '',
+        kind: 'catalog-missing'
+      });
+    }
   }
 
-  // Append newly discovered untranslated strings (auto-pruning any entry now handled by dict or dynamic engine rules)
+  // Append newly discovered untranslated strings (auto-pruning only when targetLang === 'zh-CN')
   const lowerDict = new Map();
   for (const [k, v] of Object.entries(rawDict)) {
     if (k.startsWith('_') || typeof v !== 'string' || v === k || !v.trim()) continue;
@@ -1857,7 +2071,6 @@ function getMergedI18nPayload() {
   }
 
   const discovered = catalog.discovered || {};
-  let untranslatedCount = 0;
   let caseChangedCount = 0;
   let prunedStaleDiscovered = false;
 
@@ -1866,7 +2079,14 @@ function getMergedI18nPayload() {
     /(?:[A-Za-z]:[\\/]|\\\\[A-Za-z0-9_.-]+\\|\/(?:Users|home|var|private|mnt|opt)\/[\w.@~-]+|~\/[\w.@~-])/;
 
   for (const [key, meta] of Object.entries(discovered)) {
-    if (Object.prototype.hasOwnProperty.call(rawDict, key) || RE_PRIVACY_EMAIL.test(key) || RE_PRIVACY_LOCAL_PATH.test(key)) {
+    if (staticKeySet.has(key)) {
+      if (targetLang === 'zh-CN' && Object.prototype.hasOwnProperty.call(zhCnDict, key)) {
+        delete discovered[key];
+        prunedStaleDiscovered = true;
+      }
+      continue;
+    }
+    if (RE_PRIVACY_EMAIL.test(key) || RE_PRIVACY_LOCAL_PATH.test(key)) {
       delete discovered[key];
       prunedStaleDiscovered = true;
       continue;
@@ -1875,8 +2095,10 @@ function getMergedI18nPayload() {
       const checkText = engine.test(key, 'text');
       const checkAttr = !checkText.matched ? engine.test(key, 'attr') : checkText;
       if (checkText.matched || checkAttr.matched) {
-        delete discovered[key];
-        prunedStaleDiscovered = true;
+        if (targetLang === 'zh-CN') {
+          delete discovered[key];
+          prunedStaleDiscovered = true;
+        }
         continue;
       }
     }
@@ -1890,6 +2112,7 @@ function getMergedI18nPayload() {
     entries.push({
       key,
       value: '',
+      zhCnRef: '',
       skipped: false,
       status: caseHit ? 'case-changed' : 'untranslated',
       caseMatchKey: caseHit ? caseHit.key : '',
@@ -1910,12 +2133,21 @@ function getMergedI18nPayload() {
     atomicWriteUtf8(CATALOG_PATH, JSON.stringify(catalog, null, 2) + '\n');
   }
 
-  const dynamicRules = Array.isArray(catalog.dynamicRules) ? catalog.dynamicRules : [];
-  const pluginI18nPath = path.join(PLUGIN_DIR, 'core', 'i18n.json');
+  const rawDynamicRules = Array.isArray(catalog.dynamicRules) ? catalog.dynamicRules : [];
+  const dynamicRules = rawDynamicRules.map((r) => {
+    if (targetLang === 'zh-CN' || !engine || !r.exampleEn) return r;
+    const mode = r.id === 're-aria-toolbar' ? 'attr' : 'text';
+    const tested = r.kind === 'regex' ? engine.test(r.exampleEn, mode) : null;
+    return Object.assign({}, r, {
+      exampleZh: tested && tested.matched ? tested.output : r.exampleZh
+    });
+  });
+
+  const pluginI18nPath = path.join(PLUGIN_DIR, 'core', 'locales', 'app', `${targetLang}.json`);
   let pluginSynced = false;
-  if (fs.existsSync(pluginI18nPath)) {
+  if (fs.existsSync(pluginI18nPath) && fs.existsSync(targetPath)) {
     try {
-      const a = fs.readFileSync(I18N_PATH, 'utf8');
+      const a = fs.readFileSync(targetPath, 'utf8');
       const b = fs.readFileSync(pluginI18nPath, 'utf8');
       pluginSynced = a === b;
     } catch {}
@@ -1929,8 +2161,11 @@ function getMergedI18nPayload() {
 
   return {
     ok: true,
+    lang: targetLang,
+    fileRel: `core/locales/app/${targetLang}.json`,
     stats: {
       totalStatic: translatedCount + skippedCount,
+      catalogTotal: staticKeySet.size,
       translated: translatedCount,
       skipped: skippedCount,
       untranslated: untranslatedCount,
@@ -1956,10 +2191,33 @@ function syncCoreAssetsToPlugin({ i18nOnly = false } = {}) {
   fs.mkdirSync(targetCore, { recursive: true });
   const copied = [];
 
-  fs.copyFileSync(I18N_PATH, path.join(targetCore, 'i18n.json'));
-  copied.push('core/i18n.json');
+  try {
+    const legacyI18n = path.join(targetCore, 'i18n.json');
+    if (fs.existsSync(legacyI18n)) fs.unlinkSync(legacyI18n);
+  } catch {}
 
-  if (!i18nOnly) {
+  for (const sub of ['app', 'hud']) {
+    const srcSub = path.join(ROOT_DIR, 'core', 'locales', sub);
+    const dstSub = path.join(targetCore, 'locales', sub);
+    if (!fs.existsSync(srcSub)) continue;
+    fs.mkdirSync(dstSub, { recursive: true });
+    for (const f of fs.readdirSync(srcSub)) {
+      if (f.endsWith('.json')) {
+        fs.copyFileSync(path.join(srcSub, f), path.join(dstSub, f));
+        copied.push(`core/locales/${sub}/${f}`);
+      }
+    }
+  }
+
+  if (i18nOnly) {
+    // Also copy 05-hud-i18n.js so built-in HUD fallback stays synchronized with locales/hud/*.json
+    const rtDst = path.join(targetCore, 'runtime');
+    if (fs.existsSync(PART_05_HUD_I18N_PATH)) {
+      fs.mkdirSync(rtDst, { recursive: true });
+      fs.copyFileSync(PART_05_HUD_I18N_PATH, path.join(rtDst, '05-hud-i18n.js'));
+      copied.push('core/runtime/05-hud-i18n.js');
+    }
+  } else {
     const rtSrc = path.join(ROOT_DIR, 'core', 'runtime');
     const rtDst = path.join(targetCore, 'runtime');
     fs.mkdirSync(rtDst, { recursive: true });
@@ -1984,8 +2242,10 @@ function syncCoreAssetsToPlugin({ i18nOnly = false } = {}) {
   return { ok: true, copied, pluginDir: PLUGIN_DIR, syncedAt: new Date().toISOString() };
 }
 
-function applyI18nSaveOps(ops, { autoSync = false } = {}) {
-  const rawDict = readJsonSafe(I18N_PATH, {});
+function applyI18nSaveOps(ops, { lang = 'zh-CN', autoSync = false } = {}) {
+  const targetLang = normalizeAppLang(lang);
+  const targetPath = getAppLocalePath(targetLang);
+  const rawDict = readJsonSafe(targetPath, {});
   const catalog = ensureCatalogReady();
   if (!catalog.entries) catalog.entries = {};
   if (!catalog.discovered) catalog.discovered = {};
@@ -2005,25 +2265,30 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
       dictChanged = true;
 
       const prevMeta = catalog.entries[key] || catalog.discovered[key] || {};
+      const nextLastMap = Object.assign({}, prevMeta.lastTranslations || {});
+      nextLastMap[targetLang] = nextVal;
       catalog.entries[key] = {
         location: op.location || prevMeta.location || '通用按钮、状态与弹窗',
         context: op.context || prevMeta.context || '手动编辑的 Antigravity 界面文案',
         uiRole: prevMeta.uiRole || '界面文案',
-        lastTranslation: nextVal,
+        lastTranslation: targetLang === 'zh-CN' ? nextVal : prevMeta.lastTranslation || '',
+        lastTranslations: nextLastMap,
         edited: Boolean(op.location || op.context || prevMeta.edited),
         source: prevMeta.source || (op.action === 'add' ? 'manual' : 'dict'),
         liveSeen: Boolean(prevMeta.liveSeen),
         liveDomContext: prevMeta.liveDomContext || ''
       };
-      if (catalog.discovered[key]) delete catalog.discovered[key];
+      if (targetLang === 'zh-CN' && catalog.discovered[key]) delete catalog.discovered[key];
       catChanged = true;
     } else if (op.action === 'skip') {
       const curVal = rawDict[key];
       const prevMeta = catalog.entries[key] || catalog.discovered[key] || {};
-      const backupZh =
-        typeof curVal === 'string' && curVal !== key && curVal.trim()
-          ? curVal
-          : prevMeta.lastTranslation || '';
+      const nextLastMap = Object.assign({}, prevMeta.lastTranslations || {});
+      const prevBackup =
+        nextLastMap[targetLang] || (targetLang === 'zh-CN' ? prevMeta.lastTranslation || '' : '');
+      const backupVal =
+        typeof curVal === 'string' && curVal !== key && curVal.trim() ? curVal : prevBackup;
+      if (backupVal) nextLastMap[targetLang] = backupVal;
 
       rawDict[key] = null;
       dictChanged = true;
@@ -2032,37 +2297,42 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
         location: op.location || prevMeta.location || '通用按钮、状态与弹窗',
         context: op.context || prevMeta.context || '已标记为不翻译（保持英文原文）',
         uiRole: prevMeta.uiRole || '界面文案',
-        lastTranslation: backupZh,
+        lastTranslation: targetLang === 'zh-CN' ? backupVal : prevMeta.lastTranslation || '',
+        lastTranslations: nextLastMap,
         edited: Boolean(prevMeta.edited),
         source: prevMeta.source || 'dict',
         liveSeen: Boolean(prevMeta.liveSeen),
         liveDomContext: prevMeta.liveDomContext || ''
       };
-      if (catalog.discovered[key]) delete catalog.discovered[key];
+      if (targetLang === 'zh-CN' && catalog.discovered[key]) delete catalog.discovered[key];
       catChanged = true;
     } else if (op.action === 'unskip') {
       const prevMeta = catalog.entries[key] || {};
+      const prevBackup =
+        (prevMeta.lastTranslations && prevMeta.lastTranslations[targetLang]) ||
+        (targetLang === 'zh-CN' ? prevMeta.lastTranslation || '' : '');
       const restored =
         typeof op.value === 'string' && op.value.trim()
           ? op.value.trim()
-          : prevMeta.lastTranslation && prevMeta.lastTranslation !== key
-          ? prevMeta.lastTranslation
+          : prevBackup && prevBackup !== key
+          ? prevBackup
           : '';
       if (restored) {
         rawDict[key] = restored;
         dictChanged = true;
       } else {
-        // No previous translation exists: move back to discovered untranslated list
         delete rawDict[key];
         dictChanged = true;
-        catalog.discovered[key] = {
-          location: prevMeta.location || '通用按钮、状态与弹窗',
-          context: prevMeta.context || '已取消跳过，等待填写中文译文',
-          uiRole: prevMeta.uiRole || '界面文案',
-          liveDomContext: prevMeta.liveDomContext || ''
-        };
-        delete catalog.entries[key];
-        catChanged = true;
+        if (targetLang === 'zh-CN') {
+          catalog.discovered[key] = {
+            location: prevMeta.location || '通用按钮、状态与弹窗',
+            context: prevMeta.context || '已取消跳过，等待填写译文',
+            uiRole: prevMeta.uiRole || '界面文案',
+            liveDomContext: prevMeta.liveDomContext || ''
+          };
+          delete catalog.entries[key];
+          catChanged = true;
+        }
       }
     } else if (op.action === 'meta') {
       const target = catalog.entries[key] || catalog.discovered[key];
@@ -2082,20 +2352,22 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
         delete rawDict[key];
         dictChanged = true;
       }
-      if (catalog.entries && catalog.entries[key]) {
-        delete catalog.entries[key];
-        catChanged = true;
-      }
-      if (catalog.discovered && catalog.discovered[key]) {
-        delete catalog.discovered[key];
-        catChanged = true;
+      if (targetLang === 'zh-CN') {
+        if (catalog.entries && catalog.entries[key]) {
+          delete catalog.entries[key];
+          catChanged = true;
+        }
+        if (catalog.discovered && catalog.discovered[key]) {
+          delete catalog.discovered[key];
+          catChanged = true;
+        }
       }
     }
   }
 
   if (dictChanged) {
     ignoreOwnI18nWriteUntil = Date.now() + 900;
-    atomicWriteUtf8(I18N_PATH, JSON.stringify(rawDict, null, 2) + '\n');
+    atomicWriteUtf8(targetPath, JSON.stringify(rawDict, null, 2) + '\n');
   }
   if (catChanged) {
     catalog.generatedAt = new Date().toISOString();
@@ -2130,7 +2402,208 @@ function applyI18nSaveOps(ops, { autoSync = false } = {}) {
       .catch(() => {});
   }
 
-  return { ok: true, dictChanged, catChanged, sync: syncRes };
+  return { ok: true, lang: targetLang, dictChanged, catChanged, sync: syncRes };
+}
+
+// ============================================================================
+// HUD Panel Localization (`core/locales/hud/{zh-CN,zh-HK,ja,en}.json`)
+// ============================================================================
+
+function classifyHudKeyMeta(key) {
+  if (key.startsWith('lang.')) {
+    return { module: '通用语言选项', note: '设置面板与浮窗快捷抽屉共用的四语种切换按钮名称' };
+  }
+  if (key.startsWith('status.') || key.startsWith('pill.')) {
+    return { module: '状态机与胶囊', note: '输入框底栏 / 窗口右上角紧凑状态胶囊与四态悬停提示' };
+  }
+  if (key.startsWith('prefs.')) {
+    return { module: '两级用量浮窗', note: '用量浮窗底栏展开的快捷偏好抽屉标签与选项' };
+  }
+  if (key.startsWith('tooltip.bd_')) {
+    return { module: '两级用量浮窗 · 10 维构成', note: 'L1 浮窗上下文窗口 10 维精确分段图例名称' };
+  }
+  if (key.startsWith('tooltip.')) {
+    return { module: '两级用量浮窗', note: 'L1 核心指标卡片与 L2 会话明细展开区文案' };
+  }
+  if (key.startsWith('quota.weekday_')) {
+    return { module: '插件详情设置卡', note: '周额度每日自定义权重网格中的星期简称（周一至周日）' };
+  }
+  if (key.startsWith('quota.')) {
+    return { module: '模型额度监控', note: '各模型池周期限额、5 小时限额、每日参考线与账号归因文案' };
+  }
+  if (key.startsWith('turn.')) {
+    return { module: '单轮回复统计', note: '每轮助手回复末尾紧凑统计徽章与悬停详情卡片' };
+  }
+  if (key.startsWith('settings.')) {
+    return { module: '插件详情设置卡', note: '原生插件详情页（customization://agy-hud）内嵌状态与分项设置卡片' };
+  }
+  if (key.startsWith('aux.')) {
+    return { module: '右侧辅助边栏', note: '右侧「重启并启用 HUD」Webview 面板标题、诊断清单、按钮与轻提示' };
+  }
+  return { module: '通用面板文案', note: 'HUD 面板界面文案' };
+}
+
+function extractPlaceholders(str) {
+  const m = String(str || '').match(/\{\d+\}/g);
+  if (!m) return [];
+  return Array.from(new Set(m)).sort();
+}
+
+function syncBuiltinHudLocalesInRuntimeFile(localesMap) {
+  try {
+    const src = readTextSafe(PART_05_HUD_I18N_PATH);
+    if (!src) return false;
+    const startMarker = '  const HUD_BUILTIN_LOCALES = ';
+    const endMarker = '\n\n  function normalizeHudLanguage(';
+    const sIdx = src.indexOf(startMarker);
+    const eIdx = src.indexOf(endMarker);
+    if (sIdx < 0 || eIdx <= sIdx) return false;
+    const jsonFormatted = JSON.stringify(localesMap, null, 2).replace(/\n/g, '\n  ');
+    const updated = src.slice(0, sIdx + startMarker.length) + jsonFormatted + ';' + src.slice(eIdx);
+    if (updated !== src) {
+      ignoreOwnRuntimeWriteUntil = Date.now() + 900;
+      atomicWriteUtf8(PART_05_HUD_I18N_PATH, updated);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getHudI18nPayload() {
+  const locales = loadAllHudLocalesFromDisk();
+  const keySet = new Set();
+  for (const lang of HUD_SUPPORTED_LANGS) {
+    for (const k of Object.keys(locales[lang] || {})) {
+      if (!k.startsWith('_')) keySet.add(k);
+    }
+  }
+
+  const entries = [];
+  const modulesSet = new Set();
+  const byLang = {};
+  for (const lang of HUD_SUPPORTED_LANGS) {
+    byLang[lang] = { translated: 0, missing: 0, placeholderMismatch: 0 };
+  }
+
+  for (const key of keySet) {
+    const meta = classifyHudKeyMeta(key);
+    modulesSet.add(meta.module);
+    const baseStr = locales['zh-CN'][key] || locales.en[key] || '';
+    const expectedPh = extractPlaceholders(baseStr);
+    const values = {};
+    const mismatches = {};
+
+    for (const lang of HUD_SUPPORTED_LANGS) {
+      const val = typeof locales[lang][key] === 'string' ? locales[lang][key] : '';
+      values[lang] = val;
+      if (val.trim()) {
+        byLang[lang].translated += 1;
+        const actualPh = extractPlaceholders(val);
+        if (expectedPh.join(',') !== actualPh.join(',')) {
+          byLang[lang].placeholderMismatch += 1;
+          mismatches[lang] = true;
+        }
+      } else {
+        byLang[lang].missing += 1;
+      }
+    }
+
+    entries.push({
+      key,
+      module: meta.module,
+      context: meta.note,
+      placeholders: expectedPh,
+      values,
+      mismatches
+    });
+  }
+
+  let pluginSynced = true;
+  if (fs.existsSync(PLUGIN_DIR)) {
+    for (const lang of HUD_SUPPORTED_LANGS) {
+      const pDisk = getHudLocalePath(lang);
+      const pPlug = path.join(PLUGIN_DIR, 'core', 'locales', 'hud', `${lang}.json`);
+      if (!fs.existsSync(pPlug) || !fs.existsSync(pDisk)) {
+        pluginSynced = false;
+        break;
+      }
+      try {
+        if (fs.readFileSync(pDisk, 'utf8') !== fs.readFileSync(pPlug, 'utf8')) {
+          pluginSynced = false;
+          break;
+        }
+      } catch {
+        pluginSynced = false;
+        break;
+      }
+    }
+  } else {
+    pluginSynced = false;
+  }
+
+  return {
+    ok: true,
+    supportedLangs: HUD_SUPPORTED_LANGS,
+    modules: Array.from(modulesSet),
+    stats: {
+      totalKeys: entries.length,
+      byLang
+    },
+    pluginDirExists: fs.existsSync(PLUGIN_DIR),
+    pluginSynced,
+    locales,
+    entries
+  };
+}
+
+function applyHudI18nSaveOps(ops, { autoSync = false } = {}) {
+  const locales = loadAllHudLocalesFromDisk();
+  const dirtyLangs = new Set();
+
+  for (const op of ops) {
+    if (!op || typeof op !== 'object') continue;
+    const key = String(op.key || '').trim();
+    if (!key || key.startsWith('_')) continue;
+
+    if (op.values && typeof op.values === 'object') {
+      for (const lang of HUD_SUPPORTED_LANGS) {
+        if (typeof op.values[lang] === 'string') {
+          const v = op.values[lang].trim();
+          if (v && locales[lang][key] !== v) {
+            locales[lang][key] = v;
+            dirtyLangs.add(lang);
+          }
+        }
+      }
+    } else if (typeof op.lang === 'string' && typeof op.value === 'string') {
+      const lang = normalizeHudLang(op.lang);
+      const v = op.value.trim();
+      if (v && locales[lang][key] !== v) {
+        locales[lang][key] = v;
+        dirtyLangs.add(lang);
+      }
+    }
+  }
+
+  if (dirtyLangs.size > 0) {
+    ignoreOwnHudI18nWriteUntil = Date.now() + 900;
+    for (const lang of dirtyLangs) {
+      atomicWriteUtf8(getHudLocalePath(lang), JSON.stringify(locales[lang], null, 2) + '\n');
+    }
+    syncBuiltinHudLocalesInRuntimeFile(locales);
+  }
+
+  let syncRes = null;
+  if (autoSync && dirtyLangs.size > 0) {
+    syncRes = syncCoreAssetsToPlugin({ i18nOnly: true });
+  }
+
+  return {
+    ok: true,
+    updatedLangs: Array.from(dirtyLangs),
+    sync: syncRes
+  };
 }
 
 // Read-only CDP live window text scanner (uses Antigravity's existing DevToolsActivePort)
@@ -3104,12 +3577,21 @@ function setupWatchers() {
     else if (f === 'config.json') scheduleEmit('runtime', 'user/config.json');
   });
   watchDir(path.join(ROOT_DIR, 'core', 'runtime'), (f) => {
-    if (f.endsWith('.js')) scheduleEmit('runtime', `core/runtime/${f}`);
+    if (f.endsWith('.js')) {
+      if (f === '05-hud-i18n.js' && Date.now() < ignoreOwnRuntimeWriteUntil) return;
+      scheduleEmit('runtime', `core/runtime/${f}`);
+    }
   });
-  watchDir(path.join(ROOT_DIR, 'core'), (f) => {
-    if (f === 'i18n.json') {
+  watchDir(APP_LOCALES_DIR, (f) => {
+    if (f.endsWith('.json')) {
       if (Date.now() < ignoreOwnI18nWriteUntil) return;
-      scheduleEmit('i18n', 'core/i18n.json');
+      scheduleEmit('i18n', `core/locales/app/${f}`);
+    }
+  });
+  watchDir(HUD_LOCALES_DIR, (f) => {
+    if (f.endsWith('.json')) {
+      if (Date.now() < ignoreOwnHudI18nWriteUntil) return;
+      scheduleEmit('hud-i18n', `core/locales/hud/${f}`);
     }
   });
   watchDir(path.join(ROOT_DIR, 'rust-daemon', 'src'), (f) => {
@@ -3305,13 +3787,28 @@ export function createStudioServer() {
         return;
       }
       if (method === 'GET' && pathname === '/api/i18n/list') {
-        sendJson(res, 200, getMergedI18nPayload());
+        const lang = urlObj.searchParams.get('lang') || 'zh-CN';
+        sendJson(res, 200, getMergedI18nPayload(lang));
         return;
       }
       if (method === 'POST' && pathname === '/api/i18n/save') {
         const body = await readRequestBodyJson(req);
         const ops = Array.isArray(body.ops) ? body.ops : [];
-        const result = applyI18nSaveOps(ops, { autoSync: Boolean(body.autoSync) });
+        const result = applyI18nSaveOps(ops, {
+          lang: body.lang || 'zh-CN',
+          autoSync: Boolean(body.autoSync)
+        });
+        sendJson(res, 200, result);
+        return;
+      }
+      if (method === 'GET' && pathname === '/api/hud-i18n/list') {
+        sendJson(res, 200, getHudI18nPayload());
+        return;
+      }
+      if (method === 'POST' && pathname === '/api/hud-i18n/save') {
+        const body = await readRequestBodyJson(req);
+        const ops = Array.isArray(body.ops) ? body.ops : [];
+        const result = applyHudI18nSaveOps(ops, { autoSync: Boolean(body.autoSync) });
         sendJson(res, 200, result);
         return;
       }
@@ -3413,7 +3910,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename
       console.log(`  Antigravity-HUD Dev Studio 已启动`);
       console.log(`  本地地址: http://127.0.0.1:${boundPort}`);
       console.log(`  源码目录: ${ROOT_DIR}`);
-      console.log(`  热刷新:   已监听 core/styles, core/runtime, core/i18n.json, user/custom.css, rust-daemon/src/web_ui.rs`);
+      console.log(`  热刷新:   已监听 core/styles, core/runtime, core/locales/{app,hud}, user/custom.css, rust-daemon/src/web_ui.rs`);
       console.log('');
     })
     .catch((err) => {

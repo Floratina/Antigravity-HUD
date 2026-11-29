@@ -702,13 +702,15 @@
       totalResp: 12720
     };
 
+    var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
     return {
       theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
+      language: curLang,
       telemetryPosition: cfg.telemetryPosition,
       boxWidth: cfg.boxWidth,
       curModel: probe.curModel,
       cacheMode: cfg.cacheMode,
-      i18nOn: cfg.i18nOn,
+      i18nOn: curLang !== 'en',
       quotaOn: cfg.quotaPreset !== 'off',
       quotaConfig: {
         dailyBudget: {
@@ -1204,6 +1206,11 @@
       postState();
     },
     onThemeChange: function () { postState(); },
+    onLanguageChange: function (lang) {
+      cfg.i18nOn = lang !== 'en';
+      renderControls();
+      postState();
+    },
     onUiSync: function (info) {
       if (!info || typeof info !== 'object') return;
       if (['hidden', 'l1', 'l2', 'prefs', 'l2+prefs'].indexOf(info.popoverMode) >= 0 && cfg.popoverMode !== info.popoverMode) {

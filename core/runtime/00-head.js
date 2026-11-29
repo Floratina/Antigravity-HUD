@@ -86,11 +86,20 @@
 
   const TYPOGRAPHY = normalizeTypographyConfig(boot.typography);
   const QUOTA_CFG = normalizeQuotaConfig(boot.quota);
+  const BOOT_LANG =
+    typeof boot.language === 'string' && boot.language.trim()
+      ? boot.language.trim()
+      : MODULES.i18n === false
+      ? 'en'
+      : 'zh-CN';
 
   window.__ag_hud_runtime_cfg = {
     backend: boot.backend || 'node-daemon',
     version: PATCH_VERSION,
     enabled: ENABLED,
+    language: BOOT_LANG,
+    hudI18nLang: BOOT_LANG,
+    hudI18n: boot.hudI18n && typeof boot.hudI18n === 'object' ? Object.assign({}, boot.hudI18n) : null,
     telemetryCacheMode: boot.telemetryCacheMode === 'step' ? 'step' : 'session',
     telemetryPosition: boot.telemetryPosition === 'top-right' ? 'top-right' : 'bottom',
     modules: Object.assign({}, MODULES),
@@ -108,7 +117,7 @@
     {
       inputBoxId: 'antigravity.agentSidePanelInputBox',
       branchPillInBox:
-        '[data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="location-selector-trigger"], [aria-label^="Select project"], [aria-label^="选择项目"]',
+        '[data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="location-selector-trigger"], [aria-label^="Select project"], [aria-label^="选择项目"], [aria-label^="選擇專案"], [aria-label^="プロジェクトを選択"]',
       homeGreeting: '[data-testid="home-greeting"], [data-testid="home-splash-content"]',
       excludeI18n: DEFAULT_EXCLUDE_I18N
     },

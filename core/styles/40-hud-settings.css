@@ -303,6 +303,16 @@
   padding: 10px 0;
 }
 
+#ag-hud-plugin-card .ag-hud-row-lang {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+#ag-live-metrics-tooltip .ag-tt-prefs-seg-lang .ag-hud-seg-btn {
+  padding: 3px 7px;
+  font-size: 11px !important;
+}
+
 #ag-hud-plugin-card .ag-hud-row + .ag-hud-row,
 #ag-hud-plugin-card .ag-hud-row + .ag-hud-row-group,
 #ag-hud-plugin-card .ag-hud-row-group + .ag-hud-row,

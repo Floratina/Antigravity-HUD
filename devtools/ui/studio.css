@@ -932,6 +932,60 @@ button:disabled {
   word-break: break-word;
 }
 
+.orig-zh-ref {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--fg-2);
+  word-break: break-word;
+}
+
+/* HUD Panel 4-Language Side-by-Side Workbench */
+.hud-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+@media (min-width: 1480px) {
+  .hud-compare-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hud-lang-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hud-lang-cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 16px;
+}
+
+.hud-lang-badge {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--fg-3);
+}
+
+.hud-lang-hint {
+  font-size: 10.5px;
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.zh-editor.is-ph-warn {
+  border-color: var(--err);
+}
+
 .orig-meta-row {
   display: flex;
   align-items: center;

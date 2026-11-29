@@ -2,9 +2,15 @@
  * devtools/ui/studio-app.js — Top-Level Tab Router, Theme Sync & SSE Hot-Reload
  * ============================================================================ */
 (function () {
+  function normalizeStudioLang(raw) {
+    if (raw === 'zh-HK' || raw === 'ja' || raw === 'en') return raw;
+    return 'zh-CN';
+  }
+
   var state = {
     tab: localStorage.getItem('ag-studio-tab') || 'composer',
-    theme: localStorage.getItem('ag-studio-theme') || 'light'
+    theme: localStorage.getItem('ag-studio-theme') || 'light',
+    lang: normalizeStudioLang(localStorage.getItem('ag-studio-lang') || 'zh-CN')
   };
 
   var toastTimer = 0;
@@ -47,10 +53,24 @@
 
   window.StudioApp = {
     getTheme: function () { return state.theme; },
+    getLanguage: function () { return state.lang; },
+    setLanguage: setLanguage,
     getThemeCssVars: getAntigravityThemeCssVars,
     showToast: showToast,
     setTab: setTab
   };
+
+  function setLanguage(nextLang) {
+    state.lang = normalizeStudioLang(nextLang);
+    localStorage.setItem('ag-studio-lang', state.lang);
+    document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-lang-btn') === state.lang);
+    });
+    if (window.StageComposer && window.StageComposer.onLanguageChange) window.StageComposer.onLanguageChange(state.lang);
+    if (window.StageTurn && window.StageTurn.onLanguageChange) window.StageTurn.onLanguageChange(state.lang);
+    if (window.StageAuxPane && window.StageAuxPane.onLanguageChange) window.StageAuxPane.onLanguageChange(state.lang);
+    if (window.StagePluginCard && window.StagePluginCard.onLanguageChange) window.StagePluginCard.onLanguageChange(state.lang);
+  }
 
   function setTheme(mode) {
     state.theme = mode === 'dark' ? 'dark' : 'light';
@@ -66,7 +86,7 @@
   }
 
   function setTab(tabName) {
-    var valid = ['composer', 'turn', 'aux', 'plugin-card', 'i18n'];
+    var valid = ['composer', 'turn', 'aux', 'plugin-card', 'i18n', 'hud-i18n'];
     if (valid.indexOf(tabName) < 0) tabName = 'composer';
     state.tab = tabName;
     localStorage.setItem('ag-studio-tab', tabName);
@@ -83,6 +103,7 @@
     if (tabName === 'aux' && window.StageAuxPane) window.StageAuxPane.sync();
     if (tabName === 'plugin-card' && window.StagePluginCard) window.StagePluginCard.sync();
     if (tabName === 'i18n' && window.StageI18n) window.StageI18n.ensureLoaded();
+    if (tabName === 'hud-i18n' && window.StageHudI18n) window.StageHudI18n.ensureLoaded();
     updateCaptureAvailability();
   }
 
@@ -310,6 +331,12 @@
     });
   });
 
+  document.querySelectorAll('[data-lang-btn]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setLanguage(btn.getAttribute('data-lang-btn'));
+    });
+  });
+
   // Sync all core assets to deployed plugin dir
   var btnSyncAll = document.getElementById('btn-sync-all');
   if (btnSyncAll) {
@@ -326,6 +353,7 @@
         if (!res.ok || !data.ok) throw new Error(data.error || '同步失败');
         showToast('已同步 ' + data.copied.length + ' 个前端文件到插件目录，约 1 秒后生效', 'ok', 3400);
         if (window.StageI18n && window.StageI18n.markSynced) window.StageI18n.markSynced();
+        if (window.StageHudI18n && window.StageHudI18n.markSynced) window.StageHudI18n.markSynced();
       } catch (err) {
         showToast(err.message || '同步失败', 'err', 3600);
       } finally {
@@ -370,6 +398,9 @@
       if (d.stage === 'aux' && window.StageAuxPane) window.StageAuxPane.onReady();
       if (d.stage === 'plugin-card' && window.StagePluginCard) window.StagePluginCard.onReady();
     } else if (d.type === 'studio-config-patch') {
+      if (d.patch && typeof d.patch.language === 'string') {
+        setLanguage(d.patch.language);
+      }
       if (ev.source === compWin && window.StageComposer) {
         window.StageComposer.onConfigPatch(d.patch);
       } else if (ev.source === pcWin && window.StagePluginCard) {
@@ -433,7 +464,14 @@
           flashReloaded('已刷新侧边栏');
         } else if (info.kind === 'i18n') {
           if (window.StageI18n) window.StageI18n.refresh(true);
-          flashReloaded('词典已同步刷新');
+          flashReloaded('程序词典已刷新');
+        } else if (info.kind === 'hud-i18n') {
+          if (window.StageHudI18n) window.StageHudI18n.refresh(true);
+          if (window.StageComposer) window.StageComposer.reloadFrame();
+          if (window.StageTurn) window.StageTurn.reloadFrame();
+          if (window.StageAuxPane) window.StageAuxPane.reloadFrame();
+          if (window.StagePluginCard) window.StagePluginCard.reloadFrame();
+          flashReloaded('面板词典已同步刷新');
         } else if (info.kind === 'studio') {
           window.location.reload();
         }
@@ -451,7 +489,9 @@
   if (window.StageAuxPane) window.StageAuxPane.init();
   if (window.StagePluginCard) window.StagePluginCard.init();
   if (window.StageI18n) window.StageI18n.init();
+  if (window.StageHudI18n) window.StageHudI18n.init();
 
+  setLanguage(state.lang);
   setTheme(state.theme);
   setTab(state.tab);
   connectSse();

@@ -352,6 +352,7 @@
       type: 'studio-apply-state',
       state: {
         theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
+        language: window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN',
         boxWidth: cfg.boxWidth,
         pinTooltip: cfg.pinTooltip,
         placement: cfg.placement,
@@ -527,6 +528,7 @@
     },
     onReady: function () { ready = true; postState(); },
     onThemeChange: function () { postState(); },
+    onLanguageChange: function () { postState(); },
     sync: function () { postState(); },
     hotCss: function () {
       var frame = document.getElementById('frame-turn');
@@ -539,14 +541,16 @@
     },
     getCaptureSpec: function () {
       var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      var lang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
       return {
         stage: 'turn',
         label: '消息末尾统计与浮窗',
         supportsCrop: false,
         boxWidth: cfg.boxWidth,
-        filename: 'agy-hud-turn-' + theme + '-' + cfg.presetId,
+        filename: 'agy-hud-turn-' + theme + '-' + lang + '-' + cfg.presetId,
         state: {
           theme: theme,
+          language: lang,
           boxWidth: cfg.boxWidth,
           pinTooltip: cfg.pinTooltip,
           placement: cfg.placement,

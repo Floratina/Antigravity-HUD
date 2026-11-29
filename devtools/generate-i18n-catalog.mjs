@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
-const I18N_PATH = path.join(ROOT_DIR, 'core', 'i18n.json');
+const I18N_PATH = path.join(ROOT_DIR, 'core', 'locales', 'app', 'zh-CN.json');
 const CATALOG_PATH = path.join(ROOT_DIR, 'devtools', 'i18n-catalog.json');
 
 // Exact hand-crafted metadata for high-frequency, ambiguous, or special contextual keys
@@ -651,6 +651,10 @@ const RE_PRIVACY_LOCAL_PATH =
 
 export function buildCatalog({ silent = false } = {}) {
   const rawDict = JSON.parse(fs.readFileSync(I18N_PATH, 'utf8').replace(/^\uFEFF/, ''));
+  const hkPath = path.join(ROOT_DIR, 'core', 'locales', 'app', 'zh-HK.json');
+  const jaPath = path.join(ROOT_DIR, 'core', 'locales', 'app', 'ja.json');
+  const hkDict = fs.existsSync(hkPath) ? JSON.parse(fs.readFileSync(hkPath, 'utf8').replace(/^\uFEFF/, '')) : {};
+  const jaDict = fs.existsSync(jaPath) ? JSON.parse(fs.readFileSync(jaPath, 'utf8').replace(/^\uFEFF/, '')) : {};
   let existing = { version: 1, entries: {}, discovered: {}, dynamicRules: [] };
   if (fs.existsSync(CATALOG_PATH)) {
     try {
@@ -683,8 +687,19 @@ export function buildCatalog({ silent = false } = {}) {
     const uiRole = prev && prev.edited && prev.uiRole ? prev.uiRole : autoDetail.uiRole;
 
     let lastTranslation = prev && typeof prev.lastTranslation === 'string' ? prev.lastTranslation : '';
+    const lastTranslations =
+      prev && prev.lastTranslations && typeof prev.lastTranslations === 'object'
+        ? Object.assign({}, prev.lastTranslations)
+        : {};
     if (!isSkipped && typeof val === 'string' && val.trim()) {
       lastTranslation = val;
+      lastTranslations['zh-CN'] = val;
+    }
+    if (typeof hkDict[key] === 'string' && hkDict[key] !== key && hkDict[key].trim()) {
+      lastTranslations['zh-HK'] = hkDict[key];
+    }
+    if (typeof jaDict[key] === 'string' && jaDict[key] !== key && jaDict[key].trim()) {
+      lastTranslations.ja = jaDict[key];
     }
 
     nextEntries[key] = {
@@ -692,6 +707,7 @@ export function buildCatalog({ silent = false } = {}) {
       context,
       uiRole,
       lastTranslation,
+      lastTranslations,
       edited: Boolean(prev && prev.edited),
       source: prev && prev.source ? prev.source : 'dict',
       liveSeen: Boolean(prev && prev.liveSeen),

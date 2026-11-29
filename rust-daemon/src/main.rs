@@ -111,11 +111,13 @@ fn sync_shared_hud_state(
         st.version = BASE_VERSION.to_string();
         st.patch_version = bundle.cached_patch_version.clone();
         st.enabled = bundle.active_config.enabled;
+        st.language = bundle.active_config.language.clone();
         st.cdp_connected = attached_targets > 0;
         st.attached_targets = attached_targets;
         st.active_channel = active_ch.unwrap_or_else(|| bundle.active_config.channel.clone());
         st.i18n_enabled = bundle.active_config.modules.i18n;
         st.metrics_enabled = bundle.active_config.modules.metrics;
+        st.hud_i18n = bundle.cached_hud_i18n_map.clone();
         st.port_files = port_files;
     }
 }

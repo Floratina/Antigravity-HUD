@@ -10,7 +10,6 @@
     uiFontSize: { min: 12, max: 18, def: 14 }
   };
 
-  const HUD_WEEKDAY_LABELS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
   const HUD_DEFAULT_DAILY_WEIGHTS = [14, 14, 14, 14, 14, 15, 15];
 
   function normalizeHudQuota(raw) {
@@ -47,16 +46,17 @@
   }
 
   function formatDailyWeightSummary(weights) {
+    const weekdays = getHudWeekdayLabels();
     const arr = Array.isArray(weights) && weights.length === 7 ? weights : HUD_DEFAULT_DAILY_WEIGHTS;
     let sum = 0;
     for (let i = 0; i < 7; i++) sum += Math.max(0, Number(arr[i]) || 0);
     if (sum <= 0) sum = 7;
     const parts = [];
     for (let i = 0; i < 7; i++) {
-      const pct = ((Math.max(0, Number(arr[i]) || 0) / sum) * 100);
-      parts.push(HUD_WEEKDAY_LABELS[i] + ' ' + Math.round(pct) + '%');
+      const pct = (Math.max(0, Number(arr[i]) || 0) / sum) * 100;
+      parts.push(weekdays[i] + ' ' + Math.round(pct) + '%');
     }
-    return '按权重自动折算：' + parts.join(' · ');
+    return hudT('settings.weight_summary', [parts.join(' · ')]);
   }
 
   function clampHudFontSize(val, field) {
@@ -86,9 +86,16 @@
     return (Number.isInteger(clean) ? String(clean) : clean.toFixed(1)) + 'px';
   }
 
+  function refreshHudPluginCardInPlace() {
+    const card = document.getElementById('ag-hud-plugin-card');
+    if (!card || !card.isConnected) return;
+    card.innerHTML = buildHudPluginCardInnerHtml();
+  }
+
   function sendHudConfigPatch(patch) {
     if (!patch || typeof patch !== 'object') return;
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
+    const prevLang = getActiveHudLanguage();
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
@@ -96,6 +103,18 @@
     const prevI18n = MODULES.i18n !== false;
     let quotaChanged = false;
 
+    if (typeof patch.language === 'string') {
+      const normLang = normalizeHudLanguage(patch.language);
+      cfg.language = normLang;
+      if (cfg.hudI18nLang !== normLang) {
+        cfg.hudI18n = null;
+        cfg.hudI18nLang = normLang;
+      }
+      const shouldEnableI18n = normLang !== 'en';
+      MODULES.i18n = shouldEnableI18n;
+      cfg.modules = Object.assign({}, cfg.modules || MODULES, { i18n: shouldEnableI18n });
+      patch = Object.assign({}, patch, { language: normLang });
+    }
     if (typeof patch.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = patch.telemetryCacheMode === 'step' ? 'step' : 'session';
     }
@@ -105,6 +124,13 @@
     if (patch.modules && typeof patch.modules === 'object') {
       cfg.modules = Object.assign({}, cfg.modules || MODULES, patch.modules);
       Object.assign(MODULES, patch.modules);
+      if (typeof patch.language !== 'string' && typeof patch.modules.i18n === 'boolean') {
+        if (!patch.modules.i18n) {
+          cfg.language = 'en';
+        } else if (cfg.language === 'en') {
+          cfg.language = 'zh-CN';
+        }
+      }
     }
     if (patch.typography && typeof patch.typography === 'object') {
       const mergedTypo = normalizeHudTypography(Object.assign({}, getHudTypographyConfig(), patch.typography));
@@ -134,15 +160,24 @@
       quotaChanged = true;
     }
 
+    const nextLang = getActiveHudLanguage();
+    const langChanged = nextLang !== prevLang;
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
     const nextQuotaMod = MODULES.quota !== false;
     const nextI18n = MODULES.i18n !== false;
 
+    if (langChanged) {
+      refreshHudPluginCardInPlace();
+    }
     syncAllHudConfigControls();
 
-    if (nextI18n !== prevI18n && typeof window.__ag_set_i18n_enabled === 'function') {
+    if (langChanged && typeof window.__ag_set_i18n_locale === 'function') {
+      try {
+        window.__ag_set_i18n_locale(nextI18n ? nextLang : 'en');
+      } catch (e) {}
+    } else if (nextI18n !== prevI18n && typeof window.__ag_set_i18n_enabled === 'function') {
       try {
         if (!nextI18n) {
           window.__ag_set_i18n_enabled(false);
@@ -153,7 +188,8 @@
     }
 
     if (
-      (nextCacheMode !== prevCacheMode ||
+      (langChanged ||
+        nextCacheMode !== prevCacheMode ||
         nextPosition !== prevPosition ||
         nextMetrics !== prevMetrics ||
         nextQuotaMod !== prevQuotaMod ||
@@ -197,6 +233,8 @@
     }
 
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
+    const prevLang = getActiveHudLanguage();
+    const prevHudI18nJson = cfg.hudI18n ? JSON.stringify(cfg.hudI18n) : '';
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
@@ -205,6 +243,18 @@
     const prevQuotaJson = JSON.stringify(getHudQuotaConfig());
     const hadI18nDict = typeof window.__ag_i18n_has_dict === 'function' && window.__ag_i18n_has_dict();
 
+    if (typeof cfgUpdate.language === 'string') {
+      const normLang = normalizeHudLanguage(cfgUpdate.language);
+      cfg.language = normLang;
+      if (!cfgUpdate.hudI18n && cfg.hudI18nLang !== normLang) {
+        cfg.hudI18n = null;
+        cfg.hudI18nLang = normLang;
+      }
+    }
+    if (cfgUpdate.hudI18n && typeof cfgUpdate.hudI18n === 'object') {
+      cfg.hudI18n = cfgUpdate.hudI18n;
+      cfg.hudI18nLang = getActiveHudLanguage();
+    }
     if (typeof cfgUpdate.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = cfgUpdate.telemetryCacheMode === 'step' ? 'step' : 'session';
     }
@@ -213,6 +263,9 @@
     }
     if (cfgUpdate.modules && typeof cfgUpdate.modules === 'object') {
       Object.assign(MODULES, cfgUpdate.modules);
+      cfg.modules = Object.assign({}, MODULES);
+    } else if (typeof cfgUpdate.language === 'string') {
+      MODULES.i18n = cfg.language !== 'en';
       cfg.modules = Object.assign({}, MODULES);
     }
     if (cfgUpdate.typography && typeof cfgUpdate.typography === 'object') {
@@ -241,6 +294,9 @@
       }
     }
 
+    const nextLang = getActiveHudLanguage();
+    const langChanged = nextLang !== prevLang;
+    const hudI18nChanged = (cfg.hudI18n ? JSON.stringify(cfg.hudI18n) : '') !== prevHudI18nJson;
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
@@ -248,14 +304,26 @@
     const nextI18n = MODULES.i18n !== false;
     const quotaChanged = JSON.stringify(getHudQuotaConfig()) !== prevQuotaJson;
 
+    if (langChanged || hudI18nChanged) {
+      refreshHudPluginCardInPlace();
+    }
     syncAllHudConfigControls();
 
-    if (typeof window.__ag_set_i18n_enabled === 'function') {
-      const incomingDict =
-        cfgUpdate.i18nDict && typeof cfgUpdate.i18nDict === 'object' && Object.keys(cfgUpdate.i18nDict).length > 0
-          ? cfgUpdate.i18nDict
-          : null;
-      const incomingSkip = Array.isArray(cfgUpdate.i18nSkip) ? cfgUpdate.i18nSkip : null;
+    const hasIncomingDict = Boolean(cfgUpdate.i18nDict && typeof cfgUpdate.i18nDict === 'object');
+    const hasIncomingSkip = Array.isArray(cfgUpdate.i18nSkip);
+    if (typeof window.__ag_set_i18n_locale === 'function') {
+      if (langChanged || nextI18n !== prevI18n || hasIncomingDict || hasIncomingSkip) {
+        try {
+          window.__ag_set_i18n_locale(
+            nextI18n ? nextLang : 'en',
+            hasIncomingDict ? cfgUpdate.i18nDict : undefined,
+            hasIncomingSkip ? cfgUpdate.i18nSkip : undefined
+          );
+        } catch (e) {}
+      }
+    } else if (typeof window.__ag_set_i18n_enabled === 'function') {
+      const incomingDict = hasIncomingDict && Object.keys(cfgUpdate.i18nDict).length > 0 ? cfgUpdate.i18nDict : null;
+      const incomingSkip = hasIncomingSkip ? cfgUpdate.i18nSkip : null;
       if (nextI18n !== prevI18n) {
         try {
           window.__ag_set_i18n_enabled(nextI18n, incomingDict, incomingSkip);
@@ -268,7 +336,9 @@
     }
 
     if (
-      (nextCacheMode !== prevCacheMode ||
+      (langChanged ||
+        hudI18nChanged ||
+        nextCacheMode !== prevCacheMode ||
         nextPosition !== prevPosition ||
         nextMetrics !== prevMetrics ||
         nextQuotaMod !== prevQuotaMod ||
@@ -450,8 +520,8 @@
       '">' +
       '<button type="button" class="ag-hud-stepper-btn" data-ag-typo-step="' +
       field +
-      '" data-ag-typo-delta="-0.5" aria-label="减小' +
-      escapeStatusHtml(label) +
+      '" data-ag-typo-delta="-0.5" aria-label="' +
+      escapeStatusHtml(hudT('settings.stepper_dec', [label])) +
       '"' +
       (atMin ? ' disabled' : '') +
       '>' +
@@ -464,8 +534,8 @@
       '</span>' +
       '<button type="button" class="ag-hud-stepper-btn" data-ag-typo-step="' +
       field +
-      '" data-ag-typo-delta="0.5" aria-label="增大' +
-      escapeStatusHtml(label) +
+      '" data-ag-typo-delta="0.5" aria-label="' +
+      escapeStatusHtml(hudT('settings.stepper_inc', [label])) +
       '"' +
       (atMax ? ' disabled' : '') +
       '>' +
@@ -476,6 +546,7 @@
   }
 
   function buildDailyWeightsGridHtml(weights) {
+    const weekdays = getHudWeekdayLabels();
     const arr = Array.isArray(weights) && weights.length === 7 ? weights : HUD_DEFAULT_DAILY_WEIGHTS;
     let cells = '';
     for (let i = 0; i < 7; i++) {
@@ -483,15 +554,15 @@
       cells +=
         '<label class="ag-hud-day-cell">' +
         '<span class="ag-hud-day-lbl">' +
-        HUD_WEEKDAY_LABELS[i] +
+        escapeStatusHtml(weekdays[i]) +
         '</span>' +
         '<input type="number" class="ag-hud-day-input" min="0" max="100" step="1" value="' +
         escapeStatusHtml(String(val)) +
         '" data-ag-quota-day="' +
         i +
         '" aria-label="' +
-        HUD_WEEKDAY_LABELS[i] +
-        '权重" />' +
+        escapeStatusHtml(hudT('settings.weight_aria', [weekdays[i]])) +
+        '" />' +
         '</label>';
     }
     return (
@@ -502,7 +573,9 @@
       '<span class="ag-hud-day-summary" data-ag-quota-weights-summary="1">' +
       escapeStatusHtml(formatDailyWeightSummary(arr)) +
       '</span>' +
-      '<button type="button" class="ag-hud-link-btn" data-ag-quota-reset-weights="1">恢复均分</button>' +
+      '<button type="button" class="ag-hud-link-btn" data-ag-quota-reset-weights="1">' +
+      escapeStatusHtml(hudT('settings.weight_reset')) +
+      '</button>' +
       '</div>'
     );
   }
@@ -510,12 +583,12 @@
   function buildHudPluginCardInnerHtml() {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
+    const activeLang = getActiveHudLanguage();
     const typo = getHudTypographyConfig();
     const quota = getHudQuotaConfig();
     const db = quota.dailyBudget;
     const cacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const telemetryPos = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
-    const i18nOn = mods.i18n !== false;
     const metricsOn = mods.metrics !== false;
     const quotaOn = mods.quota !== false;
     const sshOn = Boolean(mods.sshRemote);
@@ -523,11 +596,11 @@
     const customOn = mods.customCss !== false || mods.customJs !== false;
     const isRust = cfg.backend === 'rust-sidecar';
     const verShort = String(cfg.version || PATCH_VERSION).replace(/^([0-9.]+).*$/, '$1');
-    const engineLabel = isRust ? 'Rust Sidecar 已连接 · v' + verShort : '本地守护已连接 · v' + verShort;
+    const engineLabel = hudT(isRust ? 'settings.engine_rust' : 'settings.engine_daemon', [verShort]);
     const sshSub =
       cfg.sshHostsCount > 0
-        ? '已配置 ' + cfg.sshHostsCount + ' 台远程主机（只读脱敏）'
-        : '在 user/config.json 的 sshHosts 中配置主机后生效';
+        ? hudT('settings.ssh_configured', [cfg.sshHostsCount])
+        : hudT('settings.ssh_empty');
 
     const statusIcoOk =
       '<svg class="ag-hud-status-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -535,9 +608,14 @@
       '<path d="m9 12 2 2 4-4"/>' +
       '</svg>';
 
+    const replyName = hudT('settings.typo_reply_name');
+    const uiName = hudT('settings.typo_ui_name');
+
     return (
       '<div class="ag-hud-card-hdr">' +
-      '<span class="ag-hud-card-title">运行状态与功能配置</span>' +
+      '<span class="ag-hud-card-title">' +
+      escapeStatusHtml(hudT('settings.title')) +
+      '</span>' +
       '<span class="ag-hud-card-status" data-tone="ok">' +
       statusIcoOk +
       '<span>' +
@@ -545,19 +623,48 @@
       '</span></span>' +
       '</div>' +
       '<div class="ag-hud-card-rows">' +
+      '<div class="ag-hud-row ag-hud-row-lang">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.lang_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.lang_desc')) +
+      '</div>' +
+      '</div>' +
+      '<span class="ag-hud-seg ag-hud-seg-lang" role="group" aria-label="' +
+      escapeStatusHtml(hudT('settings.lang_name')) +
+      '">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeLang === 'zh-CN' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="zh-CN">' +
+      escapeStatusHtml(hudT('lang.opt_zh_cn')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeLang === 'zh-HK' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="zh-HK">' +
+      escapeStatusHtml(hudT('lang.opt_zh_hk')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeLang === 'ja' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="ja">' +
+      escapeStatusHtml(hudT('lang.opt_ja')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeLang === 'en' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="en">' +
+      escapeStatusHtml(hudT('lang.opt_en')) +
+      '</button>' +
+      '</span>' +
+      '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">中文界面本地化</div>' +
-      '<div class="ag-hud-row-desc">原地替换界面文本节点，支持 user/i18n.override.json 自定义覆盖</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.metrics_name')) +
       '</div>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
-      (i18nOn ? 'true' : 'false') +
-      '" data-ag-cfg-mod="i18n"><span class="ag-hud-switch-thumb"></span></button>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.metrics_desc')) +
       '</div>' +
-      '<div class="ag-hud-row">' +
-      '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">实时状态与 Token 仪表盘</div>' +
-      '<div class="ag-hud-row-desc">输入框或顶栏状态摘要、两级用量浮窗与每轮回复尾部统计</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (metricsOn ? 'true' : 'false') +
@@ -566,8 +673,12 @@
       '<div class="ag-hud-row-group">' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">模型额度监控</div>' +
-      '<div class="ag-hud-row-desc">在悬浮面板中展示各模型池的周/月限额、5 小时限额与重置倒计时</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.quota_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.quota_desc')) +
+      '</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (quotaOn ? 'true' : 'false') +
@@ -583,8 +694,12 @@
       '<div class="ag-hud-sub-block">' +
       '<div class="ag-hud-sub-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">周额度每日分配参考线</div>' +
-      '<div class="ag-hud-row-desc">在周限额进度条上显示每日参考分隔线，仅在全局设置中配置</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.budget_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.budget_desc')) +
+      '</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (db.enabled ? 'true' : 'false') +
@@ -598,14 +713,22 @@
       '<div class="ag-hud-sub-drawer-inner">' +
       '<div class="ag-hud-quota-budget-panel">' +
       '<div class="ag-hud-quota-budget-mode-row">' +
-      '<span class="ag-hud-quota-budget-lbl">分配方式（按周一至周日）</span>' +
-      '<span class="ag-hud-seg" role="group" aria-label="周额度每日分配方式">' +
+      '<span class="ag-hud-quota-budget-lbl">' +
+      escapeStatusHtml(hudT('settings.budget_mode_lbl')) +
+      '</span>' +
+      '<span class="ag-hud-seg" role="group" aria-label="' +
+      escapeStatusHtml(hudT('settings.budget_mode_aria')) +
+      '">' +
       '<button type="button" class="ag-hud-seg-btn' +
       (db.mode !== 'custom' ? ' is-active' : '') +
-      '" data-ag-quota-mode="even">平均分配</button>' +
+      '" data-ag-quota-mode="even">' +
+      escapeStatusHtml(hudT('settings.budget_even')) +
+      '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
       (db.mode === 'custom' ? ' is-active' : '') +
-      '" data-ag-quota-mode="custom">自定义</button>' +
+      '" data-ag-quota-mode="custom">' +
+      escapeStatusHtml(hudT('settings.budget_custom')) +
+      '</button>' +
       '</span>' +
       '</div>' +
       '<div class="ag-hud-sub-drawer" data-ag-quota-custom-drawer="1" data-open="' +
@@ -623,8 +746,12 @@
       '</div>' +
       '<div class="ag-hud-sub-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">追踪当前账号的使用额度</div>' +
-      '<div class="ag-hud-row-desc">为家人群组共享容量准备，按账号与周期记录本机调用归因，区分当前账号与群组其他成员的估算占比</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.track_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.track_desc')) +
+      '</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (quota.trackAccountUsage ? 'true' : 'false') +
@@ -636,37 +763,61 @@
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">仪表盘显示位置</div>' +
-      '<div class="ag-hud-row-desc">选择显示在输入框底栏，或对话与旁路提问窗口右上角</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.pos_name')) +
       '</div>' +
-      '<span class="ag-hud-seg" role="group" aria-label="仪表盘显示位置">' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.pos_desc')) +
+      '</div>' +
+      '</div>' +
+      '<span class="ag-hud-seg" role="group" aria-label="' +
+      escapeStatusHtml(hudT('settings.pos_name')) +
+      '">' +
       '<button type="button" class="ag-hud-seg-btn' +
       (telemetryPos === 'bottom' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="bottom">对话框底部</button>' +
+      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="bottom">' +
+      escapeStatusHtml(hudT('settings.pos_bottom')) +
+      '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
       (telemetryPos === 'top-right' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="top-right">窗口右上角</button>' +
+      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="top-right">' +
+      escapeStatusHtml(hudT('settings.pos_top_right')) +
+      '</button>' +
       '</span>' +
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">缓存命中率口径</div>' +
-      '<div class="ag-hud-row-desc">切换底栏展示整场会话累计命中率或最近单步命中率</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.cache_name')) +
       '</div>' +
-      '<span class="ag-hud-seg" role="group" aria-label="缓存命中率口径">' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.cache_desc')) +
+      '</div>' +
+      '</div>' +
+      '<span class="ag-hud-seg" role="group" aria-label="' +
+      escapeStatusHtml(hudT('settings.cache_name')) +
+      '">' +
       '<button type="button" class="ag-hud-seg-btn' +
       (cacheMode === 'session' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">会话累计</button>' +
+      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">' +
+      escapeStatusHtml(hudT('settings.cache_session')) +
+      '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
       (cacheMode === 'step' ? ' is-active' : '') +
-      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">单步调用</button>' +
+      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">' +
+      escapeStatusHtml(hudT('settings.cache_step')) +
+      '</button>' +
       '</span>' +
       '</div>' +
       '<div class="ag-hud-row-group">' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">自定义字号</div>' +
-      '<div class="ag-hud-row-desc">独立调节回答区域与系统界面字号，关闭后恢复原生设置</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.typo_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.typo_desc')) +
+      '</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (typo.enabled ? 'true' : 'false') +
@@ -681,17 +832,25 @@
       '<div class="ag-hud-sub-list">' +
       '<div class="ag-hud-sub-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">回答区域字号</div>' +
-      '<div class="ag-hud-row-desc">助手回复正文及标题按比例缩放</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(replyName) +
       '</div>' +
-      buildFontStepperHtml('replyFontSize', '回答区域字号', typo.replyFontSize) +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.typo_reply_desc')) +
+      '</div>' +
+      '</div>' +
+      buildFontStepperHtml('replyFontSize', replyName, typo.replyFontSize) +
       '</div>' +
       '<div class="ag-hud-sub-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">系统界面字号</div>' +
-      '<div class="ag-hud-row-desc">侧边栏、菜单与对话控件全局字号</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(uiName) +
       '</div>' +
-      buildFontStepperHtml('uiFontSize', '系统界面字号', typo.uiFontSize) +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.typo_ui_desc')) +
+      '</div>' +
+      '</div>' +
+      buildFontStepperHtml('uiFontSize', uiName, typo.uiFontSize) +
       '</div>' +
       '</div>' +
       '</div>' +
@@ -699,7 +858,9 @@
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">SSH 远程会话统计</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.ssh_name')) +
+      '</div>' +
       '<div class="ag-hud-row-desc">' +
       escapeStatusHtml(sshSub) +
       '</div>' +
@@ -710,8 +871,12 @@
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">快捷键缩放与设置修复</div>' +
-      '<div class="ag-hud-row-desc">启用 Ctrl/Cmd + -/=/0 界面缩放与设置弹窗路由死锁自动恢复</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.fixes_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.fixes_desc')) +
+      '</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (fixesOn ? 'true' : 'false') +
@@ -719,8 +884,12 @@
       '</div>' +
       '<div class="ag-hud-row">' +
       '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">自定义样式与脚本</div>' +
-      '<div class="ag-hud-row-desc">自动热重载插件目录下 user/custom.css 与 user/custom.js（约 1 秒生效）</div>' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.custom_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.custom_desc')) +
+      '</div>' +
       '</div>' +
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (customOn ? 'true' : 'false') +
@@ -733,6 +902,7 @@
   function syncAllHudConfigControls(specificRoot) {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
+    const activeLang = getActiveHudLanguage();
     const typo = getHudTypographyConfig();
     const quota = getHudQuotaConfig();
     const quotaOn = mods.quota !== false;
@@ -748,7 +918,7 @@
         const btn = segBtns[i];
         const key = btn.getAttribute('data-ag-cfg-key');
         const val = btn.getAttribute('data-ag-cfg-val');
-        const cur = key ? cfg[key] : '';
+        const cur = key === 'language' ? activeLang : key ? cfg[key] : '';
         btn.classList.toggle('is-active', cur === val);
       }
       const modBtns = root.querySelectorAll('[data-ag-cfg-mod]');
@@ -852,7 +1022,7 @@
         String(inp.getAttribute('data-ag-orig-placeholder') || '') +
         ' ' +
         String(inp.getAttribute('aria-label') || '');
-      if (/search\s+customizations|搜索自定义项/i.test(combined)) {
+      if (/search\s+customizations|搜索自定义项|搜尋自訂項目|カスタマイズを検索/i.test(combined)) {
         return true;
       }
     }
@@ -865,8 +1035,8 @@
       if (!isHudNodeVisible(ctrl)) continue;
       if (ctrl.closest('#ag-hud-plugin-card')) continue;
       const txt = String(ctrl.textContent || '').trim();
-      if (txt === 'Marketplace' || txt === '插件市场') hasMarketplaceTab = true;
-      else if (txt === 'Installed' || txt === '已安装') hasInstalledTab = true;
+      if (/^(Marketplace|插件市场|外掛程式市集|插件市集|マーケットプレイス)$/i.test(txt)) hasMarketplaceTab = true;
+      else if (/^(Installed|已安装|已安裝|インストール済|インストール済み)$/i.test(txt)) hasInstalledTab = true;
       if (hasMarketplaceTab && hasInstalledTab) return true;
     }
 
@@ -877,7 +1047,7 @@
     if (!container || !container.querySelector) return false;
     if (
       container.querySelector(
-        '[role="switch"], button[aria-label*="Delete"], button[aria-label*="删除"], button[aria-label*="Uninstall"], button[aria-label*="卸载"], [data-testid*="sidecar"], [data-testid*="plugin-detail"], [data-testid*="plugin-toggle"], [data-testid*="plugin-enable"]'
+        '[role="switch"], button[aria-label*="Delete"], button[aria-label*="删除"], button[aria-label*="刪除"], button[aria-label*="削除"], button[aria-label*="Uninstall"], button[aria-label*="卸载"], button[aria-label*="解除安裝"], button[aria-label*="アンインストール"], [data-testid*="sidecar"], [data-testid*="plugin-detail"], [data-testid*="plugin-toggle"], [data-testid*="plugin-enable"]'
       )
     ) {
       return true;
@@ -885,7 +1055,7 @@
     const btns = container.querySelectorAll('button');
     for (let i = 0; i < btns.length; i++) {
       const t = String(btns[i].textContent || '').trim();
-      if (/^(Disable|Enable|Uninstall|Delete plugin|Start Plugin|禁用|启用|卸载|卸载插件|启动插件)$/i.test(t)) {
+      if (/^(Disable|Enable|Uninstall|Delete plugin|Start Plugin|禁用|启用|卸载|卸载插件|启动插件|停用|啟用|解除安裝|刪除插件|啟動插件|無効化|有効化|アンインストール|プラグインを削除|プラグインを起動)$/i.test(t)) {
         return true;
       }
     }
@@ -1051,7 +1221,7 @@
       if (hrefLink && isHudNodeVisible(hrefLink)) {
         try { hrefLink.click(); } catch (e) {}
       } else {
-        clickVisibleNavTarget(document.body, /^(Customizations|自定义)$/i, { excludeConversation: true });
+        clickVisibleNavTarget(document.body, /^(Customizations|自定义|自訂|カスタマイズ)$/i, { excludeConversation: true });
       }
     }
 
@@ -1076,13 +1246,13 @@
 
       if (inCustomizations()) {
         if (!clickedInstalled && !document.getElementById('customizations-installed')) {
-          clickedInstalled = clickVisibleNavTarget(document.body, /^(Installed|已安装)$/i, {
+          clickedInstalled = clickVisibleNavTarget(document.body, /^(Installed|已安装|已安裝|インストール済|インストール済み)$/i, {
             excludeConversation: true,
             skipIfSelected: true
           });
         }
         if (!clickedPlugins) {
-          clickedPlugins = clickVisibleNavTarget(document.body, /^(Plugins|插件)$/i, {
+          clickedPlugins = clickVisibleNavTarget(document.body, /^(Plugins|插件|外掛程式|プラグイン)$/i, {
             excludeConversation: true,
             skipIfSelected: true
           });

@@ -152,6 +152,24 @@ pub fn read_json_object_resilient(path: &Path) -> Result<Value, String> {
 
 pub const BASE_VERSION: &str = "2.0.0";
 
+pub fn normalize_language(raw: Option<&str>, legacy_i18n_mod: Option<bool>) -> String {
+    if let Some(s) = raw {
+        let low = s.trim().to_ascii_lowercase();
+        match low.as_str() {
+            "zh-cn" | "zh" | "zh-hans" | "zh_cn" => return "zh-CN".to_string(),
+            "zh-hk" | "zh-hant" | "zh-tw" | "zh_hk" | "zh_tw" => return "zh-HK".to_string(),
+            "ja" | "ja-jp" | "ja_jp" | "jp" => return "ja".to_string(),
+            "en" | "en-us" | "en-gb" | "en_us" | "en_gb" => return "en".to_string(),
+            _ => {}
+        }
+    }
+    if legacy_i18n_mod == Some(false) {
+        "en".to_string()
+    } else {
+        "zh-CN".to_string()
+    }
+}
+
 pub const DEFAULT_ALLOWED_ORIGINS: &[&str] = &[
     "http://127.0.0.1",
     "https://127.0.0.1",
@@ -589,6 +607,7 @@ fn parse_typography_config(val: Option<&Value>) -> TypographyConfig {
 #[derive(Clone, Debug)]
 pub struct ActiveConfig {
     pub enabled: bool,
+    pub language: String,
     pub channel: String,
     pub telemetry_cache_mode: String,
     pub telemetry_position: String,
@@ -606,6 +625,7 @@ impl Default for ActiveConfig {
     fn default() -> Self {
         Self {
             enabled: true,
+            language: "zh-CN".to_string(),
             channel: "auto".to_string(),
             telemetry_cache_mode: "session".to_string(),
             telemetry_position: "bottom".to_string(),
@@ -760,9 +780,35 @@ fn read_text_safe(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_default()
 }
 
-fn load_i18n_dictionary_and_skips(
+fn apply_override_map_to_dict_and_skips(
+    source: &Map<String, Value>,
+    dict: &mut BTreeMap<String, String>,
+    skips: &mut BTreeSet<String>,
+) {
+    let reserved = ["exact", "zh-CN", "zh-HK", "ja", "en", "hud", "_hud"];
+    for (k, v) in source {
+        if k.starts_with('_') || reserved.contains(&k.as_str()) {
+            continue;
+        }
+        if v.is_null() {
+            dict.remove(k);
+            skips.insert(k.clone());
+        } else if let Some(s) = v.as_str() {
+            if s == k {
+                dict.remove(k);
+                skips.insert(k.clone());
+            } else {
+                skips.remove(k);
+                dict.insert(k.clone(), s.to_string());
+            }
+        }
+    }
+}
+
+fn load_i18n_dictionary_and_skips_for_locale(
     base_val: &Value,
     override_val: Option<&Value>,
+    locale: &str,
 ) -> (BTreeMap<String, String>, BTreeSet<String>) {
     let mut dict = BTreeMap::new();
     let mut skips = BTreeSet::new();
@@ -786,31 +832,84 @@ fn load_i18n_dictionary_and_skips(
 
     if let Some(ov_raw) = override_val {
         if let Some(obj) = ov_raw.as_object() {
-            let source = obj
-                .get("exact")
-                .and_then(|v| v.as_object())
-                .unwrap_or(obj);
-            for (k, v) in source {
-                if k.starts_with('_') {
-                    continue;
-                }
-                if v.is_null() {
-                    dict.remove(k);
-                    skips.insert(k.clone());
-                } else if let Some(s) = v.as_str() {
-                    if s == k {
-                        dict.remove(k);
-                        skips.insert(k.clone());
-                    } else {
-                        skips.remove(k);
-                        dict.insert(k.clone(), s.to_string());
-                    }
-                }
+            // 1. Legacy flat / `exact` overrides apply to non-English host locales
+            if locale != "en" {
+                let flat_src = obj
+                    .get("exact")
+                    .and_then(|v| v.as_object())
+                    .unwrap_or(obj);
+                apply_override_map_to_dict_and_skips(flat_src, &mut dict, &mut skips);
+            }
+            // 2. Per-locale nested overrides (`{"zh-HK": {...}, "ja": {...}}`) take highest precedence
+            if let Some(loc_obj) = obj.get(locale).and_then(|v| v.as_object()) {
+                let loc_src = loc_obj
+                    .get("exact")
+                    .and_then(|v| v.as_object())
+                    .unwrap_or(loc_obj);
+                apply_override_map_to_dict_and_skips(loc_src, &mut dict, &mut skips);
             }
         }
     }
 
     (dict, skips)
+}
+
+#[cfg(test)]
+fn load_i18n_dictionary_and_skips(
+    base_val: &Value,
+    override_val: Option<&Value>,
+) -> (BTreeMap<String, String>, BTreeSet<String>) {
+    load_i18n_dictionary_and_skips_for_locale(base_val, override_val, "zh-CN")
+}
+
+fn merge_hud_string_map(target: &mut BTreeMap<String, String>, val: &Value) {
+    if let Some(obj) = val.as_object() {
+        for (k, v) in obj {
+            if k.starts_with('_') {
+                continue;
+            }
+            if let Some(s) = v.as_str() {
+                if !s.is_empty() {
+                    target.insert(k.clone(), s.to_string());
+                }
+            }
+        }
+    }
+}
+
+fn load_hud_i18n_dictionary(
+    core_dir: &Path,
+    user_dir: &Path,
+    locale: &str,
+    safe_mode: bool,
+) -> BTreeMap<String, String> {
+    let hud_dir = core_dir.join("locales").join("hud");
+    let mut out = BTreeMap::new();
+    // Base fallback is always `en.json` so no key can ever be missing
+    merge_hud_string_map(&mut out, &read_json_safe(&hud_dir.join("en.json")));
+    if locale != "en" {
+        merge_hud_string_map(
+            &mut out,
+            &read_json_safe(&hud_dir.join(format!("{}.json", locale))),
+        );
+    }
+    if !safe_mode {
+        let user_hud_ov = read_json_safe(&user_dir.join("hud-i18n.override.json"));
+        merge_hud_string_map(&mut out, &user_hud_ov);
+        if let Some(loc_sub) = user_hud_ov.get(locale) {
+            merge_hud_string_map(&mut out, loc_sub);
+        }
+        let user_app_ov = read_json_safe(&user_dir.join("i18n.override.json"));
+        for hud_key in ["_hud", "hud"] {
+            if let Some(hud_sub) = user_app_ov.get(hud_key) {
+                merge_hud_string_map(&mut out, hud_sub);
+                if let Some(loc_sub) = hud_sub.get(locale) {
+                    merge_hud_string_map(&mut out, loc_sub);
+                }
+            }
+        }
+    }
+    out
 }
 
 pub struct BundleController {
@@ -828,6 +927,8 @@ pub struct BundleController {
     pub cached_base_css: String,
     pub cached_i18n_dict_json: String,
     pub cached_i18n_skip_json: String,
+    pub cached_hud_i18n_map: BTreeMap<String, String>,
+    pub cached_hud_i18n_json: String,
     pub active_config: ActiveConfig,
 }
 
@@ -852,6 +953,8 @@ impl BundleController {
             cached_base_css: String::new(),
             cached_i18n_dict_json: "{}".to_string(),
             cached_i18n_skip_json: "[]".to_string(),
+            cached_hud_i18n_map: BTreeMap::new(),
+            cached_hud_i18n_json: "{}".to_string(),
             active_config: ActiveConfig::default(),
         }
     }
@@ -901,7 +1004,38 @@ impl BundleController {
         if let Some(enabled) = patch_obj.get("enabled").and_then(|v| v.as_bool()) {
             cur_obj.insert("enabled".to_string(), Value::Bool(enabled));
         }
-        if let Some(mods_patch) = patch_obj.get("modules").and_then(|v| v.as_object()) {
+
+        let explicit_lang = patch_obj.get("language").and_then(|v| v.as_str());
+        let legacy_i18n_patch = patch_obj
+            .get("modules")
+            .and_then(|v| v.as_object())
+            .and_then(|m| m.get("i18n"))
+            .and_then(|v| v.as_bool());
+
+        let mut next_lang_opt: Option<String> = None;
+        if let Some(lang_str) = explicit_lang {
+            next_lang_opt = Some(normalize_language(Some(lang_str), None));
+        } else if let Some(b) = legacy_i18n_patch {
+            if !b {
+                next_lang_opt = Some("en".to_string());
+            } else {
+                let prev_lang = cur_obj
+                    .get("language")
+                    .and_then(|v| v.as_str())
+                    .map(|s| normalize_language(Some(s), None))
+                    .unwrap_or_else(|| "zh-CN".to_string());
+                next_lang_opt = Some(if prev_lang == "en" {
+                    "zh-CN".to_string()
+                } else {
+                    prev_lang
+                });
+            }
+        }
+        if let Some(ref lang_clean) = next_lang_opt {
+            cur_obj.insert("language".to_string(), Value::String(lang_clean.clone()));
+        }
+
+        if patch_obj.get("modules").and_then(|v| v.as_object()).is_some() || next_lang_opt.is_some() {
             let entry = cur_obj
                 .entry("modules".to_string())
                 .or_insert_with(|| Value::Object(Map::new()));
@@ -909,20 +1043,25 @@ impl BundleController {
                 *entry = Value::Object(Map::new());
             }
             let mods_obj = entry.as_object_mut().unwrap();
-            let allowed = [
-                "i18n",
-                "metrics",
-                "quota",
-                "sshRemote",
-                "deadlockHealer",
-                "zoomShortcuts",
-                "customCss",
-                "customJs",
-            ];
-            for k in allowed {
-                if let Some(b) = mods_patch.get(k).and_then(|v| v.as_bool()) {
-                    mods_obj.insert(k.to_string(), Value::Bool(b));
+            if let Some(mods_patch) = patch_obj.get("modules").and_then(|v| v.as_object()) {
+                let allowed = [
+                    "i18n",
+                    "metrics",
+                    "quota",
+                    "sshRemote",
+                    "deadlockHealer",
+                    "zoomShortcuts",
+                    "customCss",
+                    "customJs",
+                ];
+                for k in allowed {
+                    if let Some(b) = mods_patch.get(k).and_then(|v| v.as_bool()) {
+                        mods_obj.insert(k.to_string(), Value::Bool(b));
+                    }
                 }
+            }
+            if let Some(ref lang_clean) = next_lang_opt {
+                mods_obj.insert("i18n".to_string(), Value::Bool(lang_clean != "en"));
             }
             // Enforce dropped legacy modules off
             mods_obj.insert("theme".to_string(), Value::Bool(false));
@@ -1011,8 +1150,12 @@ impl BundleController {
     pub fn rebuild_if_needed(&mut self) -> bool {
         let style_files = list_sorted_files(&self.styles_dir, ".css");
         let runtime_files = list_sorted_files(&self.runtime_dir, ".js");
+        let app_locale_files = list_sorted_files(&self.core_dir.join("locales").join("app"), ".json");
+        let hud_locale_files = list_sorted_files(&self.core_dir.join("locales").join("hud"), ".json");
         let mut core_files = Vec::new();
         core_files.extend(style_files.iter().cloned());
+        core_files.extend(app_locale_files.iter().cloned());
+        core_files.extend(hud_locale_files.iter().cloned());
         core_files.push(self.core_dir.join("i18n.json"));
         core_files.extend(runtime_files.iter().cloned());
 
@@ -1023,6 +1166,7 @@ impl BundleController {
                 self.user_dir.join("config.json"),
                 self.user_dir.join("custom.css"),
                 self.user_dir.join("i18n.override.json"),
+                self.user_dir.join("hud-i18n.override.json"),
                 self.user_dir.join("custom.js"),
             ]
         };
@@ -1114,8 +1258,23 @@ impl BundleController {
                 .and_then(|v| v.as_bool())
                 .unwrap_or(def)
         };
+        let legacy_i18n_opt = raw_mods.and_then(|m| m.get("i18n")).and_then(|v| v.as_bool());
+        let language = if self.cli.safe_mode {
+            "zh-CN".to_string()
+        } else {
+            normalize_language(
+                user_cfg.get("language").and_then(|v| v.as_str()),
+                legacy_i18n_opt,
+            )
+        };
 
-        let has_i18n_files = self.core_dir.join("i18n.json").is_file()
+        let app_locale_path = self
+            .core_dir
+            .join("locales")
+            .join("app")
+            .join(format!("{}.json", language));
+        let legacy_app_i18n_path = self.core_dir.join("i18n.json");
+        let has_i18n_files = (app_locale_path.is_file() || legacy_app_i18n_path.is_file())
             && self.runtime_dir.join("60-i18n-engine.js").is_file();
         let has_metrics_files = self.runtime_dir.join("50-telemetry-ui.js").is_file();
         let has_guards_file = self.runtime_dir.join("10-guards.js").is_file();
@@ -1123,7 +1282,7 @@ impl BundleController {
         let modules = ModulesConfig {
             // Codex skinning & auto host-killing are intentionally dropped in Rust Sidecar
             theme: false,
-            i18n: has_i18n_files && bool_mod("i18n", true),
+            i18n: language != "en" && has_i18n_files,
             metrics: has_metrics_files && bool_mod("metrics", true),
             quota: has_metrics_files && bool_mod("quota", true),
             ssh_remote: has_metrics_files && bool_mod("sshRemote", false),
@@ -1227,17 +1386,30 @@ impl BundleController {
         };
 
         let (merged_dict, skipped_keys) = if modules.i18n {
-            let base_val = read_json_safe(&self.core_dir.join("i18n.json"));
+            let base_val = if app_locale_path.is_file() {
+                read_json_safe(&app_locale_path)
+            } else if language == "zh-CN" && legacy_app_i18n_path.is_file() {
+                read_json_safe(&legacy_app_i18n_path)
+            } else {
+                Value::Object(Map::new())
+            };
             let ov_val = if !self.cli.safe_mode {
                 Some(read_json_safe(&self.user_dir.join("i18n.override.json")))
             } else {
                 None
             };
-            load_i18n_dictionary_and_skips(&base_val, ov_val.as_ref())
+            load_i18n_dictionary_and_skips_for_locale(&base_val, ov_val.as_ref(), &language)
         } else {
             (BTreeMap::new(), BTreeSet::new())
         };
         let skip_vec: Vec<String> = skipped_keys.into_iter().collect();
+
+        let hud_dict = load_hud_i18n_dictionary(
+            &self.core_dir,
+            &self.user_dir,
+            &language,
+            self.cli.safe_mode,
+        );
 
         let custom_js = if !self.cli.safe_mode && modules.custom_js {
             read_text_safe(&self.user_dir.join("custom.js"))
@@ -1253,7 +1425,9 @@ impl BundleController {
 
         let dict_json = serde_json::to_string(&merged_dict).unwrap_or_else(|_| "{}".to_string());
         let skip_json = serde_json::to_string(&skip_vec).unwrap_or_else(|_| "[]".to_string());
+        let hud_json = serde_json::to_string(&hud_dict).unwrap_or_else(|_| "{}".to_string());
         let meta_json = serde_json::to_string(&json!({
+            "language": language,
             "telemetryCacheMode": telemetry_cache_mode,
             "telemetryPosition": telemetry_position,
             "modules": modules,
@@ -1266,11 +1440,13 @@ impl BundleController {
 
         let mut hasher = Sha256::new();
         hasher.update(enabled.to_string().as_bytes());
+        hasher.update(language.as_bytes());
         hasher.update(runtime_template.as_bytes());
         hasher.update(base_css.as_bytes());
         hasher.update(custom_css.as_bytes());
         hasher.update(dict_json.as_bytes());
         hasher.update(skip_json.as_bytes());
+        hasher.update(hud_json.as_bytes());
         hasher.update(custom_js.as_bytes());
         hasher.update(meta_json.as_bytes());
         let digest = hasher.finalize();
@@ -1305,12 +1481,14 @@ impl BundleController {
             "version": patch_version,
             "platform": platform_str,
             "enabled": enabled,
+            "language": language,
             "preset": "codex-pure-white",
             "telemetryCacheMode": telemetry_cache_mode,
             "telemetryPosition": telemetry_position,
             "cssText": base_css,
             "customCss": custom_css,
             "themeVars": theme_vars,
+            "hudI18n": hud_dict,
             "i18nDict": merged_dict,
             "i18nSkip": skip_vec,
             "modules": modules,
@@ -1319,6 +1497,7 @@ impl BundleController {
             "selectors": selectors,
             "userConfig": {
                 "enabled": enabled,
+                "language": language,
                 "channel": channel,
                 "telemetryCacheMode": telemetry_cache_mode,
                 "telemetryPosition": telemetry_position,
@@ -1338,6 +1517,7 @@ impl BundleController {
 
         self.active_config = ActiveConfig {
             enabled,
+            language,
             channel,
             telemetry_cache_mode,
             telemetry_position,
@@ -1355,6 +1535,8 @@ impl BundleController {
         self.cached_base_css = base_css;
         self.cached_i18n_dict_json = dict_json;
         self.cached_i18n_skip_json = skip_json;
+        self.cached_hud_i18n_map = hud_dict;
+        self.cached_hud_i18n_json = hud_json;
         self.cached_sig = sig;
         true
     }
@@ -1565,6 +1747,92 @@ mod tests {
         assert_eq!(
             recovered.get("telemetryPosition").and_then(|v| v.as_str()),
             Some("top-right")
+        );
+
+        let _ = fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn test_multilang_config_and_per_locale_dictionaries() {
+        assert_eq!(normalize_language(None, None), "zh-CN");
+        assert_eq!(normalize_language(None, Some(false)), "en");
+        assert_eq!(normalize_language(Some("zh-hk"), Some(false)), "zh-HK");
+        assert_eq!(normalize_language(Some("JA"), None), "ja");
+        assert_eq!(normalize_language(Some("en-US"), None), "en");
+
+        let tmp_root = env::temp_dir().join(format!(
+            "agy_hud_multilang_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&tmp_root);
+        let app_dir = tmp_root.join("core").join("locales").join("app");
+        let hud_dir = tmp_root.join("core").join("locales").join("hud");
+        let rt_dir = tmp_root.join("core").join("runtime");
+        let _ = fs::create_dir_all(&app_dir);
+        let _ = fs::create_dir_all(&hud_dir);
+        let _ = fs::create_dir_all(&rt_dir);
+
+        let _ = fs::write(
+            rt_dir.join("60-i18n-engine.js"),
+            "// i18n stub",
+        );
+        let _ = fs::write(
+            rt_dir.join("90-tail.js"),
+            "((b)=>{})(__AG_BOOT_PAYLOAD__);",
+        );
+        let _ = fs::write(
+            app_dir.join("zh-CN.json"),
+            r#"{"Settings":"设置","Worktree":null}"#,
+        );
+        let _ = fs::write(
+            app_dir.join("zh-HK.json"),
+            r#"{"Settings":"設定","Worktree":null}"#,
+        );
+        let _ = fs::write(
+            app_dir.join("ja.json"),
+            r#"{"Worktree":null}"#,
+        );
+        let _ = fs::write(
+            hud_dir.join("en.json"),
+            r#"{"status.ready":"Status: Ready","settings.title":"Status & Preferences"}"#,
+        );
+        let _ = fs::write(
+            hud_dir.join("zh-HK.json"),
+            r#"{"status.ready":"狀態：就緒"}"#,
+        );
+
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, "zh-CN");
+        assert!(ctrl.active_config.modules.i18n);
+        assert!(ctrl.cached_i18n_dict_json.contains("\"Settings\":\"设置\""));
+
+        // Switch to zh-HK: loads zh-HK app dict + merges zh-HK HUD dict over en fallback
+        ctrl.apply_user_config_patch(r#"{"language":"zh-HK"}"#)
+            .expect("zh-HK patch should succeed");
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, "zh-HK");
+        assert!(ctrl.active_config.modules.i18n);
+        assert!(ctrl.cached_i18n_dict_json.contains("\"Settings\":\"設定\""));
+        assert_eq!(
+            ctrl.cached_hud_i18n_map.get("status.ready").map(String::as_str),
+            Some("狀態：就緒")
+        );
+        assert_eq!(
+            ctrl.cached_hud_i18n_map.get("settings.title").map(String::as_str),
+            Some("Status & Preferences")
+        );
+
+        // Switch to en: disables host i18n while keeping English HUD dict
+        ctrl.apply_user_config_patch(r#"{"language":"en"}"#)
+            .expect("en patch should succeed");
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, "en");
+        assert!(!ctrl.active_config.modules.i18n);
+        assert_eq!(ctrl.cached_i18n_dict_json, "{}");
+        assert_eq!(
+            ctrl.cached_hud_i18n_map.get("status.ready").map(String::as_str),
+            Some("Status: Ready")
         );
 
         let _ = fs::remove_dir_all(&tmp_root);

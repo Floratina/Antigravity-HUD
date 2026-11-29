@@ -616,6 +616,7 @@ impl CdpManager {
             && prev_cfg.modules.custom_css == next_cfg.modules.custom_css
             && prev_cfg.modules.custom_js == next_cfg.modules.custom_js;
 
+        let lang_changed = prev_cfg.language != next_cfg.language;
         let i18n_turned_on = !prev_cfg.modules.i18n && next_cfg.modules.i18n;
         let metrics_turned_on = !prev_cfg.modules.metrics && next_cfg.modules.metrics;
         let quota_turned_on = !prev_cfg.modules.quota && next_cfg.modules.quota;
@@ -625,6 +626,7 @@ impl CdpManager {
             let mut payload = json!({
                 "version": bundle.cached_patch_version,
                 "enabled": next_cfg.enabled,
+                "language": next_cfg.language,
                 "appliedSeq": applied_seq,
                 "telemetryCacheMode": next_cfg.telemetry_cache_mode,
                 "telemetryPosition": next_cfg.telemetry_position,
@@ -635,7 +637,12 @@ impl CdpManager {
             if metrics_turned_on {
                 payload["cssText"] = Value::String(bundle.cached_base_css.clone());
             }
-            if i18n_turned_on {
+            if lang_changed {
+                if let Ok(hud_val) = serde_json::from_str::<Value>(&bundle.cached_hud_i18n_json) {
+                    payload["hudI18n"] = hud_val;
+                }
+            }
+            if lang_changed || i18n_turned_on {
                 if let Ok(dict_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_dict_json) {
                     payload["i18nDict"] = dict_val;
                 }

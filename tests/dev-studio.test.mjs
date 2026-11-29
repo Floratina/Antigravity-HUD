@@ -11,10 +11,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 
-test('i18n-catalog covers 100% of core/i18n.json entries with Chinese location and context', () => {
+test('i18n-catalog covers 100% of core/locales/app/zh-CN.json entries with Chinese location and context', () => {
   const catPath = path.join(ROOT_DIR, 'devtools', 'i18n-catalog.json');
   const origCatRaw = fs.existsSync(catPath) ? fs.readFileSync(catPath, 'utf8') : null;
-  const dict = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'i18n.json'), 'utf8'));
+  const dict = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'locales', 'app', 'zh-CN.json'), 'utf8'));
   let catalog;
   try {
     catalog = buildCatalog({ silent: true });
@@ -31,6 +31,65 @@ test('i18n-catalog covers 100% of core/i18n.json entries with Chinese location a
     assert.ok(meta.context && meta.context.trim().length > 0, `Empty context for key: ${k}`);
   }
   assert.ok(Array.isArray(catalog.dynamicRules) && catalog.dynamicRules.length >= 20);
+});
+
+test('multi-language app & HUD dictionaries maintain key parity, placeholder parity, and HK Traditional lexicon', () => {
+  const appZhCn = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'locales', 'app', 'zh-CN.json'), 'utf8'));
+  const appZhHk = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'locales', 'app', 'zh-HK.json'), 'utf8'));
+  const appJa = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'locales', 'app', 'ja.json'), 'utf8'));
+
+  const zhCnKeys = Object.keys(appZhCn).filter((k) => !k.startsWith('_')).sort();
+  const zhHkKeys = Object.keys(appZhHk).filter((k) => !k.startsWith('_')).sort();
+  const jaKeys = Object.keys(appJa).filter((k) => !k.startsWith('_')).sort();
+  assert.deepEqual(zhHkKeys, zhCnKeys, 'zh-HK app dict must cover 100% of zh-CN keys');
+  assert.deepEqual(jaKeys, zhCnKeys, 'ja app dict must cover 100% of zh-CN keys');
+  assert.equal(appZhHk['Settings'], '設定');
+  assert.equal(appZhHk['Files Changed'], '更改的檔案');
+  assert.equal(appZhHk['Default'], '預設');
+  assert.equal(appJa['Settings'], '設定');
+  assert.equal(appJa['New Conversation'], '新しい会話');
+  assert.equal(appJa['Customizations'], 'カスタマイズ');
+  assert.ok(appJa['Worktree'] === null || appJa['Worktree'] === 'Worktree');
+  assert.equal(appJa['GitHub'], null);
+
+  const hudLangs = ['zh-CN', 'zh-HK', 'ja', 'en'];
+  const hudDicts = {};
+  for (const l of hudLangs) {
+    hudDicts[l] = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'core', 'locales', 'hud', `${l}.json`), 'utf8'));
+  }
+  const baseKeys = Object.keys(hudDicts['zh-CN']).sort();
+  assert.ok(baseKeys.length >= 240, `Expected >= 240 HUD keys, got ${baseKeys.length}`);
+
+  const extractPh = (s) => (String(s).match(/\{\d+\}/g) || []).sort().join(',');
+  for (const l of hudLangs) {
+    assert.deepEqual(Object.keys(hudDicts[l]).sort(), baseKeys, `HUD key mismatch in ${l}`);
+    for (const k of baseKeys) {
+      assert.ok(typeof hudDicts[l][k] === 'string' && hudDicts[l][k].trim().length > 0, `Empty HUD translation ${l}:${k}`);
+      assert.equal(
+        extractPh(hudDicts[l][k]),
+        extractPh(hudDicts['zh-CN'][k]),
+        `Placeholder mismatch for ${k} in ${l}: "${hudDicts[l][k]}"`
+      );
+    }
+  }
+
+  // Every static hudT / tr / _smTranslate / auxT('...') key referenced in runtime & web_ui.rs must exist in hud/zh-CN.json
+  const rtDir = path.join(ROOT_DIR, 'core', 'runtime');
+  const sourcesToScan = [
+    ...fs.readdirSync(rtDir).filter((n) => n.endsWith('.js')).map((n) => path.join(rtDir, n)),
+    path.join(ROOT_DIR, 'rust-daemon', 'src', 'web_ui.rs')
+  ];
+  const keyCallRe = /\b(?:hudT|tr|_smTranslate|auxT)\(\s*['"]([a-z0-9_.]+)['"]/g;
+  for (const srcFile of sourcesToScan) {
+    const content = fs.readFileSync(srcFile, 'utf8');
+    let m;
+    while ((m = keyCallRe.exec(content)) !== null) {
+      assert.ok(
+        Object.prototype.hasOwnProperty.call(hudDicts['zh-CN'], m[1]),
+        `Missing HUD dictionary key "${m[1]}" referenced in ${path.basename(srcFile)}`
+      );
+    }
+  }
 });
 
 test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path variables, and blocks emails/paths in collector', () => {
@@ -95,12 +154,34 @@ test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path v
   assert.equal(sandbox.window.__test_collectible('Global: Included by C:\\Users\\Demo\\skills.json'), false);
   assert.equal(sandbox.window.__test_collectible('Installed in /Users/demo/.gemini/GEMINI.md'), false);
   assert.equal(sandbox.window.__test_collectible('Open Settings Dialog'), true);
+
+  // Multi-locale dynamic switching (zh-HK -> ja -> en)
+  sandbox.window.__ag_set_i18n_locale('zh-HK', { Settings: '系統設定', Plan: '計劃' }, []);
+  assert.equal(sandbox.window.__test_compute('Settings', null), '系統設定');
+  assert.equal(sandbox.window.__test_compute('3 files changed', null), '3 個檔案變更');
+  assert.equal(sandbox.window.__test_compute('Weekly limit, resets in 2d 4h', null), '每週限額，2 天 4 小時後重設');
+  assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), '模型，目前：Claude');
+
+  sandbox.window.__ag_set_i18n_locale('ja', {}, ['Plan']);
+  assert.equal(sandbox.window.__test_compute('Settings', null), null, 'Empty ja static dict must not leak zh-HK');
+  assert.equal(sandbox.window.__test_compute('3 files changed', null), '3 件のファイル変更');
+  assert.equal(sandbox.window.__test_compute('85% left', null), '残り 85%');
+  assert.equal(sandbox.window.__test_compute('Weekly limit, resets in 2d 4h', null), '週次上限、2日 4時間後にリセット');
+  assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), 'モデル（現在：Claude）');
+
+  sandbox.window.__ag_set_i18n_locale('en');
+  assert.equal(sandbox.window.__test_compute('3 files changed', null), null, 'English locale must return null');
+  assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), null, 'English attr must return null');
 });
 
-test('Dev Studio server serves all live endpoints and round-trips core/i18n.json save/skip/unskip cleanly', async () => {
-  const i18nPath = path.join(ROOT_DIR, 'core', 'i18n.json');
+test('Dev Studio server serves all live endpoints and round-trips multi-language app & HUD localization cleanly', async () => {
+  const i18nPath = path.join(ROOT_DIR, 'core', 'locales', 'app', 'zh-CN.json');
+  const hudEnPath = path.join(ROOT_DIR, 'core', 'locales', 'hud', 'en.json');
+  const part05Path = path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js');
   const catPath = path.join(ROOT_DIR, 'devtools', 'i18n-catalog.json');
   const origI18nRaw = fs.readFileSync(i18nPath, 'utf8');
+  const origHudEnRaw = fs.readFileSync(hudEnPath, 'utf8');
+  const origPart05Raw = fs.readFileSync(part05Path, 'utf8');
   const origCatRaw = fs.readFileSync(catPath, 'utf8');
 
   const server = createStudioServer();
@@ -109,10 +190,11 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
   const base = `http://127.0.0.1:${port}`;
 
   try {
-    // 1. Check all live endpoints
+    // 1. Check all live endpoints (including new HUD i18n workbench & per-lang app i18n)
     for (const ep of [
       '/',
       '/studio.css',
+      '/stage-hud-i18n.js',
       '/live/fonts.css',
       '/live/hud.css',
       '/live/composer-stage.html',
@@ -125,13 +207,41 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
       '/live/aux-preload.js',
       '/live/i18n-tester.js',
       '/api/health',
-      '/api/i18n/list'
+      '/api/i18n/list',
+      '/api/i18n/list?lang=zh-HK',
+      '/api/i18n/list?lang=ja',
+      '/api/hud-i18n/list'
     ]) {
       const r = await fetch(base + ep);
       assert.equal(r.status, 200, `GET ${ep} expected 200, got ${r.status}`);
       const txt = await r.text();
       assert.ok(txt.length > 20, `GET ${ep} returned unexpectedly short body`);
     }
+
+    const indexHtml = await (await fetch(base + '/')).text();
+    assert.ok(indexHtml.includes('程序本地化'), 'Index topbar must rename tab to 程序本地化');
+    assert.ok(indexHtml.includes('面板本地化'), 'Index topbar must include 面板本地化 tab');
+
+    const hkData = await (await fetch(base + '/api/i18n/list?lang=zh-HK')).json();
+    assert.equal(hkData.lang, 'zh-HK');
+    assert.ok(hkData.stats.translated >= 2900);
+
+    const jaData = await (await fetch(base + '/api/i18n/list?lang=ja')).json();
+    assert.equal(jaData.lang, 'ja');
+    assert.ok(jaData.stats.translated >= 2900, 'ja must have all static entries translated');
+    assert.equal(
+      jaData.entries.filter((e) => e.kind === 'catalog-missing').length,
+      0,
+      'ja should have 0 missing static catalog entries'
+    );
+    assert.equal(jaData.stats.untranslated, hkData.stats.untranslated);
+    const sampleJaEntry = jaData.entries.find((e) => e.key === 'New Conversation');
+    assert.equal(sampleJaEntry.value, '新しい会話');
+    assert.equal(sampleJaEntry.zhCnRef, '新建对话');
+
+    const hudListData = await (await fetch(base + '/api/hud-i18n/list')).json();
+    assert.ok(hudListData.stats.totalKeys >= 240);
+    assert.equal(hudListData.stats.byLang.ja.missing, 0);
 
     // 1b. Verify Composer & Turn stages include Google Sans Flex font links, top-right titlebar host, and direct capture hooks
     const composerHtml = await (await fetch(base + '/live/composer-stage.html')).text();
@@ -163,30 +273,46 @@ test('Dev Studio server serves all live endpoints and round-trips core/i18n.json
     const skipRes = await fetch(base + '/api/i18n/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ops: [{ action: 'skip', key: testKey }], autoSync: false })
+      body: JSON.stringify({ lang: 'zh-CN', ops: [{ action: 'skip', key: testKey }], autoSync: false })
     });
     assert.equal(skipRes.status, 200);
     const afterSkip = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
-    assert.equal(afterSkip[testKey], null, 'Skipped key must be written as null in core/i18n.json');
+    assert.equal(afterSkip[testKey], null, 'Skipped key must be written as null in core/locales/app/zh-CN.json');
 
     const unskipRes = await fetch(base + '/api/i18n/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ops: [{ action: 'unskip', key: testKey }], autoSync: false })
+      body: JSON.stringify({ lang: 'zh-CN', ops: [{ action: 'unskip', key: testKey }], autoSync: false })
     });
     assert.equal(unskipRes.status, 200);
     const afterUnskip = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
     assert.equal(afterUnskip[testKey], '新建对话', 'Unskip must restore backed-up Chinese translation');
+
+    // 4. Round-trip HUD panel localization save
+    const hudSaveRes = await fetch(base + '/api/hud-i18n/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ops: [{ key: 'status.ready', lang: 'en', value: 'Status: Ready (Test)' }],
+        autoSync: false
+      })
+    });
+    assert.equal(hudSaveRes.status, 200);
+    const afterHudEn = JSON.parse(fs.readFileSync(hudEnPath, 'utf8'));
+    assert.equal(afterHudEn['status.ready'], 'Status: Ready (Test)');
   } finally {
     server.close();
     // Restore exact original files so test leaves working tree clean
     fs.writeFileSync(i18nPath, origI18nRaw, 'utf8');
+    fs.writeFileSync(hudEnPath, origHudEnRaw, 'utf8');
+    fs.writeFileSync(part05Path, origPart05Raw, 'utf8');
     fs.writeFileSync(catPath, origCatRaw, 'utf8');
   }
 });
 
-test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggles and clean teardown', () => {
+test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, independent typography toggles, and clean teardown', () => {
   const part00 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '00-head.js'), 'utf8');
+  const part05 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js'), 'utf8');
   const part70 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '70-hud-settings-ui.js'), 'utf8');
 
   const attrs = new Map();
@@ -251,6 +377,8 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
 
   const combined =
     part00 +
+    '\n' +
+    part05 +
     '\nfunction escapeStatusHtml(s){return String(s||"");}\n' +
     part70 +
     '\nwindow.__test_buildCard = buildHudPluginCardInnerHtml;\n})(__BOOT__);';
@@ -334,9 +462,25 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
   assert.equal(rerenderArg, true);
 
   // Quota settings exist in plugin detail card (global settings)
+  assert.ok(html.includes('界面语言'));
   assert.ok(html.includes('模型额度监控'));
   assert.ok(html.includes('周额度每日分配参考线'));
   assert.ok(html.includes('追踪当前账号的使用额度'));
+
+  // 4-language switching updates HUD card strings & syncs MODULES.i18n
+  win.__ag_update_hud_config({ language: 'zh-HK' });
+  assert.equal(win.__ag_hud_runtime_cfg.language, 'zh-HK');
+  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, true);
+  assert.ok(win.__test_buildCard().includes('介面語言'));
+
+  win.__ag_update_hud_config({ language: 'ja' });
+  assert.equal(win.__ag_hud_runtime_cfg.language, 'ja');
+  assert.ok(win.__test_buildCard().includes('表示言語'));
+
+  win.__ag_update_hud_config({ language: 'en' });
+  assert.equal(win.__ag_hud_runtime_cfg.language, 'en');
+  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, false);
+  assert.ok(win.__test_buildCard().includes('Interface Language'));
 
   // Teardown cleanly restores host DOM
   win.__ag_teardown_hud();
@@ -344,7 +488,8 @@ test('00-head & 70-hud-settings-ui handle independent reply/UI typography toggle
   assert.equal(nodesById.get('ag-hud-typography-vars'), undefined);
 });
 
-test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adaptive windows, daily dividers, and account tracking', () => {
+test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adaptive windows, daily dividers, account tracking, and 4 languages', () => {
+  const part05 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js'), 'utf8');
   const part45 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '45-telemetry-renderer.js'), 'utf8');
   const win = {};
   const sandbox = {
@@ -353,7 +498,9 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
     escapeStatusHtml: (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   };
   vm.runInNewContext(
-    part45 +
+    part05 +
+      '\n' +
+      part45 +
       '\nwindow.__test_renderQuota = renderQuotaSectionHtml;\nwindow.__test_renderTooltip = renderMetricsTooltipFromStats;\nwindow.__test_buildPrefs = buildTooltipQuickPrefsHtml;\nwindow.__test_budgetMarks = computeWeeklyBudgetMarkers;',
     sandbox
   );
@@ -507,11 +654,28 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
   const idxQuota = fullTooltipHtml.indexOf('ag-tt-quota');
   assert.ok(idxCtx > 0 && idxL2 > idxCtx, 'L2 breakdown must follow current context');
   assert.ok(idxSessionTotal > idxL2 && idxQuota > idxSessionTotal, 'Quota section must render below L2 breakdown when expanded');
+
+  // Verify 4-language tooltip rendering (zh-HK, ja, en)
+  const sampleStats = { genIdx: 2, ctx: 50000, contextLimit: 256000, ctxPct: 20, stepCacheRate: '80.0%', sessionCacheRate: '85.0%' };
+  const ttHk = win.__test_renderTooltip(sampleStats, { language: 'zh-HK', modules: { quota: true } }, proQuota, nowMs);
+  assert.ok(ttHk.includes('目前上下文'));
+  assert.ok(ttHk.includes('Claude 與 GPT 模型'));
+
+  const ttJa = win.__test_renderTooltip(sampleStats, { language: 'ja', modules: { quota: true } }, proQuota, nowMs);
+  assert.ok(ttJa.includes('現在のコンテキスト'));
+  assert.ok(ttJa.includes('Claude &amp; GPT モデル') || ttJa.includes('Claude & GPT モデル'));
+
+  const ttEn = win.__test_renderTooltip(sampleStats, { language: 'en', modules: { quota: true } }, proQuota, nowMs);
+  assert.ok(ttEn.includes('Current Context'));
+  assert.ok(ttEn.includes('Claude &amp; GPT Models') || ttEn.includes('Claude & GPT Models'));
 });
 
 test('50-telemetry-ui locates deeply nested side-question header actions container', () => {
+  const part05 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js'), 'utf8');
   const part50 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '50-telemetry-ui.js'), 'utf8');
   const injected =
+    part05 +
+    '\n' +
     part50 +
     '\nwindow.__test_findSideTopbarContext = findSideTopbarContext;\n';
 
@@ -619,6 +783,7 @@ test('50-telemetry-ui locates deeply nested side-question header actions contain
 });
 
 test('40-status-machine & 50-telemetry-ui animate toast expand/collapse and sequential chip/toast fade swap', async () => {
+  const part05 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js'), 'utf8');
   const part40 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '40-status-machine.js'), 'utf8');
   const part50 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '50-telemetry-ui.js'), 'utf8');
 
@@ -692,7 +857,9 @@ test('40-status-machine & 50-telemetry-ui animate toast expand/collapse and sequ
     clearInterval: () => {}
   };
   vm.runInNewContext(
-    part40 +
+    part05 +
+      '\n' +
+      part40 +
       '\n' +
       part50 +
       '\nwindow.__test_computeStatus = computeStatusSnapshot;\nwindow.__test_syncOverlay = syncTooltipLiveOverlay;\n',

@@ -23,8 +23,12 @@
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="aux">右侧边栏</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="plugin-card">插件设置卡</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="i18n">
-        中文本地化
+        程序本地化
         <span class="tab-count" id="nav-i18n-count">…</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="hud-i18n">
+        面板本地化
+        <span class="tab-count" id="nav-hud-i18n-count">…</span>
       </button>
     </nav>
 
@@ -33,6 +37,13 @@
         <span class="sse-dot"></span>
         <span id="sse-text">热刷新连接中</span>
       </span>
+
+      <div class="seg" role="group" aria-label="面板预览语言" title="实时切换四个面板画框与高清截图的界面语言">
+        <button type="button" class="seg-btn is-active" data-lang-btn="zh-CN">简中</button>
+        <button type="button" class="seg-btn" data-lang-btn="zh-HK">繁港</button>
+        <button type="button" class="seg-btn" data-lang-btn="ja">日本語</button>
+        <button type="button" class="seg-btn" data-lang-btn="en">EN</button>
+      </div>
 
       <div class="seg" role="group" aria-label="全局外观主题">
         <button type="button" class="seg-btn is-active" data-theme-btn="light">浅色</button>
@@ -214,9 +225,14 @@
       </div>
     </section>
 
-    <!-- Tab 5: Chinese Localization Workbench -->
+    <!-- Tab 5: App Localization Workbench -->
     <section class="tab-panel" id="panel-i18n" data-panel="i18n">
       <div class="i18n-layout" id="i18n-root"></div>
+    </section>
+
+    <!-- Tab 6: HUD Panel Localization Workbench -->
+    <section class="tab-panel" id="panel-hud-i18n" data-panel="hud-i18n">
+      <div class="i18n-layout" id="hud-i18n-root"></div>
     </section>
   </main>
 
@@ -230,6 +246,7 @@
   <script src="/stage-aux-pane.js"></script>
   <script src="/stage-plugin-card.js"></script>
   <script src="/stage-i18n.js"></script>
+  <script src="/stage-hud-i18n.js"></script>
   <script src="/studio-app.js"></script>
 </body>
 </html>

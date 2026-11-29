@@ -10,7 +10,7 @@ use crate::config::BASE_VERSION;
 use crate::launcher::{self, LauncherStatus};
 use serde::Serialize;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::env;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -28,11 +28,13 @@ pub struct HudLiveStatus {
     pub version: String,
     pub patch_version: String,
     pub enabled: bool,
+    pub language: String,
     pub cdp_connected: bool,
     pub attached_targets: usize,
     pub active_channel: String,
     pub i18n_enabled: bool,
     pub metrics_enabled: bool,
+    pub hud_i18n: BTreeMap<String, String>,
     pub launcher: LauncherStatus,
     #[serde(skip_serializing)]
     pub port_files: Vec<PathBuf>,
@@ -44,11 +46,13 @@ impl Default for HudLiveStatus {
             version: BASE_VERSION.to_string(),
             patch_version: BASE_VERSION.to_string(),
             enabled: true,
+            language: "zh-CN".to_string(),
             cdp_connected: false,
             attached_targets: 0,
             active_channel: "auto".to_string(),
             i18n_enabled: true,
             metrics_enabled: true,
+            hud_i18n: BTreeMap::new(),
             launcher: LauncherStatus {
                 platform: launcher::platform_name().to_string(),
                 ..LauncherStatus::default()
@@ -346,7 +350,17 @@ fn handle_connection(
             );
         }
         ("POST", "/api/open-settings") => {
-            let connected = state.lock().map(|g| g.cdp_connected).unwrap_or(false);
+            let (connected, not_conn_msg) = state
+                .lock()
+                .map(|g| {
+                    let msg = g
+                        .hud_i18n
+                        .get("aux.err_not_connected")
+                        .cloned()
+                        .unwrap_or_else(|| "主窗口尚未连接，请先重启并启用 HUD".to_string());
+                    (g.cdp_connected, msg)
+                })
+                .unwrap_or_else(|_| (false, "主窗口尚未连接，请先重启并启用 HUD".to_string()));
             if connected {
                 let _ = event_tx.send(DaemonEvent::OpenSettings);
                 write_http_response(
@@ -357,12 +371,17 @@ fn handle_connection(
                     br#"{"ok":true}"#,
                 );
             } else {
+                let body = serde_json::to_vec(&json!({
+                    "ok": false,
+                    "error": not_conn_msg,
+                }))
+                .unwrap_or_else(|_| br#"{"ok":false}"#.to_vec());
                 write_http_response(
                     &mut stream,
                     200,
                     "OK",
                     "application/json; charset=utf-8",
-                    r#"{"ok":false,"error":"主窗口尚未连接，请先重启并启用 HUD"}"#.as_bytes(),
+                    &body,
                 );
             }
         }
@@ -977,27 +996,27 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
 
     <div class="divider"></div>
 
-    <section class="rows" aria-label="运行状态">
+    <section class="rows" id="rows-sec" aria-label="运行状态">
       <div class="row">
-        <span class="row-k">后台服务</span>
+        <span class="row-k" id="lbl-row-engine">后台服务</span>
         <span class="row-v" id="row-engine">正在运行</span>
       </div>
       <div class="row">
-        <span class="row-k">启动参数</span>
+        <span class="row-k" id="lbl-row-launcher">启动参数</span>
         <span class="row-v" id="row-launcher">
           <span id="row-launcher-text">正在检查…</span>
           <button type="button" class="link-btn" id="btn-recheck">重新检测</button>
         </span>
       </div>
       <div class="row">
-        <span class="row-k">主窗口</span>
+        <span class="row-k" id="lbl-row-cdp">主窗口</span>
         <span class="row-v" id="row-cdp">未连接</span>
       </div>
     </section>
 
     <section class="disclosure" id="disc-paths" data-open="0">
       <button type="button" class="disc-trigger" id="btn-disc">
-        <span>查看启动项</span>
+        <span id="lbl-disc-paths">查看启动项</span>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4.2 6.2 8 10l3.8-3.8"></path>
         </svg>
@@ -1028,21 +1047,101 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   var btnRelaunchText = document.getElementById('btn-relaunch-text');
   var btnOpenSettings = document.getElementById('btn-open-settings');
   var elToast = document.getElementById('hud-toast');
+  var elRowsSec = document.getElementById('rows-sec');
+  var elLblEngine = document.getElementById('lbl-row-engine');
+  var elRowEngine = document.getElementById('row-engine');
+  var elLblLauncher = document.getElementById('lbl-row-launcher');
   var elLauncherText = document.getElementById('row-launcher-text');
   var elLauncherRow = document.getElementById('row-launcher');
+  var elLblCdp = document.getElementById('lbl-row-cdp');
   var elCdp = document.getElementById('row-cdp');
   var btnRecheck = document.getElementById('btn-recheck');
   var disc = document.getElementById('disc-paths');
   var btnDisc = document.getElementById('btn-disc');
+  var elLblDiscPaths = document.getElementById('lbl-disc-paths');
   var elPathList = document.getElementById('path-list');
 
   var ICON_CHECK = '<circle cx="8" cy="8" r="5.5"></circle><path d="m5.5 8.1 1.7 1.7 3.3-3.5"></path>';
   var ICON_WAIT = '<circle cx="8" cy="8" r="5.5"></circle><path d="M8 5.1v3.2l2 1.2"></path>';
 
+  var AUX_FALLBACK = {
+    'aux.page_title': '重启并启用 HUD',
+    'aux.badge_checking': '正在检查',
+    'aux.badge_enabled': '已启用',
+    'aux.badge_disabled': '未启用',
+    'aux.desc_checking': '正在检查插件状态…',
+    'aux.desc_enabled_ro': '插件已就绪。部分公共快捷方式需要管理员权限，可点击下方按钮完成授权并重启。',
+    'aux.desc_enabled_ok': '插件已就绪。插件会在通过快捷方式启用 Antigravity 时自动加载。',
+    'aux.desc_disabled_darwin': '受系统应用签名限制，请点击下方按钮重启 Antigravity 以启用插件。',
+    'aux.desc_disabled_ro': '部分公共快捷方式需要管理员权限。点击下方按钮完成授权并重启 Antigravity。',
+    'aux.desc_disabled_configured': '启动参数已配置完成。重启 Antigravity 后即可生效。',
+    'aux.desc_disabled_default': '点击下方按钮重启 Antigravity，即可启用插件。',
+    'aux.btn_relaunch_enable': '重启并启用',
+    'aux.btn_relaunch_auth': '授权并重启',
+    'aux.btn_relaunch_plain': '重启 Antigravity',
+    'aux.btn_relaunching': '正在重启…',
+    'aux.btn_open_settings': '转到设置页面',
+    'aux.rows_aria': '运行状态',
+    'aux.row_engine': '后台服务',
+    'aux.val_running': '正在运行',
+    'aux.row_launcher': '启动参数',
+    'aux.val_checking': '正在检查…',
+    'aux.val_darwin_relaunch': '重启时附带',
+    'aux.val_need_admin': '需要管理员权限',
+    'aux.val_configured_n': '已配置（{0} 项）',
+    'aux.val_no_shortcuts': '未检测到快捷方式',
+    'aux.btn_recheck': '重新检测',
+    'aux.btn_rechecking': '正在检测…',
+    'aux.row_window': '主窗口',
+    'aux.val_unconnected': '未连接',
+    'aux.val_connected_n': '已连接（{0} 个窗口）',
+    'aux.disc_view_paths': '查看启动项',
+    'aux.path_empty_init': '暂无启动项',
+    'aux.path_empty_darwin': '系统应用受签名保护，将在重启时自动附带启动参数。',
+    'aux.path_empty_other': '未检测到快捷方式，点击上方按钮重启即可启用。',
+    'aux.path_group_cfg': '已配置（{0}）',
+    'aux.path_group_ro': '需要管理员权限（{0}）',
+    'aux.toast_preparing': '正在准备重启 Antigravity…',
+    'aux.toast_relaunching': '正在关闭并重新打开 Antigravity…',
+    'aux.toast_relaunch_fail': '重启失败，请完全退出 Antigravity 后手动打开。',
+    'aux.toast_updated_n': '已更新 {0} 项启动参数。',
+    'aux.toast_ro_warn': '部分公共快捷方式需要管理员权限。',
+    'aux.toast_all_configured': '所有启动项均已配置完成。',
+    'aux.toast_no_shortcuts': '未检测到快捷方式。',
+    'aux.toast_check_fail': '检测失败，请稍后重试。',
+    'aux.toast_open_settings_first': '请先点击上方按钮重启并启用 HUD。',
+    'aux.toast_open_settings_fail': '未能打开设置页面，请手动前往 自定义 > 插件。'
+  };
+
+  var curHudI18n = {};
+  var curLang = 'zh-CN';
   var relaunching = false;
   var rechecking = false;
   var latestStatus = null;
   var toastTimer = 0;
+
+  function auxT(key, vars) {
+    var tpl = (curHudI18n && typeof curHudI18n[key] === 'string' && curHudI18n[key]) || AUX_FALLBACK[key] || key;
+    if (!vars) return tpl;
+    var list = Array.isArray(vars) ? vars : [vars];
+    return tpl.replace(/\{(\d+)\}/g, function (m, idx) {
+      var i = Number(idx);
+      return i >= 0 && i < list.length && list[i] !== undefined ? String(list[i]) : m;
+    });
+  }
+
+  function applyStaticAuxLabels() {
+    document.documentElement.setAttribute('lang', curLang || 'zh-CN');
+    document.title = auxT('aux.page_title');
+    if (btnOpenSettings) btnOpenSettings.textContent = auxT('aux.btn_open_settings');
+    if (elRowsSec) elRowsSec.setAttribute('aria-label', auxT('aux.rows_aria'));
+    if (elLblEngine) elLblEngine.textContent = auxT('aux.row_engine');
+    if (elRowEngine) elRowEngine.textContent = auxT('aux.val_running');
+    if (elLblLauncher) elLblLauncher.textContent = auxT('aux.row_launcher');
+    if (elLblCdp) elLblCdp.textContent = auxT('aux.row_window');
+    if (elLblDiscPaths) elLblDiscPaths.textContent = auxT('aux.disc_view_paths');
+    if (!rechecking && btnRecheck) btnRecheck.textContent = auxT('aux.btn_recheck');
+  }
 
   function showToast(text, tone, durationMs) {
     if (toastTimer) {
@@ -1070,15 +1169,15 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       var empty = document.createElement('div');
       empty.className = 'path-empty';
       empty.textContent = launcher.platform === 'darwin'
-        ? '系统应用受签名保护，将在重启时自动附带启动参数。'
-        : '未检测到快捷方式，点击上方按钮重启即可启用。';
+        ? auxT('aux.path_empty_darwin')
+        : auxT('aux.path_empty_other');
       elPathList.appendChild(empty);
       return;
     }
     if (cfg.length > 0) {
       var lbl = document.createElement('div');
       lbl.className = 'path-group-label';
-      lbl.textContent = '已配置（' + cfg.length + '）';
+      lbl.textContent = auxT('aux.path_group_cfg', [cfg.length]);
       elPathList.appendChild(lbl);
       for (var i = 0; i < cfg.length; i++) {
         var d = document.createElement('div');
@@ -1090,7 +1189,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     if (ro.length > 0) {
       var lblRo = document.createElement('div');
       lblRo.className = 'path-group-label';
-      lblRo.textContent = '需要管理员权限（' + ro.length + '）';
+      lblRo.textContent = auxT('aux.path_group_ro', [ro.length]);
       elPathList.appendChild(lblRo);
       for (var j = 0; j < ro.length; j++) {
         var r = document.createElement('div');
@@ -1104,6 +1203,14 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   function render(st) {
     if (!st) return;
     latestStatus = st;
+    if (typeof st.language === 'string' && st.language) {
+      curLang = st.language;
+    }
+    if (st.hudI18n && typeof st.hudI18n === 'object') {
+      curHudI18n = st.hudI18n;
+    }
+    applyStaticAuxLabels();
+
     var launcher = st.launcher || {};
     var connected = Boolean(st.cdpConnected);
     var hasRo = Boolean(launcher.hasReadOnlyShortcuts);
@@ -1114,45 +1221,45 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     if (connected) {
       elBadge.setAttribute('data-tone', 'ok');
       elBadgeIcon.innerHTML = ICON_CHECK;
-      elBadgeText.textContent = '已启用';
+      elBadgeText.textContent = auxT('aux.badge_enabled');
       if (hasRo) {
-        elDesc.textContent = '插件已就绪。部分公共快捷方式需要管理员权限，可点击下方按钮完成授权并重启。';
+        elDesc.textContent = auxT('aux.desc_enabled_ro');
       } else {
-        elDesc.textContent = '插件已就绪。插件会在通过快捷方式启用 Antigravity 时自动加载。';
+        elDesc.textContent = auxT('aux.desc_enabled_ok');
       }
-      elCdp.textContent = '已连接（' + (st.attachedTargets || 1) + ' 个窗口）';
+      elCdp.textContent = auxT('aux.val_connected_n', [st.attachedTargets || 1]);
       elCdp.setAttribute('data-tone', 'ok');
     } else {
       elBadge.setAttribute('data-tone', 'warn');
       elBadgeIcon.innerHTML = ICON_WAIT;
-      elBadgeText.textContent = '未启用';
+      elBadgeText.textContent = auxT('aux.badge_disabled');
       if (launcher.platform === 'darwin') {
-        elDesc.textContent = '受系统应用签名限制，请点击下方按钮重启 Antigravity 以启用插件。';
+        elDesc.textContent = auxT('aux.desc_disabled_darwin');
       } else if (hasRo) {
-        elDesc.textContent = '部分公共快捷方式需要管理员权限。点击下方按钮完成授权并重启 Antigravity。';
+        elDesc.textContent = auxT('aux.desc_disabled_ro');
       } else if (launcher.configured) {
-        elDesc.textContent = '启动参数已配置完成。重启 Antigravity 后即可生效。';
+        elDesc.textContent = auxT('aux.desc_disabled_configured');
       } else {
-        elDesc.textContent = '点击下方按钮重启 Antigravity，即可启用插件。';
+        elDesc.textContent = auxT('aux.desc_disabled_default');
       }
-      elCdp.textContent = '未连接';
+      elCdp.textContent = auxT('aux.val_unconnected');
       elCdp.setAttribute('data-tone', 'warn');
     }
 
     if (!launcher.checked) {
-      elLauncherText.textContent = '正在检查…';
+      elLauncherText.textContent = auxT('aux.val_checking');
       elLauncherRow.setAttribute('data-tone', 'muted');
     } else if (launcher.platform === 'darwin') {
-      elLauncherText.textContent = '重启时附带';
+      elLauncherText.textContent = auxT('aux.val_darwin_relaunch');
       elLauncherRow.setAttribute('data-tone', 'muted');
     } else if (hasRo) {
-      elLauncherText.textContent = '需要管理员权限';
+      elLauncherText.textContent = auxT('aux.val_need_admin');
       elLauncherRow.setAttribute('data-tone', 'warn');
     } else if (launcher.configured) {
-      elLauncherText.textContent = '已配置（' + cfgCount + ' 项）';
+      elLauncherText.textContent = auxT('aux.val_configured_n', [cfgCount]);
       elLauncherRow.setAttribute('data-tone', 'ok');
     } else {
-      elLauncherText.textContent = '未检测到快捷方式';
+      elLauncherText.textContent = auxT('aux.val_no_shortcuts');
       elLauncherRow.setAttribute('data-tone', 'muted');
     }
 
@@ -1161,11 +1268,13 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       btnRelaunchIcon.classList.remove('spin');
       if (connected) {
         btnRelaunch.setAttribute('data-variant', hasRo ? 'primary' : 'secondary');
-        btnRelaunchText.textContent = hasRo ? '授权并重启' : '重启 Antigravity';
+        btnRelaunchText.textContent = hasRo ? auxT('aux.btn_relaunch_auth') : auxT('aux.btn_relaunch_plain');
       } else {
         btnRelaunch.setAttribute('data-variant', 'primary');
-        btnRelaunchText.textContent = hasRo ? '授权并重启' : '重启并启用';
+        btnRelaunchText.textContent = hasRo ? auxT('aux.btn_relaunch_auth') : auxT('aux.btn_relaunch_enable');
       }
+    } else {
+      btnRelaunchText.textContent = auxT('aux.btn_relaunching');
     }
 
     renderPaths(launcher);
@@ -1185,20 +1294,20 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     relaunching = true;
     btnRelaunch.disabled = true;
     btnRelaunchIcon.classList.add('spin');
-    btnRelaunchText.textContent = '正在重启…';
-    showToast('正在准备重启 Antigravity…', 'info', 5000);
+    btnRelaunchText.textContent = auxT('aux.btn_relaunching');
+    showToast(auxT('aux.toast_preparing'), 'info', 5000);
     try {
       var res = await window.__agSidecarFetch('/api/relaunch', { method: 'POST', body: '{}' });
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || '重启失败');
+        throw new Error(data.error || 'relaunch failed');
       }
-      showToast('正在关闭并重新打开 Antigravity…', 'ok', 5000);
+      showToast(auxT('aux.toast_relaunching'), 'ok', 5000);
     } catch (err) {
       relaunching = false;
       btnRelaunch.disabled = false;
       btnRelaunchIcon.classList.remove('spin');
-      showToast('重启失败，请完全退出 Antigravity 后手动打开。', 'err', 5000);
+      showToast(auxT('aux.toast_relaunch_fail'), 'err', 5000);
       if (latestStatus) render(latestStatus);
     }
   });
@@ -1207,29 +1316,29 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     if (rechecking) return;
     rechecking = true;
     btnRecheck.disabled = true;
-    btnRecheck.textContent = '正在检测…';
+    btnRecheck.textContent = auxT('aux.btn_rechecking');
     try {
       var res = await window.__agSidecarFetch('/api/provision', { method: 'POST', body: '{}' });
       var data = await res.json().catch(function () { return {}; });
       if (data && data.launcher) {
         var updatedCount = Array.isArray(data.launcher.updatedPaths) ? data.launcher.updatedPaths.length : 0;
         if (updatedCount > 0) {
-          showToast('已更新 ' + updatedCount + ' 项启动参数。', 'ok', 5000);
+          showToast(auxT('aux.toast_updated_n', [updatedCount]), 'ok', 5000);
         } else if (data.launcher.hasReadOnlyShortcuts) {
-          showToast('部分公共快捷方式需要管理员权限。', 'info', 5000);
+          showToast(auxT('aux.toast_ro_warn'), 'info', 5000);
         } else if (data.launcher.configured) {
-          showToast('所有启动项均已配置完成。', 'info', 5000);
+          showToast(auxT('aux.toast_all_configured'), 'info', 5000);
         } else {
-          showToast('未检测到快捷方式。', 'info', 5000);
+          showToast(auxT('aux.toast_no_shortcuts'), 'info', 5000);
         }
       }
       await refreshStatus();
     } catch (e) {
-      showToast('检测失败，请稍后重试。', 'err', 5000);
+      showToast(auxT('aux.toast_check_fail'), 'err', 5000);
     } finally {
       rechecking = false;
       btnRecheck.disabled = false;
-      btnRecheck.textContent = '重新检测';
+      btnRecheck.textContent = auxT('aux.btn_recheck');
     }
   });
 
@@ -1244,10 +1353,10 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
         var res = await window.__agSidecarFetch('/api/open-settings', { method: 'POST', body: '{}' });
         var data = await res.json().catch(function () { return {}; });
         if (!res.ok || !data.ok) {
-          showToast((data && data.error) || '请先点击上方按钮重启并启用 HUD。', 'info', 4000);
+          showToast((data && data.error) || auxT('aux.toast_open_settings_first'), 'info', 4000);
         }
       } catch (e) {
-        showToast('未能打开设置页面，请手动前往 自定义 > 插件。', 'err', 4000);
+        showToast(auxT('aux.toast_open_settings_fail'), 'err', 4000);
       }
     });
   }

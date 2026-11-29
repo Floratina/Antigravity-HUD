@@ -50,6 +50,64 @@
       .replace(/[^a-z0-9]+/g, '');
   }
 
+  const _SM_FALLBACK_ZH = Object.freeze({
+    'status.ready': '状态：就绪',
+    'status.generating': '状态：生成中',
+    'status.compacting': '状态：压缩上下文',
+    'status.compacting_wait': '状态：压缩上下文（{0}）',
+    'status.tool_exec': '状态：执行工具',
+    'status.tool_wait': '状态：等待工具返回（{0}）',
+    'status.connecting_dur': '状态：连接中（{0}）',
+    'status.retrying_detail': '状态：重试中 · {0}',
+    'status.wait_resp': '状态：等待响应（{0}）',
+    'status.error_detail': '状态：异常 · {0}',
+    'status.err_offline': '网络已断开',
+    'status.err_unconn_timeout': '会话连接超时（{0}）',
+    'status.err_daemon_stale': '统计服务无响应（{0}）',
+    'status.err_request': '请求异常',
+    'status.chip_offline': '离线',
+    'status.chip_unconnected': '未连接',
+    'status.chip_error': '错误',
+    'status.chip_daemon_down': '服务断连',
+    'status.chip_connecting': '连接中',
+    'status.chip_retrying': '重试中',
+    'status.chip_compacting': '压缩中',
+    'status.chip_tool_slow': '工具执行',
+    'status.chip_tool_running': '工具执行中',
+    'status.chip_waiting': '等待响应',
+    'status.chip_generating': '生成中',
+    'status.note_err_title': '连接异常',
+    'status.note_conn_title': '正在连接（{0}）',
+    'status.note_conn_desc': '等待会话数据同步。',
+    'status.retry_attempt': '第 {0}/{1} 次重试',
+    'status.retry_reconnecting': '正在重新连接模型',
+    'status.note_retry_title': '正在重试',
+    'status.note_compact_title': '压缩上下文（{0}）',
+    'status.note_compact_switched': '切换模型或思考强度会重置缓存，耗时可能较长。',
+    'status.note_compact_normal': '正在整理对话历史。',
+    'status.note_tool_title': '等待工具返回（{0}）',
+    'status.note_tool_desc': '正在等待命令或子任务完成。',
+    'status.note_wait_title': '等待响应（{0}）',
+    'status.note_wait_switched': '切换模型或思考强度会重置缓存，首字响应可能较慢。',
+    'status.note_wait_normal': '正在处理上下文或排队中。'
+  });
+
+  function _smTranslate(key, vars, explicitDict) {
+    if (typeof hudT === 'function') {
+      return hudT(key, vars, explicitDict);
+    }
+    const tpl =
+      (explicitDict && typeof explicitDict[key] === 'string' && explicitDict[key]) ||
+      _SM_FALLBACK_ZH[key] ||
+      key;
+    if (vars === undefined || vars === null) return tpl;
+    const list = Array.isArray(vars) ? vars : [vars];
+    return String(tpl).replace(/\{(\d+)\}/g, (m, idxStr) => {
+      const idx = Number(idxStr);
+      return idx >= 0 && idx < list.length && list[idx] !== undefined && list[idx] !== null ? String(list[idx]) : m;
+    });
+  }
+
   function computeStatusSnapshot({
     now = Date.now(),
     st = null,
@@ -62,9 +120,11 @@
     navigatorOnline = true,
     hasConversation = true,
     curModel = '',
+    hudI18n = null,
     limits = WAIT_DEFAULTS
   } = {}) {
     const cfg = Object.assign({}, WAIT_DEFAULTS, limits || {});
+    const tr = (k, v) => _smTranslate(k, v, hudI18n);
     const normModelFn =
       typeof normalizeModelMatchKey === 'function' ? normalizeModelMatchKey : _fallbackNormalizeModelKey;
 
@@ -76,7 +136,7 @@
     const execCase = hasProvider ? String(live.execCase || '') : '';
     const loadingText = liveUsable ? String(live.loadingText || '').trim() : '';
     const loadingRetryMatch = loadingText
-      ? loadingText.match(/(?:retrying|Model unavailable|attempt\s*\d+\/\d+|重试|暂不可用|不可用).*$/i)
+      ? loadingText.match(/(?:retrying|Model unavailable|attempt\s*\d+\/\d+|重试|重試|暂不可用|暫不可用|不可用|再試行|利用できません).*$/i)
       : null;
     const stopBtnActive = Boolean(liveUsable && live.stopBtnActive);
 
@@ -123,10 +183,10 @@
     const unconnDurSec = Math.max(0, Math.floor(Number(unconnSec) || 0));
     const waitDurSec = Math.max(0, Math.floor(Number(waitSec) || 0));
 
-    const offlineProblem = !navigatorOnline ? '网络已断开' : '';
+    const offlineProblem = !navigatorOnline ? tr('status.err_offline') : '';
     const unconnProblem =
       isStreamUnconnected && unconnDurSec >= cfg.UNCONN_ERROR_SEC
-        ? '会话连接超时（' + fmtWaitDuration(unconnDurSec) + '）'
+        ? tr('status.err_unconn_timeout', [fmtWaitDuration(unconnDurSec)])
         : '';
     const unconnSlow = Boolean(
       isStreamUnconnected && unconnDurSec >= cfg.UNCONN_WARN_SEC && unconnDurSec < cfg.UNCONN_ERROR_SEC
@@ -143,7 +203,7 @@
       hbMs > 0 &&
       now - hbMs > cfg.HEARTBEAT_STALE_MS &&
       (visMs === 0 || now - visMs >= cfg.VISIBLE_GRACE_MS)
-        ? '统计服务无响应（' + fmtWaitDuration((now - hbMs) / 1000) + '）'
+        ? tr('status.err_daemon_stale', [fmtWaitDuration((now - hbMs) / 1000)])
         : '';
 
     const curNorm = normModelFn(curModel);
@@ -166,104 +226,107 @@
 
     let chipText = '';
     let chipClass = '';
-    let dotTitle = '状态：就绪';
+    let dotTitle = tr('status.ready');
     let noteHtml = '';
     let noteClass = '';
     let noteKey = '';
 
     if (visualState === 'error') {
-      const errDetail = hardErrMsg || daemonProblem || '请求异常';
+      const errDetail = hardErrMsg || daemonProblem || tr('status.err_request');
       chipClass = 'is-error';
       if (offlineProblem) {
-        chipText = '离线';
+        chipText = tr('status.chip_offline');
         noteKey = 'error:offline';
       } else if (unconnProblem) {
-        chipText = '未连接';
+        chipText = tr('status.chip_unconnected');
         noteKey = 'error:unconn';
       } else if (apiErrMsg) {
-        chipText = '错误';
+        chipText = tr('status.chip_error');
         noteKey = 'error:api';
       } else {
-        chipText = '服务断连';
+        chipText = tr('status.chip_daemon_down');
         noteKey = 'error:daemon';
       }
-      dotTitle = '状态：异常 · ' + errDetail;
+      dotTitle = tr('status.error_detail', [errDetail]);
       noteClass = 'is-visible is-error';
-      noteHtml = '<strong>连接异常</strong><br/>' + escapeStatusHtml(errDetail);
+      noteHtml = '<strong>' + escapeStatusHtml(tr('status.note_err_title')) + '</strong><br/>' + escapeStatusHtml(errDetail);
     } else if (visualState === 'slow') {
       chipClass = 'is-slow';
       if (unconnSlow) {
-        chipText = '连接中';
+        chipText = tr('status.chip_connecting');
         noteKey = 'slow:unconn';
-        dotTitle = '状态：连接中（' + fmtWaitDuration(unconnDurSec) + '）';
+        const durStr = fmtWaitDuration(unconnDurSec);
+        dotTitle = tr('status.connecting_dur', [durStr]);
         noteClass = 'is-visible';
         noteHtml =
-          '<strong>正在连接（' +
-          escapeStatusHtml(fmtWaitDuration(unconnDurSec)) +
-          '）</strong><br/>等待会话数据同步。';
+          '<strong>' +
+          escapeStatusHtml(tr('status.note_conn_title', [durStr])) +
+          '</strong><br/>' +
+          escapeStatusHtml(tr('status.note_conn_desc'));
       } else if (isRetrying) {
         const retryBrief =
           (loadingRetryMatch && loadingRetryMatch[0]) ||
           (st && st.retryReason) ||
           (live && live.execAttempt && live.execMaxAttempts
-            ? '第 ' + live.execAttempt + '/' + live.execMaxAttempts + ' 次重试'
-            : '正在重新连接模型');
-        chipText = '重试中';
+            ? tr('status.retry_attempt', [live.execAttempt, live.execMaxAttempts])
+            : tr('status.retry_reconnecting'));
+        chipText = tr('status.chip_retrying');
         noteKey = 'slow:retry';
-        dotTitle = '状态：重试中 · ' + retryBrief;
+        dotTitle = tr('status.retrying_detail', [retryBrief]);
         noteClass = 'is-visible';
-        noteHtml = '<strong>正在重试</strong><br/>' + escapeStatusHtml(retryBrief);
+        noteHtml = '<strong>' + escapeStatusHtml(tr('status.note_retry_title')) + '</strong><br/>' + escapeStatusHtml(retryBrief);
       } else {
         const waitStr = fmtWaitDuration(waitDurSec);
         if (effKind === 'compact') {
-          chipText = '压缩中';
+          chipText = tr('status.chip_compacting');
           noteKey = modelSwitched ? 'slow:compact:switched' : 'slow:compact';
-          dotTitle = '状态：压缩上下文（' + waitStr + '）';
+          dotTitle = tr('status.compacting_wait', [waitStr]);
           noteClass = 'is-visible';
           noteHtml =
-            '<strong>压缩上下文（' +
-            escapeStatusHtml(waitStr) +
-            '）</strong>' +
-            (modelSwitched
-              ? '<br/>切换模型或思考强度会重置缓存，耗时可能较长。'
-              : '<br/>正在整理对话历史。');
+            '<strong>' +
+            escapeStatusHtml(tr('status.note_compact_title', [waitStr])) +
+            '</strong><br/>' +
+            escapeStatusHtml(
+              modelSwitched ? tr('status.note_compact_switched') : tr('status.note_compact_normal')
+            );
         } else if (effKind === 'tool') {
-          chipText = '工具执行';
+          chipText = tr('status.chip_tool_slow');
           noteKey = 'slow:tool';
-          dotTitle = '状态：等待工具返回（' + waitStr + '）';
+          dotTitle = tr('status.tool_wait', [waitStr]);
           noteClass = 'is-visible';
           noteHtml =
-            '<strong>等待工具返回（' +
-            escapeStatusHtml(waitStr) +
-            '）</strong><br/>正在等待命令或子任务完成。';
+            '<strong>' +
+            escapeStatusHtml(tr('status.note_tool_title', [waitStr])) +
+            '</strong><br/>' +
+            escapeStatusHtml(tr('status.note_tool_desc'));
         } else {
-          chipText = '等待响应';
+          chipText = tr('status.chip_waiting');
           noteKey = modelSwitched ? 'slow:wait:switched' : 'slow:wait';
-          dotTitle = '状态：等待响应（' + waitStr + '）';
+          dotTitle = tr('status.wait_resp', [waitStr]);
           noteClass = 'is-visible';
           noteHtml =
-            '<strong>等待响应（' +
-            escapeStatusHtml(waitStr) +
-            '）</strong>' +
-            (modelSwitched
-              ? '<br/>切换模型或思考强度会重置缓存，首字响应可能较慢。'
-              : '<br/>正在处理上下文或排队中。');
+            '<strong>' +
+            escapeStatusHtml(tr('status.note_wait_title', [waitStr])) +
+            '</strong><br/>' +
+            escapeStatusHtml(
+              modelSwitched ? tr('status.note_wait_switched') : tr('status.note_wait_normal')
+            );
         }
       }
     } else if (visualState === 'running') {
       if (effKind === 'compact') {
-        chipText = '压缩中';
-        dotTitle = '状态：压缩上下文';
+        chipText = tr('status.chip_compacting');
+        dotTitle = tr('status.compacting');
       } else if (effKind === 'tool') {
-        chipText = '工具执行中';
-        dotTitle = '状态：执行工具';
+        chipText = tr('status.chip_tool_running');
+        dotTitle = tr('status.tool_exec');
       } else {
-        chipText = '生成中';
-        dotTitle = '状态：生成中';
+        chipText = tr('status.chip_generating');
+        dotTitle = tr('status.generating');
       }
     } else {
       chipText = '';
-      dotTitle = '状态：就绪';
+      dotTitle = tr('status.ready');
     }
 
     return {

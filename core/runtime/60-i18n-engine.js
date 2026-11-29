@@ -11,11 +11,25 @@
     window.__ag_i18n_observer = null;
   }
 
+  function normalizeAppI18nLocale(raw) {
+    if (typeof raw === 'string' && raw.trim()) {
+      const low = raw.trim().toLowerCase();
+      if (low === 'zh-cn' || low === 'zh' || low === 'zh-hans' || low === 'zh_cn') return 'zh-CN';
+      if (low === 'zh-hk' || low === 'zh-hant' || low === 'zh-tw' || low === 'zh_hk' || low === 'zh_tw') return 'zh-HK';
+      if (low === 'ja' || low === 'ja-jp' || low === 'ja_jp' || low === 'jp') return 'ja';
+      if (low === 'en' || low === 'en-us' || low === 'en-gb' || low === 'en_us' || low === 'en_gb') return 'en';
+    }
+    return 'zh-CN';
+  }
+
+  let ACTIVE_LOCALE = normalizeAppI18nLocale(boot.language);
+  let i18nDictEpoch = 1;
   let DICT = Object.assign(Object.create(null), boot.i18nDict || {});
   let SKIP_EXACT = new Set(Array.isArray(boot.i18nSkip) ? boot.i18nSkip.map((s) => String(s)) : []);
   window.__ag_i18n_dict = DICT;
   window.__ag_i18n_skip = SKIP_EXACT;
-  let i18nHasDict = Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
+  window.__ag_i18n_locale = ACTIVE_LOCALE;
+  let i18nHasDict = ACTIVE_LOCALE !== 'en' || Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
 
   let scanBodyFn = null;
   const I18N_OBS_OPTS = {
@@ -92,29 +106,10 @@
     const immutableContainerExclCache = new WeakMap();
 
     // 预编译模块级正则常量，消除热路径重复编译与二次匹配
-    const RE_HAS_CJK = /[\u4e00-\u9fa5]/;
+    const RE_HAS_CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
     const RE_PURE_ALPHA = /^\s*[a-zA-Z]+\s*$/;
     const RE_HAS_ALPHA = /[a-zA-Z]/;
     const RE_REL_TIME = /^(\d+)\s*(s|sec|secs|m|min|mins|h|hr|hrs|d|w|mo|y|yr|yrs)\s+ago$/i;
-    const REL_UNIT_MAP = {
-      s: '秒',
-      sec: '秒',
-      secs: '秒',
-      m: '分钟',
-      min: '分钟',
-      mins: '分钟',
-      h: '小时',
-      hr: '小时',
-      hrs: '小时',
-      d: '天',
-      w: '周',
-      mo: '个月',
-      y: '年',
-      yr: '年',
-      yrs: '年'
-    };
-    const UNIT_MAP_SHORT = { s: '秒', m: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年', yr: '年' };
-    const NAMED_PERIOD_MAP = { weekly: '每周', daily: '每日', monthly: '每月' };
     const MONTH_SHORT_MAP = {
       jan: 1,
       feb: 2,
@@ -133,6 +128,418 @@
       /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i;
     // 客户端 main.js ($Q 权限编辑器) 在 onBlur 中硬编码判断 relatedTarget.getAttribute("aria-label") === "Cancel"
     const SKIP_ARIA_LABEL_VALUES = new Set(['Cancel']);
+
+    const LOCALE_PACKS = {
+      'zh-CN': {
+        relUnit: { s: '秒', sec: '秒', secs: '秒', m: '分钟', min: '分钟', mins: '分钟', h: '小时', hr: '小时', hrs: '小时', d: '天', w: '周', mo: '个月', y: '年', yr: '年', yrs: '年' },
+        unitShort: { s: '秒', m: '分钟', h: '小时', d: '天', w: '周', mo: '个月', y: '年', yr: '年' },
+        namedPeriod: { weekly: '每周', daily: '每日', monthly: '每月' },
+        lessThan1m: '不到 1 分钟',
+        durUnits: { d: ' 天', h: ' 小时', m: ' 分钟', s: ' 秒' },
+        agoFmt: (n, u) => n + ' ' + u + '前',
+        pctLeft: '$1% 剩余',
+        winLimitComb: (n, u, dur) => n + ' ' + u + '限额，' + dur + '后重置',
+        winLimit: (n, u) => n + ' ' + u + '限额',
+        namedLimitComb: (p, dur) => p + '限额，' + dur + '后重置',
+        modelNamedLimit: (m, p) => m + ' ' + p + '限额',
+        resetsIn: (dur) => dur + '后重置',
+        updatesCnt: '$1 条进展',
+        filesChanged: '$1 个文件更改',
+        toolsCnt: '$1 个工具',
+        demotedCnt: '$1 项已精简',
+        excludedCnt: '$1 项已排除',
+        toolsExcluded: '$1 个工具已排除',
+        activeConvs: '$1 个活动对话',
+        projectsCnt: '$1 个项目',
+        callsMb: '$1 次通话 · $2',
+        seeAll: '查看全部 ($1)',
+        showBreakdowns: '展开明细 ($1 项)',
+        showMoreSubagents: '显示另外 $1 个子智能体',
+        searchGoogle: (q) => '使用 Google 搜索“' + q + '”',
+        permDelete: (t, c) => '永久删除 ' + t + ' 及其包含的 ' + c + ' 个活动对话。',
+        workedUpdates: (d, c) => '已工作 ' + d + ' · ' + c + ' 条进展',
+        workedFor: '已工作 $1',
+        thoughtFor: '已思考 $1',
+        thinkingFor: '正在思考 $1',
+        runningFor: '已运行 $1',
+        runningCmd: (cmd) => '正在运行 ' + cmd,
+        deleteRecConfirm: '将从本机删除 $1 条通话录音（$2），删除后无法恢复。',
+        deletedRec: '已删除 $1 条录音 ($2)',
+        zipping: (f) => '正在打包 ' + f + '…',
+        yourPlan: (p) => '当前方案：' + p,
+        availCredits: (c) => '可用 AI 点数：' + c,
+        usedDegree: { some: '部分', all: '全部', most: '大部分' },
+        usedType: { weekly: '每周', '5-hour': '5 小时', 'five-hour': '5 小时', daily: '每日' },
+        usedLimitFmt: (deg, tp, tm) => '已使用' + deg + tp + '配额，将在 ' + tm + ' 后完全重置。',
+        notUsedLimitFmt: (tp) => '尚未使用任何' + tp + '配额。',
+        signedInAs: (u) => '当前登录身份：' + u,
+        connectedAs: (u) => '已关联帐户：' + u,
+        provSignedInAs: (p, u) => p + '：已登录为 ' + u,
+        heyThere: '您好，今天准备构建什么项目？',
+        heyName: (n) => '您好，' + n + '，今天准备构建什么项目？',
+        welcomeBack: (n) => '欢迎回来，' + n + '，准备从何处继续？',
+        goodToSee: (n) => '您好，' + n + '，接下来准备处理什么任务？',
+        scope: { global: '全局', workspace: '工作区', project: '项目' },
+        includedBy: (sc, p) => sc + '：由 ' + p + ' 引入',
+        installedIn: (sc, p) => sc + '：安装于 ' + p,
+        startedDuring: (q) => '发起于「' + q + '」期间',
+        startedFrom: (q) => '发起自「' + q + '」',
+        exitedCode: (c, dot) => '退出码 ' + c + (dot ? '。' : ''),
+        sumExitedCode: (s, c) => s + ' · 退出码 ' + c,
+        dateYmd: (y, m, d) => y + ' 年 ' + m + ' 月 ' + d + ' 日',
+        dateMd: (m, d) => m + ' 月 ' + d + ' 日',
+        updatedAtTime: (t) => '更新于 ' + t,
+        updatedAtMdTime: (m, d, t) => '更新于 ' + m + '月' + d + '日 ' + t,
+        updatedAtRaw: (d, t) => '更新于 ' + d + ' ' + t,
+        leavingOn: (dt, dot) => '将于 ' + dt + '下线' + (dot ? '。' : ''),
+        willBeRemoved: (m, fr, dt, dot) => m + ' 将于 ' + dt + (fr ? '从 ' + fr + ' ' : '') + '下线' + (dot ? '。' : ''),
+        offloadDesc: (m1, m2, dot) => '可将常规步骤分流至 ' + m2 + ' 处理的 ' + m1 + ' 模型，在保持同级质量的同时降低 Token 消耗' + (dot ? '。' : ''),
+        ephemeralClause: {
+          explored: '已浏览',
+          'explored file': '已浏览文件',
+          'explored files': '已浏览文件',
+          'explored artifact': '已浏览构建产物',
+          'explored artifacts': '已浏览构建产物',
+          'explored file and artifact': '已浏览文件与构建产物',
+          'explored files and artifact': '已浏览文件与构建产物',
+          'explored file and artifacts': '已浏览文件与构建产物',
+          'explored files and artifacts': '已浏览文件与构建产物',
+          'ran command': '已运行命令',
+          'ran commands': '已运行命令',
+          edited: '已编辑',
+          'edited file': '已编辑文件',
+          'edited files': '已编辑文件',
+          'edited artifact': '已编辑构建产物',
+          'edited artifacts': '已编辑构建产物',
+          'edited file and artifact': '已编辑文件与构建产物',
+          'edited files and artifact': '已编辑文件与构建产物',
+          'edited file and artifacts': '已编辑文件与构建产物',
+          'edited files and artifacts': '已编辑文件与构建产物'
+        },
+        ephemeralVerbPast: { explored: '已浏览', edited: '已编辑', ran: '已运行' },
+        ephemeralCountNoun: { file: '个文件', files: '个文件', artifact: '个构建产物', artifacts: '个构建产物', command: '条命令', commands: '条命令' },
+        ephemeralVerbActive: { Editing: '正在编辑', Reading: '正在读取', Listing: '正在列出', Searching: '正在搜索' },
+        ephemeralNoun: {
+          file: '文件',
+          files: '文件',
+          artifact: '构建产物',
+          artifacts: '构建产物',
+          'file and artifact': '文件与构建产物',
+          'files and artifact': '文件与构建产物',
+          'file and artifacts': '文件与构建产物',
+          'files and artifacts': '文件与构建产物'
+        },
+        ctx: {
+          planBase: '计划', planDialog: '订阅方案',
+          defaultGlobal: '全局默认', defaultPerm: '敏感确认',
+          viewBase: '视图', viewBtn: '查看',
+          typeBase: '类型', typeVerb: '键入',
+          actionsBase: '操作', actionsQuick: '快捷指令',
+          machineBase: '整机', machineCloud: '运行主机',
+          blockedBase: ['已受阻', '已阻塞'], blockedPerm: '已受限',
+          whenWorking: '，适用于', noWord: '否',
+          inThisProject: '当前项目', inThisWorkspace: '当前工作区',
+          voiceLater: '中更改。', useVoice: (v) => '使用 ' + v
+        },
+        attr: {
+          modelSelect: '模型，当前：选择模型',
+          modelCur: (m) => '模型，当前：' + m,
+          permCur: (p) => '权限模式，当前：' + p,
+          permFixed: (p) => '权限模式：' + p,
+          permFixedNote: (p, n) => '权限模式：' + p + '（' + n + '）',
+          midConvNote: '对话中途无法更改',
+          turnOf: (a, b) => '第 ' + a + ' / ' + b + ' 轮对话',
+          turnBy: (n, isUser) => '第 ' + n + ' 轮对话（' + (isUser ? '用户' : '智能体') + '）',
+          loadingOlder: (a, b) => '正在加载更早的消息…（当前显示 ' + a + ' / ' + b + '）',
+          loadOlderShow: (a, b) => '加载更早的消息（当前显示 ' + a + ' / ' + b + '）',
+          loadOlderTurns: (n) => '加载更早的 ' + n + ' 轮对话',
+          noMoreOlder: (a, b) => '已无更早消息（当前显示 ' + a + ' / ' + b + '）',
+          stepPlan: (a, b) => '计划：已完成 ' + a + ' / ' + b + ' 步',
+          voiceDot: (v, a, b) => v + '，第 ' + a + ' / ' + b + ' 个音色',
+          branchSel: '选择分支',
+          branchCur: (b) => '分支，当前：' + b,
+          projNone: '未关联项目',
+          projCur: (p) => '选择项目，当前：' + p,
+          locLocal: '本机', locRemote: '远程',
+          locCur: (l) => '智能体运行位置，当前：' + l,
+          version: (v) => '版本 ' + v
+        }
+      },
+      'zh-HK': {
+        relUnit: { s: '秒', sec: '秒', secs: '秒', m: '分鐘', min: '分鐘', mins: '分鐘', h: '小時', hr: '小時', hrs: '小時', d: '天', w: '週', mo: '個月', y: '年', yr: '年', yrs: '年' },
+        unitShort: { s: '秒', m: '分鐘', h: '小時', d: '天', w: '週', mo: '個月', y: '年', yr: '年' },
+        namedPeriod: { weekly: '每週', daily: '每日', monthly: '每月' },
+        lessThan1m: '不到 1 分鐘',
+        durUnits: { d: ' 天', h: ' 小時', m: ' 分鐘', s: ' 秒' },
+        agoFmt: (n, u) => n + ' ' + u + '前',
+        pctLeft: '$1% 剩餘',
+        winLimitComb: (n, u, dur) => n + ' ' + u + '限額，' + dur + '後重設',
+        winLimit: (n, u) => n + ' ' + u + '限額',
+        namedLimitComb: (p, dur) => p + '限額，' + dur + '後重設',
+        modelNamedLimit: (m, p) => m + ' ' + p + '限額',
+        resetsIn: (dur) => dur + '後重設',
+        updatesCnt: '$1 則進展',
+        filesChanged: '$1 個檔案變更',
+        toolsCnt: '$1 個工具',
+        demotedCnt: '$1 項已精簡',
+        excludedCnt: '$1 項已排除',
+        toolsExcluded: '$1 個工具已排除',
+        activeConvs: '$1 個活動對話',
+        projectsCnt: '$1 個專案',
+        callsMb: '$1 次通話 · $2',
+        seeAll: '查看全部 ($1)',
+        showBreakdowns: '展開明細 ($1 項)',
+        showMoreSubagents: '顯示另外 $1 個子智能體',
+        searchGoogle: (q) => '使用 Google 搜尋「' + q + '」',
+        permDelete: (t, c) => '永久刪除 ' + t + ' 及其包含的 ' + c + ' 個活動對話。',
+        workedUpdates: (d, c) => '已工作 ' + d + ' · ' + c + ' 則進展',
+        workedFor: '已工作 $1',
+        thoughtFor: '已思考 $1',
+        thinkingFor: '正在思考 $1',
+        runningFor: '已執行 $1',
+        runningCmd: (cmd) => '正在執行 ' + cmd,
+        deleteRecConfirm: '將從本機刪除 $1 條通話錄音（$2），刪除後無法復原。',
+        deletedRec: '已刪除 $1 條錄音 ($2)',
+        zipping: (f) => '正在封裝 ' + f + '…',
+        yourPlan: (p) => '目前方案：' + p,
+        availCredits: (c) => '可用 AI 點數：' + c,
+        usedDegree: { some: '部分', all: '全部', most: '大部分' },
+        usedType: { weekly: '每週', '5-hour': '5 小時', 'five-hour': '5 小時', daily: '每日' },
+        usedLimitFmt: (deg, tp, tm) => '已使用' + deg + tp + '配額，將在 ' + tm + ' 後完全重設。',
+        notUsedLimitFmt: (tp) => '尚未使用任何' + tp + '配額。',
+        signedInAs: (u) => '目前登入身份：' + u,
+        connectedAs: (u) => '已連結帳戶：' + u,
+        provSignedInAs: (p, u) => p + '：已登入為 ' + u,
+        heyThere: '您好，今天準備構建甚麼專案？',
+        heyName: (n) => '您好，' + n + '，今天準備構建甚麼專案？',
+        welcomeBack: (n) => '歡迎回來，' + n + '，準備從何處繼續？',
+        goodToSee: (n) => '您好，' + n + '，接下來準備處理甚麼任務？',
+        scope: { global: '全局', workspace: '工作區', project: '專案' },
+        includedBy: (sc, p) => sc + '：由 ' + p + ' 引入',
+        installedIn: (sc, p) => sc + '：安裝於 ' + p,
+        startedDuring: (q) => '發起於「' + q + '」期間',
+        startedFrom: (q) => '發起自「' + q + '」',
+        exitedCode: (c, dot) => '退出碼 ' + c + (dot ? '。' : ''),
+        sumExitedCode: (s, c) => s + ' · 退出碼 ' + c,
+        dateYmd: (y, m, d) => y + ' 年 ' + m + ' 月 ' + d + ' 日',
+        dateMd: (m, d) => m + ' 月 ' + d + ' 日',
+        updatedAtTime: (t) => '更新於 ' + t,
+        updatedAtMdTime: (m, d, t) => '更新於 ' + m + '月' + d + '日 ' + t,
+        updatedAtRaw: (d, t) => '更新於 ' + d + ' ' + t,
+        leavingOn: (dt, dot) => '將於 ' + dt + '下線' + (dot ? '。' : ''),
+        willBeRemoved: (m, fr, dt, dot) => m + ' 將於 ' + dt + (fr ? '從 ' + fr + ' ' : '') + '下線' + (dot ? '。' : ''),
+        offloadDesc: (m1, m2, dot) => '可將常規步驟分流至 ' + m2 + ' 處理的 ' + m1 + ' 模型，在保持同級質素的同時降低 Token 消耗' + (dot ? '。' : ''),
+        ephemeralClause: {
+          explored: '已瀏覽',
+          'explored file': '已瀏覽檔案',
+          'explored files': '已瀏覽檔案',
+          'explored artifact': '已瀏覽建置產物',
+          'explored artifacts': '已瀏覽建置產物',
+          'explored file and artifact': '已瀏覽檔案與建置產物',
+          'explored files and artifact': '已瀏覽檔案與建置產物',
+          'explored file and artifacts': '已瀏覽檔案與建置產物',
+          'explored files and artifacts': '已瀏覽檔案與建置產物',
+          'ran command': '已執行指令',
+          'ran commands': '已執行指令',
+          edited: '已編輯',
+          'edited file': '已編輯檔案',
+          'edited files': '已編輯檔案',
+          'edited artifact': '已編輯建置產物',
+          'edited artifacts': '已編輯建置產物',
+          'edited file and artifact': '已編輯檔案與建置產物',
+          'edited files and artifact': '已編輯檔案與建置產物',
+          'edited file and artifacts': '已編輯檔案與建置產物',
+          'edited files and artifacts': '已編輯檔案與建置產物'
+        },
+        ephemeralVerbPast: { explored: '已瀏覽', edited: '已編輯', ran: '已執行' },
+        ephemeralCountNoun: { file: '個檔案', files: '個檔案', artifact: '個建置產物', artifacts: '個建置產物', command: '條指令', commands: '條指令' },
+        ephemeralVerbActive: { Editing: '正在編輯', Reading: '正在讀取', Listing: '正在列出', Searching: '正在搜尋' },
+        ephemeralNoun: {
+          file: '檔案',
+          files: '檔案',
+          artifact: '建置產物',
+          artifacts: '建置產物',
+          'file and artifact': '檔案與建置產物',
+          'files and artifact': '檔案與建置產物',
+          'file and artifacts': '檔案與建置產物',
+          'files and artifacts': '檔案與建置產物'
+        },
+        ctx: {
+          planBase: '計劃', planDialog: '訂閱方案',
+          defaultGlobal: '全局預設', defaultPerm: '敏感確認',
+          viewBase: '視圖', viewBtn: '查看',
+          typeBase: '類型', typeVerb: '鍵入',
+          actionsBase: '操作', actionsQuick: '快捷指令',
+          machineBase: '整機', machineCloud: '執行主機',
+          blockedBase: ['已受阻', '已阻塞'], blockedPerm: '已受限',
+          whenWorking: '，適用於', noWord: '否',
+          inThisProject: '目前專案', inThisWorkspace: '目前工作區',
+          voiceLater: '中更改。', useVoice: (v) => '使用 ' + v
+        },
+        attr: {
+          modelSelect: '模型，目前：選擇模型',
+          modelCur: (m) => '模型，目前：' + m,
+          permCur: (p) => '權限模式，目前：' + p,
+          permFixed: (p) => '權限模式：' + p,
+          permFixedNote: (p, n) => '權限模式：' + p + '（' + n + '）',
+          midConvNote: '對話中途無法更改',
+          turnOf: (a, b) => '第 ' + a + ' / ' + b + ' 輪對話',
+          turnBy: (n, isUser) => '第 ' + n + ' 輪對話（' + (isUser ? '用戶' : '智能體') + '）',
+          loadingOlder: (a, b) => '正在載入較早訊息…（目前顯示 ' + a + ' / ' + b + '）',
+          loadOlderShow: (a, b) => '載入較早訊息（目前顯示 ' + a + ' / ' + b + '）',
+          loadOlderTurns: (n) => '載入較早的 ' + n + ' 輪對話',
+          noMoreOlder: (a, b) => '已無較早訊息（目前顯示 ' + a + ' / ' + b + '）',
+          stepPlan: (a, b) => '計劃：已完成 ' + a + ' / ' + b + ' 步',
+          voiceDot: (v, a, b) => v + '，第 ' + a + ' / ' + b + ' 個音色',
+          branchSel: '選擇分支',
+          branchCur: (b) => '分支，目前：' + b,
+          projNone: '未關聯專案',
+          projCur: (p) => '選擇專案，目前：' + p,
+          locLocal: '本機', locRemote: '遠端',
+          locCur: (l) => '智能體執行位置，目前：' + l,
+          version: (v) => '版本 ' + v
+        }
+      },
+      ja: {
+        relUnit: { s: '秒', sec: '秒', secs: '秒', m: '分', min: '分', mins: '分', h: '時間', hr: '時間', hrs: '時間', d: '日', w: '週間', mo: 'か月', y: '年', yr: '年', yrs: '年' },
+        unitShort: { s: '秒', m: '分', h: '時間', d: '日', w: '週間', mo: 'か月', y: '年', yr: '年' },
+        namedPeriod: { weekly: '週次', daily: '日次', monthly: '月次' },
+        lessThan1m: '1 分未満',
+        durUnits: { d: '日', h: '時間', m: '分', s: '秒' },
+        agoFmt: (n, u) => n + ' ' + u + '前',
+        pctLeft: '残り $1%',
+        winLimitComb: (n, u, dur) => n + u + '上限、' + dur + '後にリセット',
+        winLimit: (n, u) => n + u + '上限',
+        namedLimitComb: (p, dur) => p + '上限、' + dur + '後にリセット',
+        modelNamedLimit: (m, p) => m + ' ' + p + '上限',
+        resetsIn: (dur) => dur + '後にリセット',
+        updatesCnt: '更新 $1 件',
+        filesChanged: '$1 件のファイル変更',
+        toolsCnt: '$1 個のツール',
+        demotedCnt: '$1 件を縮小',
+        excludedCnt: '$1 件を除外',
+        toolsExcluded: '$1 個のツールを除外',
+        activeConvs: 'アクティブな会話 $1 件',
+        projectsCnt: '$1 件のプロジェクト',
+        callsMb: '通話 $1 件 · $2',
+        seeAll: 'すべて表示 ($1)',
+        showBreakdowns: '内訳を表示 ($1 件)',
+        showMoreSubagents: '他 $1 個のサブエージェントを表示',
+        searchGoogle: (q) => 'Google で「' + q + '」を検索',
+        permDelete: (t, c) => t + ' と含まれる ' + c + ' 件のアクティブな会話を完全に削除します。',
+        workedUpdates: (d, c) => '稼働 ' + d + ' · 更新 ' + c + ' 件',
+        workedFor: '稼働 $1',
+        thoughtFor: '思考 $1',
+        thinkingFor: '思考中 $1',
+        runningFor: '実行 $1',
+        runningCmd: (cmd) => '実行中: ' + cmd,
+        deleteRecConfirm: 'この端末から通話録音 $1 件（$2）を削除します。元に戻せません。',
+        deletedRec: '録音 $1 件を削除しました ($2)',
+        zipping: (f) => f + ' を圧縮中…',
+        yourPlan: (p) => '現在のプラン: ' + p,
+        availCredits: (c) => '利用可能な AI クレジット: ' + c,
+        usedDegree: { some: '一部', all: 'すべて', most: '大半' },
+        usedType: { weekly: '週次', '5-hour': '5 時間', 'five-hour': '5 時間', daily: '日次' },
+        usedLimitFmt: (deg, tp, tm) => tp + '枠の' + deg + 'を使用しました（' + tm + '後にリセット）。',
+        notUsedLimitFmt: (tp) => tp + '枠はまだ使用されていません。',
+        signedInAs: (u) => 'ログイン中: ' + u,
+        connectedAs: (u) => '連携アカウント: ' + u,
+        provSignedInAs: (p, u) => p + ': ' + u + ' としてログイン中',
+        heyThere: 'こんにちは。今日は何を開発しますか？',
+        heyName: (n) => 'こんにちは、' + n + ' さん。今日は何を開発しますか？',
+        welcomeBack: (n) => 'おかえりなさい、' + n + ' さん。どこから再開しますか？',
+        goodToSee: (n) => 'こんにちは、' + n + ' さん。次は何に取り組みますか？',
+        scope: { global: 'グローバル', workspace: 'ワークスペース', project: 'プロジェクト' },
+        includedBy: (sc, p) => sc + ': ' + p + ' により読み込み',
+        installedIn: (sc, p) => sc + ': ' + p + ' にインストール済',
+        startedDuring: (q) => '「' + q + '」の実行中に開始',
+        startedFrom: (q) => '「' + q + '」から開始',
+        exitedCode: (c, dot) => '終了コード ' + c + (dot ? '。' : ''),
+        sumExitedCode: (s, c) => s + ' · 終了コード ' + c,
+        dateYmd: (y, m, d) => y + '年' + m + '月' + d + '日',
+        dateMd: (m, d) => m + '月' + d + '日',
+        updatedAtTime: (t) => t + ' に更新',
+        updatedAtMdTime: (m, d, t) => m + '月' + d + '日 ' + t + ' に更新',
+        updatedAtRaw: (d, t) => d + ' ' + t + ' に更新',
+        leavingOn: (dt, dot) => dt + 'に提供終了' + (dot ? '。' : ''),
+        willBeRemoved: (m, fr, dt, dot) => m + ' は ' + dt + 'に' + (fr ? fr + ' から' : '') + '提供終了予定' + (dot ? '。' : ''),
+        offloadDesc: (m1, m2, dot) => '定型ステップを ' + m2 + ' にオフロードし、同等の品質でトークン消費を抑える ' + m1 + ' モデル' + (dot ? '。' : ''),
+        ephemeralClause: {
+          explored: '閲覧済',
+          'explored file': 'ファイルを閲覧',
+          'explored files': 'ファイルを閲覧',
+          'explored artifact': 'アーティファクトを閲覧',
+          'explored artifacts': 'アーティファクトを閲覧',
+          'explored file and artifact': 'ファイルとアーティファクトを閲覧',
+          'explored files and artifact': 'ファイルとアーティファクトを閲覧',
+          'explored file and artifacts': 'ファイルとアーティファクトを閲覧',
+          'explored files and artifacts': 'ファイルとアーティファクトを閲覧',
+          'ran command': 'コマンドを実行',
+          'ran commands': 'コマンドを実行',
+          edited: '編集済',
+          'edited file': 'ファイルを編集',
+          'edited files': 'ファイルを編集',
+          'edited artifact': 'アーティファクトを編集',
+          'edited artifacts': 'アーティファクトを編集',
+          'edited file and artifact': 'ファイルとアーティファクトを編集',
+          'edited files and artifact': 'ファイルとアーティファクトを編集',
+          'edited file and artifacts': 'ファイルとアーティファクトを編集',
+          'edited files and artifacts': 'ファイルとアーティファクトを編集'
+        },
+        ephemeralVerbPast: { explored: '閲覧:', edited: '編集:', ran: '実行:' },
+        ephemeralCountNoun: { file: 'ファイル', files: 'ファイル', artifact: 'アーティファクト', artifacts: 'アーティファクト', command: 'コマンド', commands: 'コマンド' },
+        ephemeralVerbActive: { Editing: '編集中:', Reading: '読込中:', Listing: '一覧取得中:', Searching: '検索中:' },
+        ephemeralNoun: {
+          file: 'ファイル',
+          files: 'ファイル',
+          artifact: 'アーティファクト',
+          artifacts: 'アーティファクト',
+          'file and artifact': 'ファイルとアーティファクト',
+          'files and artifact': 'ファイルとアーティファクト',
+          'file and artifacts': 'ファイルとアーティファクト',
+          'files and artifacts': 'ファイルとアーティファクト'
+        },
+        ctx: {
+          planBase: '計画', planDialog: '契約プラン',
+          defaultGlobal: 'グローバル標準', defaultPerm: '要確認（標準）',
+          viewBase: '表示', viewBtn: '開く',
+          typeBase: '種類', typeVerb: '入力欄で',
+          actionsBase: 'アクション', actionsQuick: 'クイック操作',
+          machineBase: 'マシン', machineCloud: '実行ホスト',
+          blockedBase: ['ブロック中', 'ブロック済'], blockedPerm: '制限済',
+          whenWorking: ' · 対象: ', noWord: 'いいえ',
+          inThisProject: 'このプロジェクト', inThisWorkspace: 'このワークスペース',
+          voiceLater: 'で変更できます。', useVoice: (v) => v + ' を使用'
+        },
+        attr: {
+          modelSelect: 'モデル（現在：モデルを選択）',
+          modelCur: (m) => 'モデル（現在：' + m + '）',
+          permCur: (p) => '権限モード（現在：' + p + '）',
+          permFixed: (p) => '権限モード：' + p,
+          permFixedNote: (p, n) => '権限モード：' + p + '（' + n + '）',
+          midConvNote: '会話の途中では変更できません',
+          turnOf: (a, b) => 'ターン ' + a + ' / ' + b,
+          turnBy: (n, isUser) => 'ターン ' + n + '（' + (isUser ? 'ユーザー' : 'エージェント') + '）',
+          loadingOlder: (a, b) => '過去のメッセージを読み込み中…（' + a + ' / ' + b + ' 件表示）',
+          loadOlderShow: (a, b) => '過去のメッセージを読み込む（' + a + ' / ' + b + ' 件表示）',
+          loadOlderTurns: (n) => '過去の ' + n + ' ターンを読み込む',
+          noMoreOlder: (a, b) => 'これ以前のメッセージはありません（' + a + ' / ' + b + ' 件表示）',
+          stepPlan: (a, b) => '計画：' + a + ' / ' + b + ' ステップ完了',
+          voiceDot: (v, a, b) => v + '（音声 ' + a + ' / ' + b + '）',
+          branchSel: 'ブランチを選択',
+          branchCur: (b) => 'ブランチ（現在：' + b + '）',
+          projNone: 'プロジェクト未選択',
+          projCur: (p) => 'プロジェクトを選択（現在：' + p + '）',
+          locLocal: 'このコンピュータ', locRemote: 'リモート',
+          locCur: (l) => '実行場所（現在：' + l + '）',
+          version: (v) => 'バージョン ' + v
+        }
+      }
+    };
+
+    function getPack() {
+      return LOCALE_PACKS[ACTIVE_LOCALE] || LOCALE_PACKS['zh-CN'];
+    }
 
     const RE_PCT_LEFT = /^(\d+(?:\.\d+)?)%\s*left$/i;
     const RE_WINDOW_LIMIT_COMBINED = /^(\d+)\s*([smhd])\s+limit,\s*resets in\s+(.+)$/i;
@@ -165,64 +572,18 @@
     const RE_RUNNING_FOR = /^Running\s+for\s+([<0-9smhd]+(?:\s+\d+[smhd])*)$/i;
     const RE_EPHEMERAL_SUMMARY =
       /^(Explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|Ran\s+(?:\d+\s+)?commands?|Edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?)(?:,\s*(explored(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?|ran\s+(?:\d+\s+)?commands?|edited(?:\s+(?:\d+\s+)?(?:files?|artifacts?)(?:\s+and\s+(?:\d+\s+)?(?:files?|artifacts?))?)?))*$/i;
-    const EPHEMERAL_CLAUSE_MAP = {
-      explored: '已浏览',
-      'explored file': '已浏览文件',
-      'explored files': '已浏览文件',
-      'explored artifact': '已浏览构建产物',
-      'explored artifacts': '已浏览构建产物',
-      'explored file and artifact': '已浏览文件与构建产物',
-      'explored files and artifact': '已浏览文件与构建产物',
-      'explored file and artifacts': '已浏览文件与构建产物',
-      'explored files and artifacts': '已浏览文件与构建产物',
-      'ran command': '已运行命令',
-      'ran commands': '已运行命令',
-      edited: '已编辑',
-      'edited file': '已编辑文件',
-      'edited files': '已编辑文件',
-      'edited artifact': '已编辑构建产物',
-      'edited artifacts': '已编辑构建产物',
-      'edited file and artifact': '已编辑文件与构建产物',
-      'edited files and artifact': '已编辑文件与构建产物',
-      'edited file and artifacts': '已编辑文件与构建产物',
-      'edited files and artifacts': '已编辑文件与构建产物'
-    };
     const RE_EPHEMERAL_COUNT_CLAUSE = /^(explored|edited|ran)\s+(\d+)\s+(files?|artifacts?|commands?)$/i;
     function translateEphemeralClause(clause) {
+      const pk = getPack();
       const low = clause.trim().toLowerCase();
-      if (EPHEMERAL_CLAUSE_MAP[low]) return EPHEMERAL_CLAUSE_MAP[low];
+      if (pk.ephemeralClause[low]) return pk.ephemeralClause[low];
       const mCount = low.match(RE_EPHEMERAL_COUNT_CLAUSE);
       if (mCount) {
-        const vMap = { explored: '已浏览', edited: '已编辑', ran: '已运行' };
-        const nMap = {
-          file: '个文件',
-          files: '个文件',
-          artifact: '个构建产物',
-          artifacts: '个构建产物',
-          command: '条命令',
-          commands: '条命令'
-        };
-        return vMap[mCount[1]] + ' ' + mCount[2] + ' ' + nMap[mCount[3]];
+        return pk.ephemeralVerbPast[mCount[1]] + ' ' + mCount[2] + ' ' + pk.ephemeralCountNoun[mCount[3]];
       }
       return clause.trim();
     }
     const RE_EPHEMERAL_ACTIVE = /^(Editing|Reading|Listing|Searching)\s+(.+)$/;
-    const EPHEMERAL_VERB_MAP = {
-      Editing: '正在编辑',
-      Reading: '正在读取',
-      Listing: '正在列出',
-      Searching: '正在搜索'
-    };
-    const EPHEMERAL_NOUN_MAP = {
-      file: '文件',
-      files: '文件',
-      artifact: '构建产物',
-      artifacts: '构建产物',
-      'file and artifact': '文件与构建产物',
-      'files and artifact': '文件与构建产物',
-      'file and artifacts': '文件与构建产物',
-      'files and artifacts': '文件与构建产物'
-    };
     const RE_RUNNING_CMD = /^Running\s+(?!commands?\b|processes\b|for\b|\(Dev\b)(.+)$/;
     const RE_DELETED_RECORDINGS = /^Deleted\s+(\d+)\s+recordings?\s*\(([\d.]+\s*MB)\)$/i;
     const RE_DELETE_RECORDINGS_CONFIRM =
@@ -253,7 +614,6 @@
     const RE_HOME_WELCOME_BACK = /^Welcome\s+back,\s*([^\r\n.!]{1,60})[.!]\s*Where\s+should\s+we\s+pick\s+up\?$/i;
     const RE_HOME_GOOD_TO_SEE = /^Good\s+to\s+see\s+you,\s*([^\r\n.!]{1,60})[.!]\s*What's\s+next\?$/i;
     const RE_CUSTOMIZATION_SOURCE_PATH = /^(Global|Workspace|Project):\s*(Included\s+by|Installed\s+in)\s+([^\r\n]{1,240})$/i;
-    const CUSTOMIZATION_SCOPE_MAP = { global: '全局', workspace: '工作区', project: '项目' };
     const RE_EXITED_CODE_ONLY = /^Exited with code\s+(-?\d+)(\.)?$/i;
     const RE_SUMMARY_EXITED_CODE = /^([^\r\n]{1,220}?)\s*·\s*Exited with code\s+(-?\d+)$/;
     const RE_STARTED_SIDE_QUOTE = /^Started\s+(from|during)\s+[“"](.+)[”"]$/;
@@ -267,6 +627,7 @@
       /^([^\r\n]{4,220}?\.)\s+((?:Leaving|Retiring|Deprecated|Removing)\s+on\s+[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,\s*\d{4})?\.?)$/i;
 
     function formatEnDateZh(rawDate) {
+      const pk = getPack();
       const s = String(rawDate || '').trim().replace(/\.$/, '');
       const m = s.match(/^([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,\s*(\d{4}))?$/);
       if (!m || !RE_EN_MONTH_NAME.test(m[1])) return null;
@@ -274,31 +635,33 @@
       if (!monthNum) return null;
       const dayNum = Number(m[2]);
       if (!dayNum || dayNum > 31) return null;
-      return m[3] ? m[3] + ' 年 ' + monthNum + ' 月 ' + dayNum + ' 日' : monthNum + ' 月 ' + dayNum + ' 日';
+      return m[3] ? pk.dateYmd(m[3], monthNum, dayNum) : pk.dateMd(monthNum, dayNum);
     }
 
     function formatCompactDurationZh(str) {
+      const pk = getPack();
       const s = String(str || '').trim();
-      if (s === '<1m' || s === '< 1m') return '不到 1 分钟';
+      if (s === '<1m' || s === '< 1m') return pk.lessThan1m;
       return s
-        .replace(/(\d+)\s*d\b/gi, '$1 天')
-        .replace(/(\d+)\s*h\b/gi, '$1 小时')
-        .replace(/(\d+)\s*m\b/gi, '$1 分钟')
-        .replace(/(\d+)\s*s\b/gi, '$1 秒')
+        .replace(/(\d+)\s*d\b/gi, '$1' + pk.durUnits.d)
+        .replace(/(\d+)\s*h\b/gi, '$1' + pk.durUnits.h)
+        .replace(/(\d+)\s*m\b/gi, '$1' + pk.durUnits.m)
+        .replace(/(\d+)\s*s\b/gi, '$1' + pk.durUnits.s)
         .replace(/\s+/g, ' ')
         .trim();
     }
 
     function formatUpdatedAtZh(datePart, timePart) {
-      if (!datePart) return '更新于 ' + timePart.trim();
+      const pk = getPack();
+      if (!datePart) return pk.updatedAtTime(timePart.trim());
       const mEnDate = datePart.trim().match(/^([A-Za-z]{3})\s+(\d{1,2})$/);
       if (mEnDate) {
         const mNum = MONTH_SHORT_MAP[mEnDate[1].toLowerCase()];
         if (mNum) {
-          return '更新于 ' + mNum + '月' + mEnDate[2] + '日 ' + timePart.trim();
+          return pk.updatedAtMdTime(mNum, mEnDate[2], timePart.trim());
         }
       }
-      return '更新于 ' + datePart.trim() + ' ' + timePart.trim();
+      return pk.updatedAtRaw(datePart.trim(), timePart.trim());
     }
 
     function maybeAllowSystemMarkdownRoot(mdEl) {
@@ -309,10 +672,15 @@
       const firstP = mdEl.querySelector('p');
       if (!firstP) return false;
       const pTxt = (firstP.textContent || '').trimStart();
-      if (pTxt.startsWith('Branched from conversation ') || pTxt.startsWith('分叉自对话 ')) {
+      if (
+        pTxt.startsWith('Branched from conversation ') ||
+        pTxt.startsWith('分叉自对话 ') ||
+        pTxt.startsWith('分叉自對話 ') ||
+        pTxt.startsWith('分岐元の会話 ')
+      ) {
         const btn = sysRow.querySelector('button');
         const bTxt = btn ? (btn.textContent || '').trim() : '';
-        if (!btn || bTxt === 'Conversation Forked' || bTxt === '对话已分叉') {
+        if (!btn || bTxt === 'Conversation Forked' || bTxt === '对话已分叉' || bTxt === '對話已分叉' || bTxt === '会話を分岐済') {
           mdEl.setAttribute('data-ag-i18n-allow', '1');
           immutableTextExclCache.delete(mdEl);
           immutableContainerExclCache.delete(mdEl);
@@ -365,92 +733,122 @@
     }
 
     function resolveContextualDictTranslation(trimmed, contextEl, baseVal) {
-      if (!contextEl || !contextEl.closest) return baseVal;
-      if (trimmed === 'Plan' && baseVal === '计划' && contextEl.closest('[role="dialog"]')) {
-        return '订阅方案';
+      if (!contextEl || !contextEl.closest || ACTIVE_LOCALE === 'en') return baseVal;
+      const ctx = getPack().ctx;
+      if (trimmed === 'Plan' && baseVal === ctx.planBase && contextEl.closest('[role="dialog"]')) {
+        return ctx.planDialog;
       }
       if (trimmed === 'Default') {
         if (contextEl.closest('[data-testid="permissions-default-tag"]')) {
-          return '全局默认';
+          return ctx.defaultGlobal;
         }
         if (contextEl.closest('[data-testid="permissions-preset-option-default"], [data-testid="permissions-selector-trigger"]')) {
-          return '敏感确认';
+          return ctx.defaultPerm;
         }
         const permOpt = contextEl.closest('[role="option"], [role="menuitem"]');
         const optTxt = permOpt ? permOpt.textContent || '' : '';
-        if (optTxt.includes('Ask before sensitive operations') || optTxt.includes('敏感操作执行前需人工确认')) {
-          return '敏感确认';
+        if (
+          optTxt.includes('Ask before sensitive operations') ||
+          optTxt.includes('敏感操作执行前需人工确认') ||
+          optTxt.includes('敏感操作執行前需人工確認') ||
+          optTxt.includes('機密操作の前に確認')
+        ) {
+          return ctx.defaultPerm;
         }
       }
       if (
         trimmed === 'View' &&
-        baseVal === '视图' &&
+        baseVal === ctx.viewBase &&
         contextEl.closest('button') &&
         !contextEl.closest('[aria-haspopup], [role="menuitem"], [role="menu"], header')
       ) {
-        return '查看';
+        return ctx.viewBtn;
       }
-      if (trimmed === 'Type' && baseVal === '类型') {
+      if (trimmed === 'Type' && baseVal === ctx.typeBase) {
         const pTxt = contextEl.parentElement ? contextEl.parentElement.textContent || '' : '';
-        if (/\band select\b|\/plan\b/i.test(pTxt)) return '键入';
+        if (/\band select\b|\/plan\b/i.test(pTxt)) return ctx.typeVerb;
       }
-      if (trimmed === 'Actions' && baseVal === '操作') {
+      if (trimmed === 'Actions' && baseVal === ctx.actionsBase) {
         const menuContainer = contextEl.closest('[role="menu"], [data-radix-popper-content-wrapper]');
         if (menuContainer && !contextEl.closest('[role="dialog"], [cmdk-list]')) {
           const mTxt = menuContainer.textContent || '';
-          if (mTxt.includes('Mentions') || mTxt.includes('引用') || mTxt.includes('Add Context') || mTxt.includes('添加上下文')) {
-            return '快捷指令';
+          if (
+            mTxt.includes('Mentions') ||
+            mTxt.includes('引用') ||
+            mTxt.includes('メンション') ||
+            mTxt.includes('Add Context') ||
+            mTxt.includes('添加上下文') ||
+            mTxt.includes('新增上下文') ||
+            mTxt.includes('コンテキストを追加')
+          ) {
+            return ctx.actionsQuick;
           }
         }
       }
-      if (trimmed === 'Machine' && baseVal === '整机') {
+      if (trimmed === 'Machine' && baseVal === ctx.machineBase) {
         const rowContainer = contextEl.closest('div') && contextEl.closest('div').parentElement;
         if (rowContainer && rowContainer.querySelector('[data-testid="new-sidecar-cloud-environment"]')) {
-          return '运行主机';
+          return ctx.machineCloud;
         }
       }
       if (
         trimmed === 'Blocked' &&
-        (baseVal === '已受阻' || baseVal === '已阻塞') &&
+        ctx.blockedBase.includes(baseVal) &&
         !contextEl.closest('[data-testid="conversation-row-sidebar"]')
       ) {
         const aria = contextEl.getAttribute ? contextEl.getAttribute('aria-label') || '' : '';
         if (aria.startsWith('Blocked') || contextEl.closest('[class*="destructive"]')) {
-          return '已受限';
+          return ctx.blockedPerm;
         }
       }
       if (trimmed === 'when working') {
         const pTxt = contextEl.parentElement ? contextEl.parentElement.textContent || '' : '';
-        if (pTxt.includes('Global Permissions') || pTxt.includes('全局权限')) return '，适用于';
+        if (
+          pTxt.includes('Global Permissions') ||
+          pTxt.includes('全局权限') ||
+          pTxt.includes('全局權限') ||
+          pTxt.includes('グローバル権限')
+        ) {
+          return ctx.whenWorking;
+        }
       }
-      if (trimmed === 'No' && baseVal === '否') {
+      if (trimmed === 'No' && baseVal === ctx.noWord) {
         const pTxt = contextEl.textContent ? contextEl.textContent.trim() : '';
-        if (pTxt && pTxt !== 'No' && pTxt !== '否') {
+        if (pTxt && pTxt !== 'No' && pTxt !== ctx.noWord) {
           return undefined;
         }
       }
       if ((trimmed === 'in this project' || trimmed === 'in this workspace') && baseVal === undefined) {
         const pTxt = contextEl.parentElement ? contextEl.parentElement.textContent || '' : '';
-        if (pTxt.includes('Global Permissions') || pTxt.includes('全局权限') || pTxt.includes('when working') || pTxt.includes('适用于')) {
-          return trimmed === 'in this project' ? '当前项目' : '当前工作区';
+        if (
+          pTxt.includes('Global Permissions') ||
+          pTxt.includes('全局权限') ||
+          pTxt.includes('全局權限') ||
+          pTxt.includes('グローバル権限') ||
+          pTxt.includes('when working') ||
+          pTxt.includes('适用于') ||
+          pTxt.includes('適用於') ||
+          pTxt.includes('対象:')
+        ) {
+          return trimmed === 'in this project' ? ctx.inThisProject : ctx.inThisWorkspace;
         }
       }
       if (trimmed === 'later.' && baseVal === undefined) {
         if (contextEl.closest('[data-testid="voice-picker"]') || contextEl.querySelector('[data-testid="voice-picker-settings-link"]')) {
-          return '中更改。';
+          return ctx.voiceLater;
         }
       }
       if (baseVal === undefined && contextEl.closest('[data-testid="voice-picker-use"]')) {
         const mUseVoice = trimmed.match(RE_VOICE_PICKER_USE);
         if (mUseVoice) {
-          return '使用 ' + mUseVoice[1];
+          return ctx.useVoice(mUseVoice[1]);
         }
       }
       return baseVal;
     }
 
     function computeTextTranslation(raw, contextEl) {
-      if (!raw) return null;
+      if (!raw || ACTIVE_LOCALE === 'en') return null;
       const trimmed = raw.trim();
       if (!trimmed) return null;
       if (SKIP_EXACT.has(trimmed)) return null;
@@ -473,82 +871,83 @@
       // 2. 快速短路：不含任何英文字母直接跳过动态正则
       if (!RE_HAS_ALPHA.test(trimmed)) return null;
 
+      const pk = getPack();
+
       // 3. 首字符 O(1) 分流动态正则匹配
       const c0 = trimmed.charCodeAt(0);
       if (c0 >= 48 && c0 <= 57) {
         // 以数字 '0'-'9' 开头
-        if (RE_PCT_LEFT.test(trimmed)) return raw.replace(RE_PCT_LEFT, '$1% 剩余');
+        if (RE_PCT_LEFT.test(trimmed)) return raw.replace(RE_PCT_LEFT, pk.pctLeft);
         const mWinComb = trimmed.match(RE_WINDOW_LIMIT_COMBINED);
         if (mWinComb) {
-          const u = UNIT_MAP_SHORT[mWinComb[2].toLowerCase()] || mWinComb[2];
-          return raw.replace(trimmed, () => mWinComb[1] + ' ' + u + '限额，' + formatCompactDurationZh(mWinComb[3]) + '后重置');
+          const u = pk.unitShort[mWinComb[2].toLowerCase()] || mWinComb[2];
+          return raw.replace(trimmed, () => pk.winLimitComb(mWinComb[1], u, formatCompactDurationZh(mWinComb[3])));
         }
         const mWin = trimmed.match(RE_WINDOW_LIMIT);
         if (mWin) {
-          const u = UNIT_MAP_SHORT[mWin[2].toLowerCase()] || mWin[2];
-          return raw.replace(trimmed, () => mWin[1] + ' ' + u + '限额');
+          const u = pk.unitShort[mWin[2].toLowerCase()] || mWin[2];
+          return raw.replace(trimmed, () => pk.winLimit(mWin[1], u));
         }
         const mRel = trimmed.match(RE_REL_TIME);
         if (mRel) {
-          const unit = REL_UNIT_MAP[mRel[2].toLowerCase()] || mRel[2];
-          return raw.replace(trimmed, () => mRel[1] + ' ' + unit + '前');
+          const unit = pk.relUnit[mRel[2].toLowerCase()] || mRel[2];
+          return raw.replace(trimmed, () => pk.agoFmt(mRel[1], unit));
         }
-        if (RE_UPDATES_COUNT.test(trimmed)) return raw.replace(RE_UPDATES_COUNT, '$1 条进展');
-        if (RE_FILES_CHANGED.test(trimmed)) return raw.replace(RE_FILES_CHANGED, '$1 个文件更改');
-        if (RE_TOOLS.test(trimmed)) return raw.replace(RE_TOOLS, '$1 个工具');
-        if (RE_DEMOTED.test(trimmed)) return raw.replace(RE_DEMOTED, '$1 项已精简');
-        if (RE_EXCLUDED.test(trimmed)) return raw.replace(RE_EXCLUDED, '$1 项已排除');
-        if (RE_TOOLS_EXCLUDED.test(trimmed)) return raw.replace(RE_TOOLS_EXCLUDED, '$1 个工具已排除');
-        if (RE_ACTIVE_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_CONVS, '$1 个活动对话');
-        if (RE_PROJECTS_COUNT.test(trimmed)) return raw.replace(RE_PROJECTS_COUNT, '$1 个项目');
-        if (RE_CALLS_MB.test(trimmed)) return raw.replace(RE_CALLS_MB, '$1 次通话 · $2');
+        if (RE_UPDATES_COUNT.test(trimmed)) return raw.replace(RE_UPDATES_COUNT, pk.updatesCnt);
+        if (RE_FILES_CHANGED.test(trimmed)) return raw.replace(RE_FILES_CHANGED, pk.filesChanged);
+        if (RE_TOOLS.test(trimmed)) return raw.replace(RE_TOOLS, pk.toolsCnt);
+        if (RE_DEMOTED.test(trimmed)) return raw.replace(RE_DEMOTED, pk.demotedCnt);
+        if (RE_EXCLUDED.test(trimmed)) return raw.replace(RE_EXCLUDED, pk.excludedCnt);
+        if (RE_TOOLS_EXCLUDED.test(trimmed)) return raw.replace(RE_TOOLS_EXCLUDED, pk.toolsExcluded);
+        if (RE_ACTIVE_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_CONVS, pk.activeConvs);
+        if (RE_PROJECTS_COUNT.test(trimmed)) return raw.replace(RE_PROJECTS_COUNT, pk.projectsCnt);
+        if (RE_CALLS_MB.test(trimmed)) return raw.replace(RE_CALLS_MB, pk.callsMb);
         return null;
       }
 
       const firstUpper = trimmed[0].toUpperCase();
       if (firstUpper === 'S') {
-        if (RE_SEE_ALL.test(trimmed)) return raw.replace(RE_SEE_ALL, '查看全部 ($1)');
-        if (RE_SHOW_BREAKDOWNS.test(trimmed)) return raw.replace(RE_SHOW_BREAKDOWNS, '展开明细 ($1 项)');
-        if (RE_SHOW_MORE_SUBAGENTS.test(trimmed)) return raw.replace(RE_SHOW_MORE_SUBAGENTS, '显示另外 $1 个子智能体');
-        if (RE_SEARCH_GOOGLE.test(trimmed)) return raw.replace(RE_SEARCH_GOOGLE, (_, q) => '使用 Google 搜索“' + q + '”');
+        if (RE_SEE_ALL.test(trimmed)) return raw.replace(RE_SEE_ALL, pk.seeAll);
+        if (RE_SHOW_BREAKDOWNS.test(trimmed)) return raw.replace(RE_SHOW_BREAKDOWNS, pk.showBreakdowns);
+        if (RE_SHOW_MORE_SUBAGENTS.test(trimmed)) return raw.replace(RE_SHOW_MORE_SUBAGENTS, pk.showMoreSubagents);
+        if (RE_SEARCH_GOOGLE.test(trimmed)) return raw.replace(RE_SEARCH_GOOGLE, (_, q) => pk.searchGoogle(q));
         if (!isInHeaderOrBreadcrumb(contextEl)) {
           const mSearch = trimmed.match(RE_EPHEMERAL_ACTIVE);
           if (mSearch) {
-            const noun = EPHEMERAL_NOUN_MAP[mSearch[2].toLowerCase()];
-            const out = noun ? EPHEMERAL_VERB_MAP[mSearch[1]] + noun : EPHEMERAL_VERB_MAP[mSearch[1]] + ' ' + mSearch[2];
+            const verb = pk.ephemeralVerbActive[mSearch[1]];
+            const noun = pk.ephemeralNoun[mSearch[2].toLowerCase()];
+            const sep = ACTIVE_LOCALE === 'ja' || !noun ? ' ' : '';
+            const out = verb + sep + (noun || mSearch[2]);
             return raw.replace(trimmed, () => out);
           }
         }
       } else if (firstUpper === 'P') {
         if (RE_PERM_DELETE.test(trimmed)) {
-          return raw.replace(RE_PERM_DELETE, (_, target, cnt) => '永久删除 ' + target + ' 及其包含的 ' + cnt + ' 个活动对话。');
+          return raw.replace(RE_PERM_DELETE, (_, target, cnt) => pk.permDelete(target, cnt));
         }
       } else if (firstUpper === 'W' || firstUpper === 'M') {
         const mNamed = trimmed.match(RE_NAMED_LIMIT_RESETS);
         if (mNamed) {
-          const pZh = NAMED_PERIOD_MAP[mNamed[1].toLowerCase()] || mNamed[1];
-          return raw.replace(trimmed, () => pZh + '限额，' + formatCompactDurationZh(mNamed[2]) + '后重置');
+          const pLoc = pk.namedPeriod[mNamed[1].toLowerCase()] || mNamed[1];
+          return raw.replace(trimmed, () => pk.namedLimitComb(pLoc, formatCompactDurationZh(mNamed[2])));
         }
         if (firstUpper === 'W') {
           if (RE_WORKED_FOR_UPDATES.test(trimmed)) {
-            return raw.replace(RE_WORKED_FOR_UPDATES, (_, dur, cnt) => '已工作 ' + dur.trim() + ' · ' + cnt + ' 条进展');
+            return raw.replace(RE_WORKED_FOR_UPDATES, (_, dur, cnt) => pk.workedUpdates(dur.trim(), cnt));
           }
-          if (RE_WORKED_FOR.test(trimmed)) return raw.replace(RE_WORKED_FOR, '已工作 $1');
+          if (RE_WORKED_FOR.test(trimmed)) return raw.replace(RE_WORKED_FOR, pk.workedFor);
         }
       } else if (firstUpper === 'T') {
-        if (RE_THOUGHT_FOR.test(trimmed)) return raw.replace(RE_THOUGHT_FOR, '已思考 $1');
-        if (RE_THINKING_FOR.test(trimmed)) return raw.replace(RE_THINKING_FOR, '正在思考 $1');
+        if (RE_THOUGHT_FOR.test(trimmed)) return raw.replace(RE_THOUGHT_FOR, pk.thoughtFor);
+        if (RE_THINKING_FOR.test(trimmed)) return raw.replace(RE_THINKING_FOR, pk.thinkingFor);
         if (RE_DELETE_RECORDINGS_CONFIRM.test(trimmed)) {
-          return raw.replace(
-            RE_DELETE_RECORDINGS_CONFIRM,
-            '将从本机删除 $1 条通话录音（$2），删除后无法恢复。'
-          );
+          return raw.replace(RE_DELETE_RECORDINGS_CONFIRM, pk.deleteRecConfirm);
         }
       } else if (firstUpper === 'E' || firstUpper === 'R' || firstUpper === 'L') {
         if (firstUpper === 'R') {
           const mResets = trimmed.match(RE_RESETS_IN);
           if (mResets) {
-            return raw.replace(trimmed, () => formatCompactDurationZh(mResets[1]) + '后重置');
+            return raw.replace(trimmed, () => pk.resetsIn(formatCompactDurationZh(mResets[1])));
           }
         }
         if (RE_EPHEMERAL_SUMMARY.test(trimmed)) {
@@ -562,27 +961,29 @@
         if (!inHdr) {
           const mActive = trimmed.match(RE_EPHEMERAL_ACTIVE);
           if (mActive) {
-            const noun = EPHEMERAL_NOUN_MAP[mActive[2].toLowerCase()];
-            const out = noun ? EPHEMERAL_VERB_MAP[mActive[1]] + noun : EPHEMERAL_VERB_MAP[mActive[1]] + ' ' + mActive[2];
+            const verb = pk.ephemeralVerbActive[mActive[1]];
+            const noun = pk.ephemeralNoun[mActive[2].toLowerCase()];
+            const sep = ACTIVE_LOCALE === 'ja' || !noun ? ' ' : '';
+            const out = verb + sep + (noun || mActive[2]);
             return raw.replace(trimmed, () => out);
           }
         }
         if (firstUpper === 'R') {
           if (RE_RUNNING_FOR.test(trimmed)) {
-            return raw.replace(RE_RUNNING_FOR, '已运行 $1');
+            return raw.replace(RE_RUNNING_FOR, pk.runningFor);
           }
           if (!inHdr && RE_RUNNING_CMD.test(trimmed)) {
-            return raw.replace(RE_RUNNING_CMD, (_, cmd) => '正在运行 ' + cmd);
+            return raw.replace(RE_RUNNING_CMD, (_, cmd) => pk.runningCmd(cmd));
           }
         }
       } else if (firstUpper === 'D') {
         const mNamedD = trimmed.match(RE_NAMED_LIMIT_RESETS);
         if (mNamedD) {
-          const pZh = NAMED_PERIOD_MAP[mNamedD[1].toLowerCase()] || mNamedD[1];
-          return raw.replace(trimmed, () => pZh + '限额，' + formatCompactDurationZh(mNamedD[2]) + '后重置');
+          const pLoc = pk.namedPeriod[mNamedD[1].toLowerCase()] || mNamedD[1];
+          return raw.replace(trimmed, () => pk.namedLimitComb(pLoc, formatCompactDurationZh(mNamedD[2])));
         }
         if (RE_DELETED_RECORDINGS.test(trimmed)) {
-          return raw.replace(RE_DELETED_RECORDINGS, '已删除 $1 条录音 ($2)');
+          return raw.replace(RE_DELETED_RECORDINGS, pk.deletedRec);
         }
       } else if (firstUpper === 'U') {
         const mUpd = trimmed.match(RE_UPDATED_AT);
@@ -591,74 +992,71 @@
         }
       } else if (firstUpper === 'Z') {
         if (RE_ZIPPING_FOLDER.test(trimmed)) {
-          return raw.replace(RE_ZIPPING_FOLDER, (_, folder) => '正在打包 ' + folder + '…');
+          return raw.replace(RE_ZIPPING_FOLDER, (_, folder) => pk.zipping(folder));
         }
       } else if (firstUpper === 'Y') {
         const mPlan = trimmed.match(RE_YOUR_PLAN);
         if (mPlan) {
-          return raw.replace(trimmed, () => '当前方案：' + mPlan[1].trim());
+          return raw.replace(trimmed, () => pk.yourPlan(mPlan[1].trim()));
         }
         const mUsed = trimmed.match(RE_USED_LIMIT);
         if (mUsed) {
-          const degreeMap = { some: '部分', all: '全部', most: '大部分' };
-          const typeMap = { weekly: '每周', '5-hour': '5 小时', 'five-hour': '5 小时', daily: '每日' };
-          const degree = degreeMap[mUsed[1].toLowerCase()] || mUsed[1];
-          const type = typeMap[mUsed[2].toLowerCase()] || mUsed[2];
+          const degree = pk.usedDegree[mUsed[1].toLowerCase()] || mUsed[1];
+          const type = pk.usedType[mUsed[2].toLowerCase()] || mUsed[2];
           const timeStr = mUsed[3]
             .replace(/\.$/, '')
-            .replace(/(\d+)\s*days?/gi, '$1 天')
-            .replace(/(\d+)\s*hours?/gi, '$1 小时')
-            .replace(/(\d+)\s*minutes?/gi, '$1 分钟')
-            .replace(/(\d+)\s*seconds?/gi, '$1 秒')
+            .replace(/(\d+)\s*days?/gi, '$1' + pk.durUnits.d)
+            .replace(/(\d+)\s*hours?/gi, '$1' + pk.durUnits.h)
+            .replace(/(\d+)\s*minutes?/gi, '$1' + pk.durUnits.m)
+            .replace(/(\d+)\s*seconds?/gi, '$1' + pk.durUnits.s)
             .replace(/,\s*/g, ' ')
             .trim();
-          return '已使用' + degree + type + '配额，将在 ' + timeStr + ' 后完全重置。';
+          return pk.usedLimitFmt(degree, type, timeStr);
         }
         const mNotUsed = trimmed.match(RE_NOT_USED_LIMIT);
         if (mNotUsed) {
-          const typeMap = { weekly: '每周', '5-hour': '5 小时', 'five-hour': '5 小时', daily: '每日' };
-          const type = typeMap[mNotUsed[1].toLowerCase()] || mNotUsed[1];
-          return '尚未使用任何' + type + '配额。';
+          const type = pk.usedType[mNotUsed[1].toLowerCase()] || mNotUsed[1];
+          return pk.notUsedLimitFmt(type);
         }
       } else if (firstUpper === 'A') {
         const mCred = trimmed.match(RE_AVAILABLE_AI_CREDITS);
         if (mCred) {
-          return raw.replace(trimmed, () => '可用 AI 点数：' + mCred[1].trim());
+          return raw.replace(trimmed, () => pk.availCredits(mCred[1].trim()));
         }
       }
 
       if ((firstUpper === 'S' || firstUpper === 'L') && trimmed.length < 160) {
         const mSignedIn = trimmed.match(RE_SIGNED_IN_AS);
         if (mSignedIn) {
-          return raw.replace(trimmed, () => '当前登录身份：' + mSignedIn[1].trim());
+          return raw.replace(trimmed, () => pk.signedInAs(mSignedIn[1].trim()));
         }
       }
       if (firstUpper === 'C' && trimmed.length < 160) {
         const mConnAs = trimmed.match(RE_CONNECTED_AS);
         if (mConnAs) {
-          return raw.replace(trimmed, () => '已关联帐户：' + mConnAs[1].trim());
+          return raw.replace(trimmed, () => pk.connectedAs(mConnAs[1].trim()));
         }
       }
       if (trimmed.length < 180 && /:\s*signed\s+in\s+as\s+/i.test(trimmed)) {
         const mProvSigned = trimmed.match(RE_PROVIDER_SIGNED_IN_AS);
         if (mProvSigned) {
-          return raw.replace(trimmed, () => mProvSigned[1].trim() + '：已登录为 ' + mProvSigned[2].trim());
+          return raw.replace(trimmed, () => pk.provSignedInAs(mProvSigned[1].trim(), mProvSigned[2].trim()));
         }
       }
       if ((firstUpper === 'H' || firstUpper === 'W' || firstUpper === 'G') && trimmed.endsWith('?') && trimmed.length < 120) {
         const mHey = firstUpper === 'H' ? trimmed.match(RE_HOME_HEY_BUILD) : null;
         if (mHey) {
           const name = mHey[1].trim();
-          const zh = name.toLowerCase() === 'there' ? '您好，今天准备构建什么项目？' : '您好，' + name + '，今天准备构建什么项目？';
-          return raw.replace(trimmed, () => zh);
+          const out = name.toLowerCase() === 'there' ? pk.heyThere : pk.heyName(name);
+          return raw.replace(trimmed, () => out);
         }
         const mWel = firstUpper === 'W' ? trimmed.match(RE_HOME_WELCOME_BACK) : null;
         if (mWel) {
-          return raw.replace(trimmed, () => '欢迎回来，' + mWel[1].trim() + '，准备从何处继续？');
+          return raw.replace(trimmed, () => pk.welcomeBack(mWel[1].trim()));
         }
         const mGood = firstUpper === 'G' ? trimmed.match(RE_HOME_GOOD_TO_SEE) : null;
         if (mGood) {
-          return raw.replace(trimmed, () => '您好，' + mGood[1].trim() + '，接下来准备处理什么任务？');
+          return raw.replace(trimmed, () => pk.goodToSee(mGood[1].trim()));
         }
       }
       if (
@@ -668,9 +1066,11 @@
       ) {
         const mSrcPath = trimmed.match(RE_CUSTOMIZATION_SOURCE_PATH);
         if (mSrcPath) {
-          const scopeZh = CUSTOMIZATION_SCOPE_MAP[mSrcPath[1].toLowerCase()] || mSrcPath[1];
+          const scopeLoc = pk.scope[mSrcPath[1].toLowerCase()] || mSrcPath[1];
           const pathStr = mSrcPath[3].trim();
-          const out = /^included/i.test(mSrcPath[2]) ? scopeZh + '：由 ' + pathStr + ' 引入' : scopeZh + '：安装于 ' + pathStr;
+          const out = /^included/i.test(mSrcPath[2])
+            ? pk.includedBy(scopeLoc, pathStr)
+            : pk.installedIn(scopeLoc, pathStr);
           return raw.replace(trimmed, () => out);
         }
       }
@@ -679,21 +1079,21 @@
         const mSideStart = trimmed.match(RE_STARTED_SIDE_QUOTE);
         if (mSideStart) {
           const quote = mSideStart[2].trim();
-          const zh = mSideStart[1] === 'during' ? '发起于「' + quote + '」期间' : '发起自「' + quote + '」';
-          return raw.replace(trimmed, () => zh);
+          const out = mSideStart[1] === 'during' ? pk.startedDuring(quote) : pk.startedFrom(quote);
+          return raw.replace(trimmed, () => out);
         }
       }
 
       if (trimmed.length < 40 && firstUpper === 'E') {
         const mExit = trimmed.match(RE_EXITED_CODE_ONLY);
         if (mExit) {
-          return raw.replace(trimmed, () => '退出码 ' + mExit[1] + (mExit[2] ? '。' : ''));
+          return raw.replace(trimmed, () => pk.exitedCode(mExit[1], Boolean(mExit[2])));
         }
       }
       if (trimmed.length < 240 && trimmed.includes('Exited with code')) {
         const mSumExit = trimmed.match(RE_SUMMARY_EXITED_CODE);
         if (mSumExit) {
-          return raw.replace(trimmed, () => mSumExit[1].trim() + ' · 退出码 ' + mSumExit[2]);
+          return raw.replace(trimmed, () => pk.sumExitedCode(mSumExit[1].trim(), mSumExit[2]));
         }
       }
 
@@ -701,19 +1101,18 @@
       if ((firstUpper === 'L' || firstUpper === 'R' || firstUpper === 'D') && trimmed.length < 64) {
         const mLeave = trimmed.match(RE_LEAVING_ON_DATE);
         if (mLeave) {
-          const dateZh = formatEnDateZh(mLeave[1]);
-          if (dateZh) {
-            return raw.replace(trimmed, () => '将于 ' + dateZh + '下线' + (mLeave[2] ? '。' : ''));
+          const dateLoc = formatEnDateZh(mLeave[1]);
+          if (dateLoc) {
+            return raw.replace(trimmed, () => pk.leavingOn(dateLoc, Boolean(mLeave[2])));
           }
         }
       }
       if (trimmed.length < 180 && /will\s+be\s+(?:removed|retired|deprecated)\b/i.test(trimmed)) {
         const mRem = trimmed.match(RE_WILL_BE_REMOVED_ON);
         if (mRem) {
-          const dateZh = formatEnDateZh(mRem[3]);
-          if (dateZh) {
-            const fromPart = mRem[2] ? '从 ' + mRem[2] + ' ' : '';
-            const out = mRem[1].trim() + ' 将于 ' + dateZh + fromPart + '下线' + (mRem[4] ? '。' : '');
+          const dateLoc = formatEnDateZh(mRem[3]);
+          if (dateLoc) {
+            const out = pk.willBeRemoved(mRem[1].trim(), mRem[2] || '', dateLoc, Boolean(mRem[4]));
             return raw.replace(trimmed, () => out);
           }
         }
@@ -721,25 +1120,20 @@
       if (trimmed.length < 220 && trimmed.includes('offload routine steps to')) {
         const mOff = trimmed.match(RE_MODEL_OFFLOAD_DESC);
         if (mOff && mOff[1].trim().toLowerCase() === mOff[3].trim().toLowerCase()) {
-          const out =
-            '可将常规步骤分流至 ' +
-            mOff[2].trim() +
-            ' 处理的 ' +
-            mOff[1].trim() +
-            ' 模型，在保持同级质量的同时降低 Token 消耗' +
-            (mOff[4] ? '。' : '');
+          const out = pk.offloadDesc(mOff[1].trim(), mOff[2].trim(), Boolean(mOff[4]));
           return raw.replace(trimmed, () => out);
         }
       }
       if (trimmed.length < 280 && /\.\s+(?:Leaving|Retiring|Deprecated|Removing)\s+on\s+/i.test(trimmed)) {
         const mComp = trimmed.match(RE_COMPOUND_LEAVING_TAIL);
         if (mComp) {
-          const tailZh = computeTextTranslation(mComp[2], contextEl);
-          if (tailZh) {
-            const headZh = computeTextTranslation(mComp[1], contextEl);
-            if (headZh) {
-              const cleanHead = headZh.trim().replace(/[。.]+$/, '');
-              return raw.replace(trimmed, () => cleanHead + '，' + tailZh.trim());
+          const tailLoc = computeTextTranslation(mComp[2], contextEl);
+          if (tailLoc) {
+            const headLoc = computeTextTranslation(mComp[1], contextEl);
+            if (headLoc) {
+              const cleanHead = headLoc.trim().replace(/[。.]+$/, '');
+              const joiner = ACTIVE_LOCALE === 'ja' ? '。' : '，';
+              return raw.replace(trimmed, () => cleanHead + joiner + tailLoc.trim());
             }
           }
         }
@@ -749,8 +1143,8 @@
       if (lastCh === 116 || lastCh === 84) {
         const mModLim = trimmed.match(RE_MODEL_NAMED_LIMIT);
         if (mModLim) {
-          const pZh = NAMED_PERIOD_MAP[mModLim[2].toLowerCase()] || mModLim[2];
-          return raw.replace(trimmed, () => mModLim[1].trim() + ' ' + pZh + '限额');
+          const pLoc = pk.namedPeriod[mModLim[2].toLowerCase()] || mModLim[2];
+          return raw.replace(trimmed, () => pk.modelNamedLimit(mModLim[1].trim(), pLoc));
         }
       }
 
@@ -1212,11 +1606,15 @@
       return run;
     }
 
+    function getActiveI18nVer() {
+      return (window.__ag_patch_version || PATCH_VERSION) + ':' + ACTIVE_LOCALE + ':' + i18nDictEpoch;
+    }
+
     function translateAdjacentTextRun(node) {
       const run = collectAdjacentTextRun(node);
       if (run.length <= 1) return false;
 
-      const activeVer = window.__ag_patch_version || PATCH_VERSION;
+      const activeVer = getActiveI18nVer();
       let allFresh = true;
       for (let i = 0; i < run.length; i++) {
         const r = origTextMap.get(run[i]);
@@ -1276,7 +1674,7 @@
       const currentVal = node.nodeValue;
       if (!currentVal) return;
 
-      const activeVer = window.__ag_patch_version || PATCH_VERSION;
+      const activeVer = getActiveI18nVer();
       const rec = origTextMap.get(node);
       if (rec && rec.lastVal === currentVal && rec.ver === activeVer) {
         return;
@@ -1308,7 +1706,7 @@
         delete el[verProp];
         return;
       }
-      const activeVer = window.__ag_patch_version || PATCH_VERSION;
+      const activeVer = getActiveI18nVer();
       const savedOrig = el.getAttribute(origDataAttr);
       const savedLast = el.getAttribute(lastDataAttr);
       if (savedOrig !== null && savedLast === cur && el[verProp] === activeVer) {
@@ -1345,86 +1743,87 @@
     }
 
     function resolveAttrTranslation(atrim, el) {
-      if (SKIP_EXACT.has(atrim)) return null;
+      if (ACTIVE_LOCALE === 'en' || SKIP_EXACT.has(atrim)) return null;
       if (typeof DICT[atrim] === 'string') return resolveContextualDictTranslation(atrim, el, DICT[atrim]);
+      const pk = getPack();
+      const at = pk.attr;
       const mModel = atrim.match(RE_ARIA_MODEL);
       if (mModel) {
         const mName = mModel[1].trim();
-        if (mName === 'Select model') return '模型，当前：选择模型';
-        return '模型，当前：' + mName;
+        if (mName === 'Select model') return at.modelSelect;
+        return at.modelCur(mName);
       }
       const lookupPerm = (s) => {
-        if (s && s.toLowerCase() === 'default') return '敏感确认';
+        if (s && s.toLowerCase() === 'default') return pk.ctx.defaultPerm;
         return DICT[s] || DICT[s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()] || s;
       };
       const mPermSel = atrim.match(RE_ARIA_PERM_SEL);
       if (mPermSel) {
         const pMode = mPermSel[1].trim();
-        return '权限模式，当前：' + lookupPerm(pMode);
+        return at.permCur(lookupPerm(pMode));
       }
       const mPermFixed = atrim.match(RE_ARIA_PERM_FIXED);
       if (mPermFixed) {
         const pMode = mPermFixed[1].trim();
         const rawNote = (mPermFixed[2] || mPermFixed[3] || '').trim();
         if (!rawNote) {
-          return '权限模式：' + lookupPerm(pMode);
+          return at.permFixed(lookupPerm(pMode));
         }
         const mappedNote =
           rawNote.toLowerCase() === 'cannot be changed mid-conversation'
-            ? '对话中途无法更改'
+            ? at.midConvNote
             : DICT[rawNote] || computeTextTranslation(rawNote, el) || rawNote;
-        return '权限模式：' + lookupPerm(pMode) + '（' + mappedNote + '）';
+        return at.permFixedNote(lookupPerm(pMode), mappedNote);
       }
       const mTurn = atrim.match(RE_ARIA_TURN);
       if (mTurn) {
         if (mTurn[3] && mTurn[4]) {
-          return '第 ' + mTurn[3] + ' / ' + mTurn[4] + ' 轮对话';
+          return at.turnOf(mTurn[3], mTurn[4]);
         }
-        const roleZh = mTurn[2].toLowerCase() === 'user' ? '用户' : '智能体';
-        return '第 ' + mTurn[1] + ' 轮对话（' + roleZh + '）';
+        return at.turnBy(mTurn[1], mTurn[2].toLowerCase() === 'user');
       }
       const mOlder = atrim.match(RE_ARIA_LOAD_OLDER);
       if (mOlder) {
         if (mOlder[4] && mOlder[5]) {
-          return '正在加载更早的消息…（当前显示 ' + mOlder[4] + ' / ' + mOlder[5] + '）';
+          return at.loadingOlder(mOlder[4], mOlder[5]);
         }
         if (mOlder[2] && mOlder[3]) {
-          return '加载更早的消息（当前显示 ' + mOlder[2] + ' / ' + mOlder[3] + '）';
+          return at.loadOlderShow(mOlder[2], mOlder[3]);
         }
-        return '加载更早的 ' + mOlder[1] + ' 轮对话';
+        return at.loadOlderTurns(mOlder[1]);
       }
       const mNoOlder = atrim.match(RE_ARIA_NO_MORE_OLDER);
       if (mNoOlder) {
-        return '已无更早消息（当前显示 ' + mNoOlder[1] + ' / ' + mNoOlder[2] + '）';
+        return at.noMoreOlder(mNoOlder[1], mNoOlder[2]);
       }
       const mStepPlan = atrim.match(RE_ARIA_STEP_PLAN);
       if (mStepPlan) {
-        return '计划：已完成 ' + mStepPlan[1] + ' / ' + mStepPlan[2] + ' 步';
+        return at.stepPlan(mStepPlan[1], mStepPlan[2]);
       }
       const mVoiceDot = atrim.match(RE_ARIA_VOICE_DOT);
       if (mVoiceDot) {
-        return mVoiceDot[1] + '，第 ' + mVoiceDot[2] + ' / ' + mVoiceDot[3] + ' 个音色';
+        return at.voiceDot(mVoiceDot[1], mVoiceDot[2], mVoiceDot[3]);
       }
       const mBranch = atrim.match(RE_ARIA_BRANCH);
       if (mBranch) {
         const bName = mBranch[1].trim();
-        return '分支，当前：' + (bName === 'Select branch' ? '选择分支' : bName);
+        return at.branchCur(bName === 'Select branch' ? at.branchSel : bName);
       }
       const mProj = atrim.match(RE_ARIA_PROJECT);
       if (mProj) {
         const pName = mProj[1].trim();
-        return '选择项目，当前：' + (pName === 'No project' || pName === 'No Project' ? '未关联项目' : pName);
+        return at.projCur(pName === 'No project' || pName === 'No Project' ? at.projNone : pName);
       }
       const mLoc = atrim.match(RE_ARIA_LOCATION);
       if (mLoc) {
         const locName = mLoc[1].trim();
         const mappedLoc =
-          locName === 'This Computer' ? '本机' : locName === 'Remote' ? '远程' : DICT[locName] || locName;
-        return '智能体运行位置，当前：' + mappedLoc;
+          locName === 'This Computer' ? at.locLocal : locName === 'Remote' ? at.locRemote : DICT[locName] || locName;
+        return at.locCur(mappedLoc);
       }
       const mVer = atrim.match(RE_ARIA_VERSION);
       if (mVer) {
-        return '版本 ' + mVer[1].trim();
+        return at.version(mVer[1].trim());
       }
       return computeTextTranslation(atrim, el);
     }
@@ -1586,63 +1985,72 @@
       }
     }
 
+    let DICT_LOCALE = ACTIVE_LOCALE !== 'en' ? ACTIVE_LOCALE : 'zh-CN';
+
     function startI18nEngine(optionalDict, optionalSkip) {
       if (optionalDict && typeof optionalDict === 'object') {
-        const keys = Object.keys(optionalDict);
-        if (keys.length > 0) {
-          DICT = Object.assign(Object.create(null), optionalDict);
-          window.__ag_i18n_dict = DICT;
-          i18nHasDict = true;
-        }
+        DICT = Object.assign(Object.create(null), optionalDict);
+        window.__ag_i18n_dict = DICT;
+        if (ACTIVE_LOCALE !== 'en') DICT_LOCALE = ACTIVE_LOCALE;
+        i18nDictEpoch += 1;
       }
       if (Array.isArray(optionalSkip)) {
         SKIP_EXACT = new Set(optionalSkip.map((s) => String(s)));
         window.__ag_i18n_skip = SKIP_EXACT;
-        if (SKIP_EXACT.size > 0) i18nHasDict = true;
+        i18nDictEpoch += 1;
       }
+      if (ACTIVE_LOCALE === 'en') {
+        i18nHasDict = Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
+        stopI18nEngine(true);
+        return true;
+      }
+      i18nHasDict = true;
       pruneResolvedCollectorItems();
       stopI18nEngine(false);
-      if (!i18nHasDict) return false;
-      window.__ag_i18n_observer = new MutationObserver((mutations) => {
-        if (!MODULES.i18n) return;
-        const batchSafeSet = new Set();
-        for (let i = 0; i < mutations.length; i++) {
-          const m = mutations[i];
-          if (m.type === 'characterData') {
-            const t = m.target;
-            if (t && t.parentElement && !isExcludedElement(t.parentElement, batchSafeSet)) {
-              dirtyRoots.add(t);
-            }
-          } else if (m.type === 'attributes') {
-            const el = m.target;
-            if (el && el.nodeType === 1 && canTranslateElementAttrs(el, batchSafeSet)) {
-              try {
-                translateElementAttrs(el);
-              } catch (e) {}
-            }
-          } else if (m.type === 'childList' && m.addedNodes.length > 0) {
-            if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
-              continue;
-            }
-            for (let j = 0; j < m.addedNodes.length; j++) {
-              const n = m.addedNodes[j];
-              if (n.nodeType === 1 || n.nodeType === 3) {
-                dirtyRoots.add(n);
+      if (typeof MutationObserver !== 'undefined') {
+        window.__ag_i18n_observer = new MutationObserver((mutations) => {
+          if (!MODULES.i18n || ACTIVE_LOCALE === 'en') return;
+          const batchSafeSet = new Set();
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'characterData') {
+              const t = m.target;
+              if (t && t.parentElement && !isExcludedElement(t.parentElement, batchSafeSet)) {
+                dirtyRoots.add(t);
+              }
+            } else if (m.type === 'attributes') {
+              const el = m.target;
+              if (el && el.nodeType === 1 && canTranslateElementAttrs(el, batchSafeSet)) {
+                try {
+                  translateElementAttrs(el);
+                } catch (e) {}
+              }
+            } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+              if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+                continue;
+              }
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const n = m.addedNodes[j];
+                if (n.nodeType === 1 || n.nodeType === 3) {
+                  dirtyRoots.add(n);
+                }
               }
             }
           }
-        }
-        if (dirtyRoots.size > 0) {
-          scheduleFlush();
-        }
-      });
+          if (dirtyRoots.size > 0) {
+            scheduleFlush();
+          }
+        });
+      }
 
       if (document.body) {
         document.querySelectorAll('[data-testid="menu-option-label"]').forEach((el) => restoreAllTranslations(el));
         scanAndTranslate(document.body);
-        try {
-          window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);
-        } catch (e) {}
+        if (window.__ag_i18n_observer) {
+          try {
+            window.__ag_i18n_observer.observe(document.body, I18N_OBS_OPTS);
+          } catch (e) {}
+        }
       }
       return true;
     }
@@ -1651,10 +2059,50 @@
       return i18nHasDict;
     };
 
+    window.__ag_get_i18n_locale = function () {
+      return ACTIVE_LOCALE;
+    };
+
+    window.__ag_set_i18n_locale = function (nextLocale, optionalDict, optionalSkip) {
+      const normalized = normalizeAppI18nLocale(nextLocale, true);
+      const prevLocale = ACTIVE_LOCALE;
+      if (normalized === 'en') {
+        ACTIVE_LOCALE = 'en';
+        window.__ag_i18n_locale = 'en';
+        MODULES.i18n = false;
+        i18nDictEpoch += 1;
+        stopI18nEngine(true);
+        return true;
+      }
+      if (normalized !== prevLocale && document.body) {
+        restoreAllTranslations(document.body);
+      }
+      ACTIVE_LOCALE = normalized;
+      window.__ag_i18n_locale = normalized;
+      MODULES.i18n = true;
+      if ((!optionalDict || typeof optionalDict !== 'object') && DICT_LOCALE !== normalized) {
+        DICT = Object.create(null);
+        window.__ag_i18n_dict = DICT;
+        DICT_LOCALE = normalized;
+      }
+      i18nDictEpoch += 1;
+      return startI18nEngine(optionalDict, optionalSkip);
+    };
+
     window.__ag_set_i18n_enabled = function (enabled, optionalDict, optionalSkip) {
       if (enabled) {
-        return startI18nEngine(optionalDict, optionalSkip);
+        const cfgLang = window.__ag_hud_runtime_cfg && window.__ag_hud_runtime_cfg.language;
+        const targetLoc =
+          ACTIVE_LOCALE !== 'en'
+            ? ACTIVE_LOCALE
+            : cfgLang && normalizeAppI18nLocale(cfgLang, true) !== 'en'
+            ? normalizeAppI18nLocale(cfgLang, true)
+            : DICT_LOCALE || 'zh-CN';
+        return window.__ag_set_i18n_locale(targetLoc, optionalDict, optionalSkip);
       }
+      ACTIVE_LOCALE = 'en';
+      window.__ag_i18n_locale = 'en';
+      i18nDictEpoch += 1;
       stopI18nEngine(true);
       return true;
     };
@@ -1663,10 +2111,10 @@
       stopI18nEngine(false);
     });
 
-    if (MODULES.i18n) {
+    if (MODULES.i18n && ACTIVE_LOCALE !== 'en') {
       startI18nEngine();
     } else if (document.body) {
-      // 若用户在配置中关闭了 i18n 模块，实时将已翻译的文本与属性还原为原始英文
+      // 若用户在配置中关闭了 i18n 模块或选择了英文界面，实时将已翻译的文本与属性还原为原始英文
       restoreAllTranslations(document.body);
     }
   }

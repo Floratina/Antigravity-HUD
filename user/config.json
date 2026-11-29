@@ -1,5 +1,6 @@
 {
   "enabled": true,
+  "language": "zh-CN",
   "channel": "auto",
   "preset": "codex-pure-white",
   "telemetryCacheMode": "session",

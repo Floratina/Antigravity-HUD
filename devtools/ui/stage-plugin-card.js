@@ -88,10 +88,25 @@
     if (!ready) return;
     var frame = document.getElementById('frame-plugin-card');
     if (!frame || !frame.contentWindow) return;
+    var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
+    cfg.modules.i18n = curLang !== 'en';
     frame.contentWindow.postMessage({
       type: 'studio-apply-state',
-      state: Object.assign({ theme: window.StudioApp ? window.StudioApp.getTheme() : 'light' }, cfg)
+      state: Object.assign(
+        {
+          theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
+          language: curLang
+        },
+        cfg
+      )
     }, '*');
+  }
+
+  function formatLangDisplayName(lang) {
+    if (lang === 'zh-HK') return '繁體（香港）';
+    if (lang === 'ja') return '日本語';
+    if (lang === 'en') return 'English';
+    return '简体中文';
   }
 
   function renderControls() {
@@ -128,8 +143,8 @@
           '<span class="ctrl-row-val">' + (cfg.telemetryCacheMode === 'step' ? '单步调用' : '会话累计') + '</span>' +
         '</div>' +
         '<div class="ctrl-row">' +
-          '<span class="ctrl-row-label">中文界面本地化</span>' +
-          '<span class="ctrl-row-val">' + (cfg.modules.i18n ? '开启' : '关闭') + '</span>' +
+          '<span class="ctrl-row-label">界面语言</span>' +
+          '<span class="ctrl-row-val">' + formatLangDisplayName(window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN') + '</span>' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">实时状态与 Token 仪表盘</span>' +
@@ -202,8 +217,16 @@
     },
     onReady: function () { ready = true; postState(); },
     onThemeChange: function () { postState(); },
+    onLanguageChange: function (lang) {
+      cfg.modules.i18n = lang !== 'en';
+      renderControls();
+      postState();
+    },
     onConfigPatch: function (patch) {
       if (!patch || typeof patch !== 'object') return;
+      if (typeof patch.language === 'string') {
+        cfg.modules.i18n = patch.language !== 'en';
+      }
       if (patch.telemetryCacheMode) cfg.telemetryCacheMode = patch.telemetryCacheMode;
       if (patch.telemetryPosition) cfg.telemetryPosition = patch.telemetryPosition;
       if (patch.modules) Object.assign(cfg.modules, patch.modules);
@@ -231,7 +254,9 @@
     },
     getCaptureSpec: function () {
       var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
+      var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
       var snap = JSON.parse(JSON.stringify(cfg));
+      snap.language = curLang;
       try {
         var frame = document.getElementById('frame-plugin-card');
         var win = frame && frame.contentWindow;

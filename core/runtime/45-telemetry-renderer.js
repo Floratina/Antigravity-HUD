@@ -73,8 +73,6 @@
     return s.endsWith('%') ? s.slice(0, -1) : s || '0.0';
   }
 
-  const AG_WEEKDAY_ZH = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-
   function formatQuotaPctHud(val) {
     const num = Number(val);
     if (!Number.isFinite(num)) return '--';
@@ -85,7 +83,7 @@
     return Number.isInteger(fixed1) ? String(fixed1) : fixed1.toFixed(1);
   }
 
-  function formatQuotaCountdownHud(resetTime, resetMs, remainingPct, nowMs) {
+  function formatQuotaCountdownHud(resetTime, resetMs, remainingPct, nowMs, runtimeCfg) {
     const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
     let targetMs = Number.isFinite(Number(resetMs)) && Number(resetMs) > 0 ? Number(resetMs) : 0;
     if (!targetMs && typeof resetTime === 'string' && resetTime.trim()) {
@@ -93,28 +91,35 @@
       if (Number.isFinite(parsed) && parsed > 0) targetMs = parsed;
     }
     if (!targetMs) {
-      return Number(remainingPct) >= 99.9 ? '已满额' : '';
+      return Number(remainingPct) >= 99.9 ? hudT('quota.full', null, runtimeCfg) : '';
     }
     const diffMs = targetMs - now;
     if (diffMs <= 0) {
-      return Number(remainingPct) >= 99.9 ? '已满额' : '即将重置';
+      return Number(remainingPct) >= 99.9
+        ? hudT('quota.full', null, runtimeCfg)
+        : hudT('quota.reset_soon', null, runtimeCfg);
     }
     const totalMin = Math.floor(diffMs / 60000);
-    if (totalMin < 1) return '即将重置';
+    if (totalMin < 1) return hudT('quota.reset_soon', null, runtimeCfg);
     const days = Math.floor(totalMin / 1440);
     const hours = Math.floor((totalMin % 1440) / 60);
     const mins = totalMin % 60;
     if (days >= 1) {
-      return hours > 0 ? days + ' 天 ' + hours + ' 小时后重置' : days + ' 天后重置';
+      return hours > 0
+        ? hudT('quota.reset_dh', [days, hours], runtimeCfg)
+        : hudT('quota.reset_d', [days], runtimeCfg);
     }
     if (hours >= 1) {
-      return mins > 0 ? hours + ' 小时 ' + mins + ' 分钟后重置' : hours + ' 小时后重置';
+      return mins > 0
+        ? hudT('quota.reset_hm', [hours, mins], runtimeCfg)
+        : hudT('quota.reset_h', [hours], runtimeCfg);
     }
-    return mins + ' 分钟后重置';
+    return hudT('quota.reset_m', [mins], runtimeCfg);
   }
 
-  function computeWeeklyBudgetMarkers(dailyBudgetCfg, resetTime, resetMs, nowMs) {
+  function computeWeeklyBudgetMarkers(dailyBudgetCfg, resetTime, resetMs, nowMs, runtimeCfg) {
     if (!dailyBudgetCfg || !dailyBudgetCfg.enabled) return null;
+    const weekdayLabels = getHudWeekdayLabels(runtimeCfg);
     const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
     let targetMs = Number.isFinite(Number(resetMs)) && Number(resetMs) > 0 ? Number(resetMs) : 0;
     if (!targetMs && typeof resetTime === 'string' && resetTime.trim()) {
@@ -138,7 +143,7 @@
     for (let d = 0; d < 7; d++) {
       const wd = isCustom ? (startWeekday + d) % 7 : d;
       const w = Math.max(0, Number(rawWeights[wd]) || 0);
-      ordered.push({ dayIdx: d, weekdayIdx: wd, weekdayLabel: AG_WEEKDAY_ZH[wd], weight: w });
+      ordered.push({ dayIdx: d, weekdayIdx: wd, weekdayLabel: weekdayLabels[wd], weight: w });
       totalW += w;
     }
     if (totalW <= 0) {
@@ -184,17 +189,35 @@
     };
   }
 
-  function getQuotaWindowLabelHud(bucket) {
-    if (!bucket) return '每周限额';
+  function getQuotaWindowLabelHud(bucket, runtimeCfg) {
+    if (!bucket) return hudT('quota.win_weekly', null, runtimeCfg);
     const k = String(bucket.windowKind || '').toLowerCase();
-    if (k === '5h') return '5 小时限额';
-    if (k === 'daily') return '每日限额';
-    if (k === 'monthly') return '每月限额';
-    if (k === 'weekly') return '每周限额';
+    if (k === '5h') return hudT('quota.win_5h', null, runtimeCfg);
+    if (k === 'daily') return hudT('quota.win_daily', null, runtimeCfg);
+    if (k === 'monthly') return hudT('quota.win_monthly', null, runtimeCfg);
+    if (k === 'weekly') return hudT('quota.win_weekly', null, runtimeCfg);
     if (bucket.windowLabel && String(bucket.windowLabel).trim()) {
       return String(bucket.windowLabel).trim();
     }
-    return k ? k : '周期限额';
+    return k ? k : hudT('quota.win_cycle', null, runtimeCfg);
+  }
+
+  function resolveQuotaPoolTitleHud(pool, fallbackKey, runtimeCfg) {
+    if (!pool || typeof pool !== 'object') {
+      return hudT(fallbackKey || 'quota.pool_extra', null, runtimeCfg);
+    }
+    const pk = String(pool.poolKey || '');
+    const pl = String(pool.poolLabel || '').trim();
+    if (pk === 'Gemini' || pl === 'Gemini 模型') {
+      return hudT('quota.pool_gemini', null, runtimeCfg);
+    }
+    if (pk === 'Claude & GPT' || pl === 'Claude 与 GPT 模型') {
+      return hudT('quota.pool_claude_gpt', null, runtimeCfg);
+    }
+    if (!pl || pl === '专项额度') {
+      return hudT(fallbackKey || 'quota.pool_extra', null, runtimeCfg);
+    }
+    return pl;
   }
 
   function getQuotaPoolWindowsHud(pool) {
@@ -211,8 +234,9 @@
   function renderQuotaBarItemHtml(bucket, opts) {
     if (!bucket) return '';
     const o = opts || {};
+    const cfg = o.runtimeCfg;
     const winKind = String(bucket.windowKind || 'weekly').toLowerCase();
-    const defaultLabel = getQuotaWindowLabelHud(bucket);
+    const defaultLabel = getQuotaWindowLabelHud(bucket, cfg);
     const labelText = o.labelOverride || defaultLabel;
     const remPct = Math.max(0, Math.min(100, Number(bucket.remainingPct) || 0));
     const usedPct = Math.max(0, Math.min(100, Number(bucket.usedPct != null ? bucket.usedPct : 100 - remPct)));
@@ -243,26 +267,22 @@
 
       const subPieces = [];
       if (selfPct >= 0.1 || localCalls > 0) {
-        subPieces.push('本账号约 ' + formatQuotaPctHud(selfPct) + '%');
+        subPieces.push(hudT('quota.acct_self_approx', [formatQuotaPctHud(selfPct)], cfg));
       }
       if (otherPct >= 0.1) {
-        subPieces.push((extPct >= 0.1 ? '群组其他约 ' : '追踪前 ') + formatQuotaPctHud(otherPct) + '%');
+        subPieces.push(
+          hudT(extPct >= 0.1 ? 'quota.acct_group_other' : 'quota.acct_pre_track', [formatQuotaPctHud(otherPct)], cfg)
+        );
       } else if (localTok > 0) {
         subPieces.push(fmtTokHud(localTok) + ' tok');
       }
       if (subPieces.length === 0 && usedPct < 0.1) {
-        subPieces.push('本账号 0%');
+        subPieces.push(hudT('quota.acct_self_zero', null, cfg));
       }
       const acctDetailTip =
-        '当前账号本机约 ' +
-        formatQuotaPctHud(selfPct) +
-        '%（' +
-        fmtTokHud(localTok) +
-        ' tok · ' +
-        localCalls +
-        ' 次）' +
-        (extPct >= 0.1 ? ' · 群组其他约 ' + formatQuotaPctHud(extPct) + '%' : '') +
-        (basePct >= 0.1 ? ' · 开启前基线 ' + formatQuotaPctHud(basePct) + '%' : '');
+        hudT('quota.acct_tip_main', [formatQuotaPctHud(selfPct), fmtTokHud(localTok), localCalls], cfg) +
+        (extPct >= 0.1 ? hudT('quota.acct_tip_ext', [formatQuotaPctHud(extPct)], cfg) : '') +
+        (basePct >= 0.1 ? hudT('quota.acct_tip_base', [formatQuotaPctHud(basePct)], cfg) : '');
       trackTipParts.push(acctDetailTip);
 
       if (subPieces.length > 0) {
@@ -282,7 +302,7 @@
 
     let ticksHtml = '';
     if (winKind === 'weekly' && o.dailyBudget && o.dailyBudget.enabled) {
-      const markers = computeWeeklyBudgetMarkers(o.dailyBudget, bucket.resetTime, bucket.resetMs, o.nowMs);
+      const markers = computeWeeklyBudgetMarkers(o.dailyBudget, bucket.resetTime, bucket.resetMs, o.nowMs, cfg);
       if (markers && markers.ticks.length > 0) {
         let markBits = '';
         for (let i = 0; i < markers.ticks.length; i++) {
@@ -296,23 +316,24 @@
         ticksHtml = '<div class="ag-tt-quota-ticks" aria-hidden="true">' + markBits + '</div>';
 
         const budgetTip =
-          (markers.isCustom ? '周额度每日参考（自定义 · 周一至周日）' : '周额度每日参考（7 天均分）') +
+          hudT(markers.isCustom ? 'quota.budget_tip_custom' : 'quota.budget_tip_even', null, cfg) +
           (markers.todayDayIdx >= 0
-            ? ' · 今日第 ' +
-              (markers.todayDayIdx + 1) +
-              '/7 天（' +
-              markers.todayWeekdayLabel +
-              '），建议累计 ≤ ' +
-              formatQuotaPctHud(markers.todayTargetPct) +
-              '%，当前已用 ' +
-              formatQuotaPctHud(usedPct) +
-              '%'
-            : ' · 当前已用 ' + formatQuotaPctHud(usedPct) + '%');
+            ? hudT(
+                'quota.budget_tip_today',
+                [
+                  markers.todayDayIdx + 1,
+                  markers.todayWeekdayLabel,
+                  formatQuotaPctHud(markers.todayTargetPct),
+                  formatQuotaPctHud(usedPct)
+                ],
+                cfg
+              )
+            : hudT('quota.budget_tip_used', [formatQuotaPctHud(usedPct)], cfg));
         trackTipParts.push(budgetTip);
       }
     }
 
-    const countdownText = formatQuotaCountdownHud(bucket.resetTime, bucket.resetMs, remPct, o.nowMs);
+    const countdownText = formatQuotaCountdownHud(bucket.resetTime, bucket.resetMs, remPct, o.nowMs, cfg);
     const trackTitleAttr =
       trackTipParts.length > 0 ? ' title="' + escapeStatusHtml(trackTipParts.join('\n')) + '"' : '';
 
@@ -326,7 +347,7 @@
       escapeStatusHtml(labelText) +
       '</span>' +
       '<span class="ag-tt-quota-bar-val">' +
-      escapeStatusHtml(remStr + '% 剩余') +
+      escapeStatusHtml(hudT('quota.pct_left', [remStr], cfg)) +
       '</span>' +
       '</div>' +
       '<div class="ag-tt-track ag-tt-quota-track' +
@@ -349,6 +370,7 @@
     for (let i = 0; i < windows.length; i++) {
       const spanFull = isOdd && i === windows.length - 1;
       html += renderQuotaBarItemHtml(windows[i], {
+        runtimeCfg: sharedOpts.runtimeCfg,
         dailyBudget: sharedOpts.dailyBudget,
         trackAccountUsage: sharedOpts.trackAccountUsage,
         nowMs: sharedOpts.nowMs,
@@ -372,7 +394,7 @@
     const dailyBudget = quotaCfg.dailyBudget || { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] };
     const trackAccountUsage = Boolean(quotaCfg.trackAccountUsage);
     const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
-    const sharedOpts = { dailyBudget, trackAccountUsage, nowMs: now };
+    const sharedOpts = { runtimeCfg: cfg, dailyBudget, trackAccountUsage, nowMs: now };
 
     const pools = quotaPayload.pools;
     let geminiPool = null;
@@ -397,8 +419,8 @@
       return '';
     }
 
-    const renderPrimaryColumn = (entry, fallbackTitle) => {
-      const title = (entry.pool && entry.pool.poolLabel) || fallbackTitle;
+    const renderPrimaryColumn = (entry, fallbackKey) => {
+      const title = resolveQuotaPoolTitleHud(entry.pool, fallbackKey, cfg);
       const bars = [];
       for (let i = 0; i < entry.windows.length; i++) {
         bars.push(renderQuotaBarItemHtml(entry.windows[i], sharedOpts));
@@ -413,11 +435,12 @@
       );
     };
 
-    const renderSoloPrimary = (entry, fallbackTitle) => {
-      const title = (entry.pool && entry.pool.poolLabel) || fallbackTitle;
+    const renderSoloPrimary = (entry, fallbackKey) => {
+      const title = resolveQuotaPoolTitleHud(entry.pool, fallbackKey, cfg);
       const bodyHtml =
         entry.windows.length === 1
           ? renderQuotaBarItemHtml(entry.windows[0], {
+              runtimeCfg: cfg,
               dailyBudget,
               trackAccountUsage,
               nowMs: now,
@@ -438,29 +461,30 @@
     if (geminiPool && thirdPartyPool) {
       primaryHtml =
         '<div class="ag-tt-quota-grid">' +
-        renderPrimaryColumn(geminiPool, 'Gemini 模型') +
-        renderPrimaryColumn(thirdPartyPool, 'Claude 与 GPT 模型') +
+        renderPrimaryColumn(geminiPool, 'quota.pool_gemini') +
+        renderPrimaryColumn(thirdPartyPool, 'quota.pool_claude_gpt') +
         '</div>';
     } else if (geminiPool) {
-      primaryHtml = renderSoloPrimary(geminiPool, 'Gemini 模型');
+      primaryHtml = renderSoloPrimary(geminiPool, 'quota.pool_gemini');
     } else if (thirdPartyPool) {
-      primaryHtml = renderSoloPrimary(thirdPartyPool, 'Claude 与 GPT 模型');
+      primaryHtml = renderSoloPrimary(thirdPartyPool, 'quota.pool_claude_gpt');
     }
 
     let fullRowsHtml = '';
     for (let i = 0; i < extraPools.length; i++) {
       const ep = extraPools[i].pool;
       const wins = extraPools[i].windows;
-      const poolTitle = ep.poolLabel || ep.poolKey || '专项额度';
+      const poolTitle = resolveQuotaPoolTitleHud(ep, 'quota.pool_extra', cfg);
       const isFirstBlock = !primaryHtml && i === 0;
       if (wins.length === 1) {
-        const winText = getQuotaWindowLabelHud(wins[0]);
+        const winText = getQuotaWindowLabelHud(wins[0], cfg);
         fullRowsHtml +=
           '<div class="ag-tt-quota-fullrow' +
           (isFirstBlock ? ' is-first' : '') +
           '">' +
           renderQuotaBarItemHtml(wins[0], {
             labelOverride: poolTitle + ' · ' + winText,
+            runtimeCfg: cfg,
             dailyBudget,
             trackAccountUsage,
             nowMs: now,
@@ -481,13 +505,13 @@
     }
 
     const tierBadge = quotaPayload.account && quotaPayload.account.tierBadge ? String(quotaPayload.account.tierBadge) : '';
-    const staleTag = quotaPayload.isStale ? ' · 缓存' : '';
+    const staleTag = quotaPayload.isStale ? hudT('quota.stale_tag', null, cfg) : '';
 
     return (
       '<div class="ag-tt-quota">' +
       '<div class="ag-tt-quota-hdr">' +
-      '<span class="ag-tt-quota-title">用量' +
-      escapeStatusHtml(staleTag) +
+      '<span class="ag-tt-quota-title">' +
+      escapeStatusHtml(hudT('quota.title', null, cfg) + staleTag) +
       '</span>' +
       (tierBadge ? '<span class="ag-tt-quota-tier">' + escapeStatusHtml(tierBadge) + '</span>' : '') +
       '</div>' +
@@ -497,10 +521,7 @@
     );
   }
 
-  function buildDefaultStatusDotHtml(stats) {
-    if (stats && typeof stats.statusDotHtml === 'string' && stats.statusDotHtml) {
-      return stats.statusDotHtml;
-    }
+  function buildDefaultStatusDotHtml(stats, runtimeCfg) {
     const lvl = stats && stats.statusLevel ? stats.statusLevel : 'idle';
     const cls =
       lvl === 'error'
@@ -510,19 +531,23 @@
         : lvl === 'running'
         ? 'ag-ctx-pending-dot ag-dot-running'
         : 'ag-ctx-pending-dot ag-dot-idle';
-    const errMsg = stats && stats.lastErrorMsg ? String(stats.lastErrorMsg).slice(0, 120) : '';
+    const rawErr = stats && stats.lastErrorMsg ? String(stats.lastErrorMsg).slice(0, 120) : '';
+    const errMsg =
+      rawErr === '执行失败' || rawErr === '请求失败'
+        ? hudT('status.err_request', null, runtimeCfg)
+        : rawErr;
     const retryCnt = stats && stats.pendingRetryCount ? Number(stats.pendingRetryCount) : 0;
     const retryReason = stats && stats.pendingRetryReason ? String(stats.pendingRetryReason).slice(0, 100) : '';
     const title =
       lvl === 'error'
-        ? '状态：异常 · ' + errMsg
+        ? hudT('status.error_detail', [errMsg], runtimeCfg)
         : lvl === 'retrying'
-        ? '状态：重试中（第 ' + retryCnt + ' 次' + (retryReason ? ' · ' + retryReason : '') + '）'
+        ? hudT('status.retrying_count', [retryCnt, retryReason ? ' · ' + retryReason : ''], runtimeCfg)
         : stats && stats.compactingNow
-        ? '状态：压缩上下文'
+        ? hudT('status.compacting', null, runtimeCfg)
         : stats && stats.generatingPending
-        ? '状态：生成中'
-        : '状态：就绪';
+        ? hudT('status.generating', null, runtimeCfg)
+        : hudT('status.ready', null, runtimeCfg);
     return '<span class="' + cls + '" aria-label="' + escapeStatusHtml(title) + '"></span>';
   }
 
@@ -562,43 +587,111 @@
     '</svg>';
 
   const AG_CTX_BREAKDOWN_CHANNELS = [
-    { key: 'toolResults', label: '工具结果', cls: 'ag-tt-ch-tool-results' },
-    { key: 'assistant', label: '模型回复', cls: 'ag-tt-ch-assistant' },
-    { key: 'systemPrompt', label: '系统提示词', cls: 'ag-tt-ch-system-prompt' },
-    { key: 'systemTools', label: '系统工具', cls: 'ag-tt-ch-system-tools' },
-    { key: 'userRules', label: '用户规则', cls: 'ag-tt-ch-user-rules' },
-    { key: 'checkpoint', label: '压缩摘要', cls: 'ag-tt-ch-checkpoint' },
-    { key: 'skills', label: 'Skills', cls: 'ag-tt-ch-skills' },
-    { key: 'subagent', label: '子代理通知', cls: 'ag-tt-ch-subagent' },
-    { key: 'userInput', label: '用户消息', cls: 'ag-tt-ch-user-input' },
-    { key: 'mcpTools', label: 'MCP 工具', cls: 'ag-tt-ch-mcp-tools' }
+    { key: 'toolResults', labelKey: 'tooltip.ch_tool_results', cls: 'ag-tt-ch-tool-results' },
+    { key: 'assistant', labelKey: 'tooltip.ch_assistant', cls: 'ag-tt-ch-assistant' },
+    { key: 'systemPrompt', labelKey: 'tooltip.ch_system_prompt', cls: 'ag-tt-ch-system-prompt' },
+    { key: 'systemTools', labelKey: 'tooltip.ch_system_tools', cls: 'ag-tt-ch-system-tools' },
+    { key: 'userRules', labelKey: 'tooltip.ch_user_rules', cls: 'ag-tt-ch-user-rules' },
+    { key: 'checkpoint', labelKey: 'tooltip.ch_checkpoint', cls: 'ag-tt-ch-checkpoint' },
+    { key: 'skills', labelKey: 'tooltip.ch_skills', cls: 'ag-tt-ch-skills' },
+    { key: 'subagent', labelKey: 'tooltip.ch_subagent', cls: 'ag-tt-ch-subagent' },
+    { key: 'userInput', labelKey: 'tooltip.ch_user_input', cls: 'ag-tt-ch-user-input' },
+    { key: 'mcpTools', labelKey: 'tooltip.ch_mcp_tools', cls: 'ag-tt-ch-mcp-tools' }
   ];
 
-  function buildTooltipQuickPrefsHtml() {
+  function buildTooltipQuickPrefsHtml(runtimeCfg) {
+    const cfg = runtimeCfg || (typeof window !== 'undefined' && window.__ag_hud_runtime_cfg) || {};
+    const curLang = normalizeHudLanguage(cfg.language, cfg.modules && cfg.modules.i18n);
+    const curPos = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
+    const curCache = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
+    const metricsOn = !cfg.modules || cfg.modules.metrics !== false;
     return (
       '<div class="ag-tt-prefs">' +
       '<div class="ag-tt-prefs-inner">' +
       '<div class="ag-tt-prefs-row">' +
-      '<span class="ag-tt-prefs-lbl">状态栏位置</span>' +
-      '<span class="ag-hud-seg" role="group" aria-label="状态栏位置">' +
-      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="bottom">底部</button>' +
-      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="top-right">右上角</button>' +
+      '<span class="ag-tt-prefs-lbl">' +
+      escapeStatusHtml(hudT('prefs.language', null, cfg)) +
+      '</span>' +
+      '<span class="ag-hud-seg ag-tt-prefs-seg-lang" role="group" aria-label="' +
+      escapeStatusHtml(hudT('prefs.language', null, cfg)) +
+      '">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curLang === 'zh-CN' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="zh-CN" aria-label="' +
+      escapeStatusHtml(hudT('lang.opt_zh_cn', null, cfg)) +
+      '">' +
+      escapeStatusHtml(hudT('lang.short_zh_cn', null, cfg)) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curLang === 'zh-HK' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="zh-HK" aria-label="' +
+      escapeStatusHtml(hudT('lang.opt_zh_hk', null, cfg)) +
+      '">' +
+      escapeStatusHtml(hudT('lang.short_zh_hk', null, cfg)) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curLang === 'ja' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="ja" aria-label="' +
+      escapeStatusHtml(hudT('lang.opt_ja', null, cfg)) +
+      '">' +
+      escapeStatusHtml(hudT('lang.short_ja', null, cfg)) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curLang === 'en' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="en" aria-label="' +
+      escapeStatusHtml(hudT('lang.opt_en', null, cfg)) +
+      '">' +
+      escapeStatusHtml(hudT('lang.short_en', null, cfg)) +
+      '</button>' +
       '</span>' +
       '</div>' +
       '<div class="ag-tt-prefs-row">' +
-      '<span class="ag-tt-prefs-lbl">缓存命中口径</span>' +
-      '<span class="ag-hud-seg" role="group" aria-label="缓存命中口径">' +
-      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">会话</button>' +
-      '<button type="button" class="ag-hud-seg-btn" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">单步</button>' +
+      '<span class="ag-tt-prefs-lbl">' +
+      escapeStatusHtml(hudT('prefs.pos_label', null, cfg)) +
+      '</span>' +
+      '<span class="ag-hud-seg ag-tt-prefs-seg-lang" role="group" aria-label="' +
+      escapeStatusHtml(hudT('prefs.pos_label', null, cfg)) +
+      '">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curPos === 'bottom' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="bottom">' +
+      escapeStatusHtml(hudT('prefs.pos_bottom', null, cfg)) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curPos === 'top-right' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryPosition" data-ag-cfg-val="top-right">' +
+      escapeStatusHtml(hudT('prefs.pos_top_right', null, cfg)) +
+      '</button>' +
       '</span>' +
       '</div>' +
       '<div class="ag-tt-prefs-row">' +
-      '<span class="ag-tt-prefs-lbl">中文界面汉化</span>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="false" data-ag-cfg-mod="i18n"><span class="ag-hud-switch-thumb"></span></button>' +
+      '<span class="ag-tt-prefs-lbl">' +
+      escapeStatusHtml(hudT('prefs.cache_label', null, cfg)) +
+      '</span>' +
+      '<span class="ag-hud-seg ag-tt-prefs-seg-lang" role="group" aria-label="' +
+      escapeStatusHtml(hudT('prefs.cache_label', null, cfg)) +
+      '">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curCache === 'session' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="session">' +
+      escapeStatusHtml(hudT('prefs.cache_session', null, cfg)) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curCache === 'step' ? ' is-active' : '') +
+      '" data-ag-cfg-key="telemetryCacheMode" data-ag-cfg-val="step">' +
+      escapeStatusHtml(hudT('prefs.cache_step', null, cfg)) +
+      '</button>' +
+      '</span>' +
       '</div>' +
       '<div class="ag-tt-prefs-row">' +
-      '<span class="ag-tt-prefs-lbl-wrap"><span class="ag-tt-prefs-lbl">实时统计栏</span><span class="ag-tt-prefs-hint">关闭后可在插件页重新开启</span></span>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="false" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
+      '<span class="ag-tt-prefs-lbl-wrap"><span class="ag-tt-prefs-lbl">' +
+      escapeStatusHtml(hudT('prefs.metrics_label', null, cfg)) +
+      '</span><span class="ag-tt-prefs-hint">' +
+      escapeStatusHtml(hudT('prefs.metrics_hint', null, cfg)) +
+      '</span></span>' +
+      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
+      (metricsOn ? 'true' : 'false') +
+      '" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
       '</div>' +
       '</div>' +
       '</div>'
@@ -607,9 +700,9 @@
 
   function renderInlineTelemetryFromStats(stats, runtimeCfg) {
     if (!stats) return '';
-    const cfg = runtimeCfg || window.__ag_hud_runtime_cfg || {};
+    const cfg = runtimeCfg || (typeof window !== 'undefined' && window.__ag_hud_runtime_cfg) || {};
     const telemetryCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
-    const statusDotHtml = buildDefaultStatusDotHtml(stats);
+    const statusDotHtml = buildDefaultStatusDotHtml(stats, cfg);
     const hasTps = stats.tps != null && Number.isFinite(Number(stats.tps));
     const tpsText = hasTps ? String(Math.round(Number(stats.tps))) : '--';
     const ctxPct = Number(stats.ctxPct) || 0;
@@ -622,17 +715,28 @@
     const sessionCacheRate = stripPercentSuffix(stats.sessionCacheRate);
 
     const cacheVal = telemetryCacheMode === 'step' ? lastCacheRate : sessionCacheRate;
+    const compactedWord = escapeStatusHtml(hudT('pill.compacted', null, cfg));
     const ctxHtml = compactedPending
       ? compactedCtx > 0
-        ? '<span class="ag-metric-item" aria-label="上下文状态（已压缩）">' +
+        ? '<span class="ag-metric-item" aria-label="' +
+          escapeStatusHtml(hudT('pill.aria_ctx_compacted', null, cfg)) +
+          '">' +
           AG_ICO_CTX +
-          '<span class="ag-ctx-compacted">已压缩 <span class="ag-inline-num" data-ag-slot="ctx-pct">' +
+          '<span class="ag-ctx-compacted">' +
+          compactedWord +
+          ' <span class="ag-inline-num" data-ag-slot="ctx-pct">' +
           compactedCtxPct +
           '%</span></span></span>'
-        : '<span class="ag-metric-item" aria-label="上下文状态">' +
+        : '<span class="ag-metric-item" aria-label="' +
+          escapeStatusHtml(hudT('pill.aria_ctx_status', null, cfg)) +
+          '">' +
           AG_ICO_CTX +
-          '<span class="ag-ctx-compacted">已压缩</span></span>'
-      : '<span class="ag-metric-item" aria-label="上下文占比">' +
+          '<span class="ag-ctx-compacted">' +
+          compactedWord +
+          '</span></span>'
+      : '<span class="ag-metric-item" aria-label="' +
+        escapeStatusHtml(hudT('pill.aria_ctx_pct', null, cfg)) +
+        '">' +
         AG_ICO_CTX +
         '<span class="' +
         ctxClass +
@@ -642,13 +746,17 @@
 
     return (
       statusDotHtml +
-      '<span class="ag-metric-item" aria-label="生成速度">' +
+      '<span class="ag-metric-item" aria-label="' +
+      escapeStatusHtml(hudT('pill.aria_speed', null, cfg)) +
+      '">' +
       AG_ICO_SPEED +
       '<span><span class="ag-inline-num" data-ag-slot="tps">' +
       tpsText +
       '</span> t/s</span></span>' +
       ctxHtml +
-      '<span class="ag-metric-item ag-metric-cache" aria-label="缓存命中率">' +
+      '<span class="ag-metric-item ag-metric-cache" aria-label="' +
+      escapeStatusHtml(hudT('pill.aria_cache', null, cfg)) +
+      '">' +
       AG_ICO_CACHE +
       '<span class="ag-inline-num" data-ag-slot="cache">' +
       cacheVal +
@@ -658,6 +766,8 @@
 
   function renderMetricsTooltipFromStats(stats, runtimeCfg, quotaPayload, nowMs) {
     if (!stats) return '';
+    const cfg = runtimeCfg || (typeof window !== 'undefined' && window.__ag_hud_runtime_cfg) || {};
+    const tr = (k, v) => hudT(k, v, cfg);
     const hasStepTps = stats.stepTps != null && Number.isFinite(Number(stats.stepTps));
     const stepTps = hasStepTps ? Number(stats.stepTps) : null;
     const hasSessionAvgTps = stats.sessionAvgTps != null && Number.isFinite(Number(stats.sessionAvgTps));
@@ -688,16 +798,12 @@
     const compactedCtxPct = Number(stats.compactedCtxPct) || 0;
     const hasCompactedEst = compactedPending && compactedCtx > 0;
     const compactionCount = Number(stats.compactionCount) || 0;
-    const compactingNow = Boolean(stats.compactingNow);
     const generatingPending = Boolean(stats.generatingPending);
-    const pendingRetrying = Boolean(stats.pendingRetrying);
-    const lastErrorMsg = stats.lastErrorMsg ? String(stats.lastErrorMsg) : '';
 
     const turnSteps = Number(stats.turnSteps) || 0;
     const turnOut = Number(stats.turnOut) || 0;
     const turnThink = Number(stats.turnThink) || 0;
     const turnResp = Number(stats.turnResp) || 0;
-    const turnDur = Number(stats.turnDur) || 0;
 
     const userStepsCount = Number(stats.userStepsCount) || 0;
     const validCount = Number(stats.validCount) || Number(stats.genIdx) || 1;
@@ -718,29 +824,28 @@
       : 'ag-tt-ok';
     const mainTpsDisplay = hasStepTps ? stepTps.toFixed(1) : '--';
     const speedSub = hasSessionAvgTps
-      ? '会话均值 ' + sessionAvgTps.toFixed(1) + ' t/s'
+      ? tr('tooltip.speed_session_avg', [sessionAvgTps.toFixed(1)])
       : hasStepTps
-      ? '单步速度'
+      ? tr('tooltip.speed_step_only')
       : speedReason === 'short_timing'
-      ? '耗时过短'
+      ? tr('tooltip.speed_short')
       : speedReason === 'canceled'
-      ? '已取消'
-      : '暂无样本';
+      ? tr('tooltip.speed_canceled')
+      : tr('tooltip.speed_no_sample');
     const hasStepCache = parseFloat(lastCacheRate) > 0;
     // Live status chip is owned by syncTooltipLiveOverlay so state transitions never rebuild the tooltip DOM
     const liveChipHtml = '<span class="ag-tt-live-chip" data-visible="0"></span>';
+    const compactedLabel = escapeStatusHtml(tr('pill.compacted'));
     const ctxBentoValHtml = hasCompactedEst
       ? '<span class="ag-tt-pill ag-tt-compacted-val">' + compactedCtxPct + '%</span>'
       : compactedPending
-      ? '<span class="ag-tt-pill ag-tt-compacted-val">已压缩</span>'
+      ? '<span class="ag-tt-pill ag-tt-compacted-val">' + compactedLabel + '</span>'
       : '<span class="ag-tt-pill">' + ctxPct + '%</span>';
     const ctxBentoSubText = hasCompactedEst
-      ? '已压缩 · 约 ' + fmtTokHud(compactedCtx) + ' / ' + escapeStatusHtml(limitKStr)
+      ? escapeStatusHtml(tr('tooltip.ctx_compacted_est', [fmtTokHud(compactedCtx), limitKStr]))
       : compactedPending
-      ? generatingPending
-        ? '生成完成后更新'
-        : '下次调用后更新'
-      : '已用 ' + fmtTokHud(lastCtx) + ' / ' + escapeStatusHtml(limitKStr);
+      ? escapeStatusHtml(generatingPending ? tr('tooltip.ctx_update_after_gen') : tr('tooltip.ctx_update_next_call'))
+      : escapeStatusHtml(tr('tooltip.ctx_used_of', [fmtTokHud(lastCtx), limitKStr]));
 
     const ctxUsedTargetPct = contextLimitTokens > 0 ? Math.min(100, (lastCtx / contextLimitTokens) * 100) : 0;
     const compactedTargetPct =
@@ -760,7 +865,7 @@
         const ch = AG_CTX_BREAKDOWN_CHANNELS[i];
         const v = Number(rawBd[ch.key]) || 0;
         if (v > 0) {
-          ctxBreakdownItems.push({ ch: ch, val: v, order: i });
+          ctxBreakdownItems.push({ ch: ch, label: tr(ch.labelKey), val: v, order: i });
         }
       }
       ctxBreakdownItems.sort((a, b) => b.val - a.val || a.order - b.order);
@@ -790,7 +895,7 @@
       ? ctxBreakdownItems
           .map((it, idx) => {
             const winPct = contextLimitTokens > 0 ? ((it.val / contextLimitTokens) * 100).toFixed(1) : '0.0';
-            const tip = it.ch.label + ' · ' + fmtNumHud(it.val) + ' (' + winPct + '%)';
+            const tip = it.label + ' · ' + fmtNumHud(it.val) + ' (' + winPct + '%)';
             return (
               '<div class="ag-tt-seg ' +
               it.ch.cls +
@@ -816,49 +921,55 @@
         ctxPcts[1] +
         '%"></div>';
     const ctxWriteLeg = hasStepWrite
-      ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>写缓存 ' + fmtNumHud(cacheWrite) + '</span>'
+      ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_cache_write', [fmtNumHud(cacheWrite)])) +
+        '</span>'
       : '';
     const ctxBarTopMetaHtml = hasCompactedEst
-      ? '<strong>约 ' + fmtNumHud(compactedCtx) + '</strong> / ' + escapeStatusHtml(limitKStr)
+      ? '<strong>' +
+        escapeStatusHtml(tr('tooltip.meta_approx', [fmtNumHud(compactedCtx)])) +
+        '</strong> / ' +
+        escapeStatusHtml(limitKStr)
       : compactedPending
-      ? '<strong>已压缩</strong>' + (compactSummaryKb > 0 ? ' · 摘要 ' + compactSummaryKb + ' KB' : '')
+      ? '<strong>' +
+        compactedLabel +
+        '</strong>' +
+        (compactSummaryKb > 0 ? escapeStatusHtml(tr('tooltip.meta_summary_kb', [compactSummaryKb])) : '')
       : '<strong>' + fmtNumHud(lastCtx) + '</strong> / ' + escapeStatusHtml(limitKStr);
     const ctxBarFooterHtml = hasCompactedEst
       ? '<div class="ag-tt-legend">' +
         '<span class="ag-tt-legend-left">' +
         (compactedStaticCtx > 0
-          ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>静态 ' +
-            fmtNumHud(compactedStaticCtx) +
+          ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>' +
+            escapeStatusHtml(tr('tooltip.leg_static', [fmtNumHud(compactedStaticCtx)])) +
             '</span>'
           : '') +
         (compactedSummaryTok > 0
-          ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>摘要 ' +
-            fmtNumHud(compactedSummaryTok) +
+          ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>' +
+            escapeStatusHtml(tr('tooltip.leg_summary', [fmtNumHud(compactedSummaryTok)])) +
             '</span>'
           : '') +
         '</span>' +
-        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>剩余 ' +
-        fmtTokHud(remainCtx) +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_remain', [fmtTokHud(remainCtx)])) +
         '</span>' +
         '</div>'
       : compactedPending
-      ? '<div class="ag-tt-legend"><span class="ag-tt-legend-left"><span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>压缩前 ' +
-        fmtNumHud(lastCtx) +
-        ' (' +
-        ctxPct +
-        '%) · 下次调用后更新</span></span></div>'
+      ? '<div class="ag-tt-legend"><span class="ag-tt-legend-left"><span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_before_compact', [fmtNumHud(lastCtx), ctxPct])) +
+        '</span></span></div>'
       : hasCtxBreakdown
       ? '<div class="ag-tt-ctx-grid">' +
         ctxBreakdownItems
           .map((it) => {
             return (
               '<div class="ag-tt-ctx-row" title="' +
-              escapeStatusHtml(it.ch.label + ' · ' + fmtNumHud(it.val)) +
+              escapeStatusHtml(it.label + ' · ' + fmtNumHud(it.val)) +
               '">' +
               '<span class="ag-tt-ctx-row-l"><span class="ag-tt-swatch ' +
               it.ch.cls +
               '"></span><span class="ag-tt-ctx-lbl">' +
-              escapeStatusHtml(it.ch.label) +
+              escapeStatusHtml(it.label) +
               '</span></span>' +
               '<span class="ag-tt-ctx-val">' +
               fmtTokHud(it.val) +
@@ -869,25 +980,25 @@
           .join('') +
         '</div>'
       : '<div class="ag-tt-legend"><span class="ag-tt-legend-left">' +
-        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-new"></span>新增 ' +
-        fmtNumHud(inTok) +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-new"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_new', [fmtNumHud(inTok)])) +
         '</span>' +
         ctxWriteLeg +
-        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-cache"></span>缓存 ' +
-        fmtNumHud(cacheRead) +
-        ' (' +
-        lastCacheRate +
-        '%)</span>' +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-ctx-cache"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_cache_read_pct', [fmtNumHud(cacheRead), lastCacheRate])) +
         '</span>' +
-        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>剩余 ' +
-        fmtTokHud(remainCtx) +
+        '</span>' +
+        '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-dot-outline"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_remain', [fmtTokHud(remainCtx)])) +
         '</span></div>';
 
     const durLeadSec = hasTtft ? ttft : Math.max(0, totDur - streamDur);
     const durPcts = computeSegPctsHud([durLeadSec, streamDur], 100, 3);
     const ttftLegendText = hasTtft ? 'TTFT ' + ttft.toFixed(2) + 's' : 'TTFT --';
     const isMultiStepTurn = turnSteps > 1;
-    const outColLabel = isMultiStepTurn ? '本轮输出（' + turnSteps + ' 步）' : '本次输出';
+    const outColLabel = isMultiStepTurn
+      ? tr('tooltip.bar_turn_out_multi', [turnSteps])
+      : tr('tooltip.bar_step_out');
     const outColTotal = isMultiStepTurn ? turnOut : outTok;
     const outColThink = isMultiStepTurn ? turnThink : thinkTok;
     const outColResp = isMultiStepTurn ? turnResp : respTok;
@@ -898,11 +1009,8 @@
       : computeSegPctsHud([totalIn, totalCache], 100, 2);
     const totalOutPcts = computeSegPctsHud([totalThink, totalResp], 100, 2);
     const sessionCallsBadge =
-      userStepsCount +
-      ' 轮 · ' +
-      validCount +
-      ' 次调用' +
-      (compactionCount > 0 ? '（含 ' + compactionCount + ' 次压缩）' : '');
+      tr('tooltip.session_badge', [userStepsCount, validCount]) +
+      (compactionCount > 0 ? tr('tooltip.session_badge_compact', [compactionCount]) : '');
 
     const totalInSegsHtml = hasTotalWrite
       ? '<div class="ag-tt-seg ag-tt-c-mist" style="width:' +
@@ -918,14 +1026,16 @@
         totalInPcts[1] +
         '%"></div>';
     const totalWriteLeg = hasTotalWrite
-      ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>写缓存 ' +
-        fmtTokHud(totalCacheWrite) +
+      ? '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>' +
+        escapeStatusHtml(tr('tooltip.leg_cache_write', [fmtTokHud(totalCacheWrite)])) +
         '</span>'
       : '';
 
-    const prefsDrawerHtml = buildTooltipQuickPrefsHtml();
+    const prefsDrawerHtml = buildTooltipQuickPrefsHtml(cfg);
     const prefsBtnHtml =
-      '<button type="button" class="ag-tt-btn-prefs" data-ag-tt-prefs="1" aria-label="显示偏好">' +
+      '<button type="button" class="ag-tt-btn-prefs" data-ag-tt-prefs="1" aria-label="' +
+      escapeStatusHtml(tr('tooltip.aria_prefs')) +
+      '">' +
       '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
       '<line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/>' +
       '<circle cx="5.5" cy="4.5" r="1.6" fill="var(--ag-tt-bg, currentColor)"/>' +
@@ -934,15 +1044,22 @@
       '</svg>' +
       '</button>';
 
-    const activeQuota = quotaPayload !== undefined ? quotaPayload : window.__ag_quota_payload;
-    const quotaSectionHtml = renderQuotaSectionHtml(activeQuota, runtimeCfg, nowMs);
+    const activeQuota =
+      quotaPayload !== undefined
+        ? quotaPayload
+        : typeof window !== 'undefined'
+        ? window.__ag_quota_payload
+        : null;
+    const quotaSectionHtml = renderQuotaSectionHtml(activeQuota, cfg, nowMs);
 
     return (
       '<div class="ag-tt-wrap ' +
       ctxLevelClass +
       '">' +
       '<div class="ag-tt-hdr">' +
-      '<span class="ag-tt-hdr-left">最近调用</span>' +
+      '<span class="ag-tt-hdr-left">' +
+      escapeStatusHtml(tr('tooltip.hdr_recent')) +
+      '</span>' +
       '<span class="ag-tt-hdr-right">' +
       liveChipHtml +
       '</span>' +
@@ -954,7 +1071,9 @@
       '</div>' +
       '<div class="ag-tt-bento">' +
       '<div class="ag-tt-bento-cell">' +
-      '<div class="ag-tt-bento-lbl">生成速度</div>' +
+      '<div class="ag-tt-bento-lbl">' +
+      escapeStatusHtml(tr('tooltip.bento_speed')) +
+      '</div>' +
       '<div class="ag-tt-bento-val-row">' +
       '<span class="ag-tt-bento-val">' +
       mainTpsDisplay +
@@ -962,11 +1081,13 @@
       '<span class="ag-tt-bento-unit">t/s</span>' +
       '</div>' +
       '<div class="ag-tt-bento-sub">' +
-      speedSub +
+      escapeStatusHtml(speedSub) +
       '</div>' +
       '</div>' +
       '<div class="ag-tt-bento-cell">' +
-      '<div class="ag-tt-bento-lbl">上下文窗口</div>' +
+      '<div class="ag-tt-bento-lbl">' +
+      escapeStatusHtml(tr('tooltip.bento_ctx')) +
+      '</div>' +
       '<div class="ag-tt-bento-val-row">' +
       ctxBentoValHtml +
       '</div>' +
@@ -975,7 +1096,9 @@
       '</div>' +
       '</div>' +
       '<div class="ag-tt-bento-cell">' +
-      '<div class="ag-tt-bento-lbl">缓存命中</div>' +
+      '<div class="ag-tt-bento-lbl">' +
+      escapeStatusHtml(tr('tooltip.bento_cache')) +
+      '</div>' +
       '<div class="ag-tt-bento-val-row">' +
       '<span class="ag-tt-bento-val' +
       (hasStepCache ? ' ag-tt-val-good' : '') +
@@ -983,14 +1106,16 @@
       lastCacheRate +
       '%</span>' +
       '</div>' +
-      '<div class="ag-tt-bento-sub">会话累计 ' +
-      sessionCacheRate +
-      '%</div>' +
+      '<div class="ag-tt-bento-sub">' +
+      escapeStatusHtml(tr('tooltip.cache_session_cum', [sessionCacheRate])) +
+      '</div>' +
       '</div>' +
       '</div>' +
       '<div class="ag-tt-bar-blk ag-tt-none">' +
       '<div class="ag-tt-bar-top">' +
-      '<span class="ag-tt-bar-name">当前上下文</span>' +
+      '<span class="ag-tt-bar-name">' +
+      escapeStatusHtml(tr('tooltip.bar_cur_ctx')) +
+      '</span>' +
       '<span class="ag-tt-bar-meta">' +
       ctxBarTopMetaHtml +
       '</span>' +
@@ -1005,7 +1130,9 @@
       '<div class="ag-tt-grid-2">' +
       '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
-      '<span class="ag-tt-bar-name">响应耗时</span>' +
+      '<span class="ag-tt-bar-name">' +
+      escapeStatusHtml(tr('tooltip.bar_latency')) +
+      '</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
       totDur.toFixed(2) +
       's</strong></span>' +
@@ -1022,15 +1149,15 @@
       '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-slate"></span>' +
       ttftLegendText +
       '</span>' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>流式 ' +
-      streamDur.toFixed(2) +
-      's</span>' +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>' +
+      escapeStatusHtml(tr('tooltip.leg_stream', [streamDur.toFixed(2)])) +
+      '</span>' +
       '</div>' +
       '</div>' +
       '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
       '<span class="ag-tt-bar-name">' +
-      outColLabel +
+      escapeStatusHtml(outColLabel) +
       '</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
       fmtNumHud(outColTotal) +
@@ -1045,25 +1172,29 @@
       '%"></div>' +
       '</div>' +
       '<div class="ag-tt-legend">' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
-      fmtNumHud(outColThink) +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>' +
+      escapeStatusHtml(tr('tooltip.leg_think', [fmtNumHud(outColThink)])) +
       '</span>' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文 ' +
-      fmtNumHud(outColResp) +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>' +
+      escapeStatusHtml(tr('tooltip.leg_resp', [fmtNumHud(outColResp)])) +
       '</span>' +
       '</div>' +
       '</div>' +
       '</div>' +
       '<div class="ag-tt-sec-hdr">' +
-      '<span>会话累计</span>' +
+      '<span>' +
+      escapeStatusHtml(tr('tooltip.sec_session')) +
+      '</span>' +
       '<span class="ag-tt-badge-inline">' +
-      sessionCallsBadge +
+      escapeStatusHtml(sessionCallsBadge) +
       '</span>' +
       '</div>' +
       '<div class="ag-tt-grid-2 ag-tt-none">' +
       '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
-      '<span class="ag-tt-bar-name">累计输入</span>' +
+      '<span class="ag-tt-bar-name">' +
+      escapeStatusHtml(tr('tooltip.bar_total_in')) +
+      '</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
       fmtTokHud(totalPrompt) +
       '</strong></span>' +
@@ -1074,25 +1205,27 @@
       '<div class="ag-tt-legend">' +
       (hasTotalWrite
         ? '<span class="ag-tt-legend-left">' +
-          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>新增 ' +
-          fmtTokHud(totalIn) +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>' +
+          escapeStatusHtml(tr('tooltip.leg_new', [fmtTokHud(totalIn)])) +
           '</span>' +
           totalWriteLeg +
-          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>缓存 ' +
-          fmtTokHud(totalCache) +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>' +
+          escapeStatusHtml(tr('tooltip.leg_cache_read', [fmtTokHud(totalCache)])) +
           '</span>' +
           '</span>'
-        : '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>新增 ' +
-          fmtTokHud(totalIn) +
+        : '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-mist"></span>' +
+          escapeStatusHtml(tr('tooltip.leg_new', [fmtTokHud(totalIn)])) +
           '</span>' +
-          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>缓存 ' +
-          fmtTokHud(totalCache) +
+          '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-emerald"></span>' +
+          escapeStatusHtml(tr('tooltip.leg_cache_read', [fmtTokHud(totalCache)])) +
           '</span>') +
       '</div>' +
       '</div>' +
       '<div class="ag-tt-grid-2-col">' +
       '<div class="ag-tt-bar-top">' +
-      '<span class="ag-tt-bar-name">累计输出</span>' +
+      '<span class="ag-tt-bar-name">' +
+      escapeStatusHtml(tr('tooltip.bar_total_out')) +
+      '</span>' +
       '<span class="ag-tt-bar-meta"><strong>' +
       fmtTokHud(totalOut) +
       '</strong></span>' +
@@ -1106,11 +1239,11 @@
       '%"></div>' +
       '</div>' +
       '<div class="ag-tt-legend">' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>思考 ' +
-      fmtTokHud(totalThink) +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-indigo"></span>' +
+      escapeStatusHtml(tr('tooltip.leg_think', [fmtTokHud(totalThink)])) +
       '</span>' +
-      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>正文/工具 ' +
-      fmtTokHud(totalResp) +
+      '<span class="ag-tt-leg"><span class="ag-tt-dot ag-tt-c-brand"></span>' +
+      escapeStatusHtml(tr('tooltip.leg_resp_tools', [fmtTokHud(totalResp)])) +
       '</span>' +
       '</div>' +
       '</div>' +
@@ -1122,24 +1255,26 @@
       '<div class="ag-tt-footer-clip">' +
       '<div class="ag-tt-footer">' +
       '<span class="ag-tt-footer-summary">' +
-      userStepsCount +
-      ' 轮 · ' +
-      validCount +
-      ' 次 · ' +
-      totDur.toFixed(2) +
-      's</span>' +
+      escapeStatusHtml(tr('tooltip.footer_summary', [userStepsCount, validCount, totDur.toFixed(2)])) +
+      '</span>' +
       '<span class="ag-tt-footer-actions">' +
       prefsBtnHtml +
       '<button type="button" class="ag-tt-btn-toggle" data-ag-tt-toggle="1">' +
-      '<span class="ag-tt-toggle-lbl ag-tt-lbl-expand">展开</span>' +
-      '<span class="ag-tt-toggle-lbl ag-tt-lbl-collapse">收起</span>' +
+      '<span class="ag-tt-toggle-lbl ag-tt-lbl-expand">' +
+      escapeStatusHtml(tr('tooltip.btn_expand')) +
+      '</span>' +
+      '<span class="ag-tt-toggle-lbl ag-tt-lbl-collapse">' +
+      escapeStatusHtml(tr('tooltip.btn_collapse')) +
+      '</span>' +
       '<svg class="ag-tt-chevron" width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>' +
       '</button>' +
       '</span>' +
       '</div>' +
       '</div>' +
       '</div>' +
-      '<button type="button" class="ag-tt-scroll-cue" data-ag-tt-scroll-down="1" data-visible="0" aria-label="向下滚动查看更多">' +
+      '<button type="button" class="ag-tt-scroll-cue" data-ag-tt-scroll-down="1" data-visible="0" aria-label="' +
+      escapeStatusHtml(tr('tooltip.aria_scroll_more')) +
+      '">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="m6 9 6 6 6-6"/>' +
       '</svg>' +

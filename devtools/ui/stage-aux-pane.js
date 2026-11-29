@@ -238,10 +238,13 @@
     var frame = document.getElementById('frame-aux');
     if (!frame || !frame.contentWindow) return;
     sendThemeToAux();
+    var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
+    cfg.status.language = curLang;
+    cfg.status.i18nEnabled = curLang !== 'en';
     var msg = Object.assign(
       {
         type: 'studio-aux-state',
-        status: cfg.status,
+        status: Object.assign({}, cfg.status, { language: curLang, i18nEnabled: curLang !== 'en' }),
         actions: {
           relaunchOutcome: cfg.relaunchOutcome,
           provisionOutcome: cfg.provisionOutcome
@@ -470,6 +473,7 @@
       postState();
     },
     onThemeChange: function () { sendThemeToAux(); },
+    onLanguageChange: function () { postState(); },
     onAuxSync: function (info) {
       if (!info || typeof info !== 'object') return;
       var changed = false;
@@ -499,7 +503,8 @@
     },
     getCaptureSpec: function () {
       var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
-      var liveStatus = cfg.status;
+      var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
+      var liveStatus = Object.assign({}, cfg.status, { language: curLang, i18nEnabled: curLang !== 'en' });
       var liveDisclosure = cfg.disclosureOpen;
       var liveToast = cfg.toast;
       try {

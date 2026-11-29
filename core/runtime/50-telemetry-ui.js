@@ -1617,11 +1617,11 @@
       } else if (textEl && !hasInlineData && showPill) {
         const fallbackLabel =
           snap.visualState === 'error'
-            ? (snap.chipText || '连接异常')
+            ? snap.chipText || hudT('status.fallback_error')
             : snap.visualState === 'slow'
-            ? (snap.chipText || '等待响应')
+            ? snap.chipText || hudT('status.chip_waiting')
             : snap.isExecuting
-            ? (snap.chipText || '生成中')
+            ? snap.chipText || hudT('status.chip_generating')
             : '';
         const fallbackHtml = fallbackLabel
           ? '<span class="ag-ctx-pending-dot ag-dot-idle"></span><span>' + escapeStatusHtml(fallbackLabel) + '</span>'
@@ -1805,7 +1805,9 @@
     return String(model || '').replace(/\bXHigh\b/g, 'Xhigh');
   }
 
-  function formatTurnBadgeData(t) {
+  function formatTurnBadgeData(t, runtimeCfg) {
+    const cfg = runtimeCfg || (typeof window !== 'undefined' && window.__ag_hud_runtime_cfg) || {};
+    const tr = (k, v) => hudT(k, v, cfg);
     const parts = [];
     const displayModel = formatTurnModelLabel(t.model);
     if (displayModel) parts.push('<span class="ag-turn-model">' + escapeStatusHtml(displayModel) + '</span>');
@@ -1813,7 +1815,9 @@
     const promptStr = t.promptStr || '';
     if (promptTok > 0 && promptStr) {
       parts.push(
-        '<span class="ag-metric-item" aria-label="输入">' +
+        '<span class="ag-metric-item" aria-label="' +
+          escapeStatusHtml(tr('turn.aria_in')) +
+          '">' +
           AG_ICO_IN +
           '<span>' +
           escapeStatusHtml(promptStr) +
@@ -1822,7 +1826,9 @@
     }
     if (t.outTok > 0) {
       parts.push(
-        '<span class="ag-metric-item" aria-label="输出">' +
+        '<span class="ag-metric-item" aria-label="' +
+          escapeStatusHtml(tr('turn.aria_out')) +
+          '">' +
           AG_ICO_OUT +
           '<span>' +
           escapeStatusHtml(t.outStr) +
@@ -1831,7 +1837,9 @@
     }
     if (promptTok > 0 && t.cacheRate) {
       parts.push(
-        '<span class="ag-metric-item" aria-label="缓存命中率">' +
+        '<span class="ag-metric-item" aria-label="' +
+          escapeStatusHtml(tr('pill.aria_cache')) +
+          '">' +
           AG_ICO_CACHE +
           '<span>' +
           escapeStatusHtml(t.cacheRate) +
@@ -1847,7 +1855,9 @@
         : null;
     if (hasTurnTps) {
       parts.push(
-        '<span class="ag-metric-item" aria-label="生成速度">' +
+        '<span class="ag-metric-item" aria-label="' +
+          escapeStatusHtml(tr('pill.aria_speed')) +
+          '">' +
           AG_ICO_SPEED +
           '<span>' +
           Math.round(Number(t.tps)) +
@@ -1869,54 +1879,78 @@
         '">(' +
         escapeStatusHtml(String(t.ctxPct)) +
         '%)</span></span>';
-      rows.push('<div class="ag-tmt-row"><span class="ag-tmt-lbl">当前上下文</span><span class="ag-tmt-val">' + ctxVal + '</span></div>');
+      rows.push(
+        '<div class="ag-tmt-row"><span class="ag-tmt-lbl">' +
+          escapeStatusHtml(tr('turn.row_ctx')) +
+          '</span><span class="ag-tmt-val">' +
+          ctxVal +
+          '</span></div>'
+      );
     }
     if (t.outTok > 0) {
       const outVal =
         '<span class="ag-tmt-nowrap">' +
         escapeStatusHtml(t.outTok.toLocaleString('en-US')) +
-        '</span> <span class="ag-tmt-nowrap ag-tmt-sub">(思考 ' +
-        escapeStatusHtml(t.thinkTok.toLocaleString('en-US')) +
-        ' + 正文/工具 ' +
-        escapeStatusHtml(t.respTok.toLocaleString('en-US')) +
-        ')</span>';
-      rows.push('<div class="ag-tmt-row"><span class="ag-tmt-lbl">本轮输出</span><span class="ag-tmt-val">' + outVal + '</span></div>');
+        '</span> <span class="ag-tmt-nowrap ag-tmt-sub">' +
+        escapeStatusHtml(
+          tr('turn.out_detail', [t.thinkTok.toLocaleString('en-US'), t.respTok.toLocaleString('en-US')])
+        ) +
+        '</span>';
+      rows.push(
+        '<div class="ag-tmt-row"><span class="ag-tmt-lbl">' +
+          escapeStatusHtml(tr('turn.row_out')) +
+          '</span><span class="ag-tmt-val">' +
+          outVal +
+          '</span></div>'
+      );
     }
     const promptSum = t.inTok + t.cacheWrite + t.cacheRead;
     if (promptSum > 0) {
       const inVal =
-        '<span class="ag-tmt-nowrap">新增 ' +
-        escapeStatusHtml(t.inTok.toLocaleString('en-US')) +
+        '<span class="ag-tmt-nowrap">' +
+        escapeStatusHtml(tr('turn.in_new', [t.inTok.toLocaleString('en-US')])) +
         '</span>' +
         (t.cacheWrite > 0
-          ? ' <span class="ag-tmt-nowrap">+ 写缓存 ' + escapeStatusHtml(t.cacheWrite.toLocaleString('en-US')) + '</span>'
+          ? ' <span class="ag-tmt-nowrap">' +
+            escapeStatusHtml(tr('turn.in_write', [t.cacheWrite.toLocaleString('en-US')])) +
+            '</span>'
           : '') +
-        ' <span class="ag-tmt-nowrap">+ 缓存 ' +
-        escapeStatusHtml(t.cacheRead.toLocaleString('en-US')) +
-        '</span> <span class="ag-tmt-nowrap ag-tmt-sub">(命中 ' +
-        escapeStatusHtml(t.cacheRate) +
-        ')</span>';
-      rows.push('<div class="ag-tmt-row"><span class="ag-tmt-lbl">本轮输入</span><span class="ag-tmt-val">' + inVal + '</span></div>');
+        ' <span class="ag-tmt-nowrap">' +
+        escapeStatusHtml(tr('turn.in_cache', [t.cacheRead.toLocaleString('en-US')])) +
+        '</span> <span class="ag-tmt-nowrap ag-tmt-sub">' +
+        escapeStatusHtml(tr('turn.in_hit', [t.cacheRate])) +
+        '</span>';
+      rows.push(
+        '<div class="ag-tmt-row"><span class="ag-tmt-lbl">' +
+          escapeStatusHtml(tr('turn.row_in')) +
+          '</span><span class="ag-tmt-val">' +
+          inVal +
+          '</span></div>'
+      );
     }
     if (turnE2eVal !== null || t.totDur > 0) {
       const spdVal =
         (turnE2eVal !== null
           ? '<span class="ag-tmt-nowrap">' + escapeStatusHtml(turnE2eVal.toFixed(1)) + ' t/s</span> · '
           : '') +
-        '<span class="ag-tmt-nowrap">流式 ' +
-        escapeStatusHtml(String(t.streamDur)) +
-        's / 共 ' +
-        escapeStatusHtml(String(t.totDur)) +
-        's</span>';
-      rows.push('<div class="ag-tmt-row"><span class="ag-tmt-lbl">速度 / 耗时</span><span class="ag-tmt-val">' + spdVal + '</span></div>');
+        '<span class="ag-tmt-nowrap">' +
+        escapeStatusHtml(tr('turn.speed_detail', [t.streamDur, t.totDur])) +
+        '</span>';
+      rows.push(
+        '<div class="ag-tmt-row"><span class="ag-tmt-lbl">' +
+          escapeStatusHtml(tr('turn.row_speed')) +
+          '</span><span class="ag-tmt-val">' +
+          spdVal +
+          '</span></div>'
+      );
     }
 
     const hdrHtml = displayModel
       ? '<div class="ag-tmt-hdr"><span class="ag-tmt-model">' +
         escapeStatusHtml(displayModel) +
         '</span><span class="ag-tmt-chip">' +
-        escapeStatusHtml(String(t.steps || 1)) +
-        ' 步</span></div>'
+        escapeStatusHtml(tr('turn.steps_chip', [t.steps || 1])) +
+        '</span></div>'
       : '';
     const tooltipHtml = hdrHtml || rows.length > 0 ? hdrHtml + '<div class="ag-tmt-grid">' + rows.join('') + '</div>' : '';
     return { html, tooltipHtml };

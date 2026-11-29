@@ -31,7 +31,7 @@
   function selectBestLoadingText(texts) {
     const list = (Array.isArray(texts) ? texts : []).map((t) => String(t || '').trim()).filter(Boolean);
     return (
-      list.find((t) => /(?:retrying|Model unavailable|attempt\s*\d+\/\d+|重试|暂不可用|不可用)/i.test(t)) ||
+      list.find((t) => /(?:retrying|Model unavailable|attempt\s*\d+\/\d+|重试|重試|暂不可用|暫不可用|不可用|再試行|利用できません)/i.test(t)) ||
       list[0] ||
       ''
     );
@@ -107,7 +107,7 @@
       const stopBtnActive = Boolean(
         stopScope &&
           stopScope.querySelector(
-            '[data-testid="input-cancel-button"], [data-tooltip-id="input-send-button-cancel-tooltip"], [aria-label^="Cancel ("], [aria-label^="取消生成"]'
+            '[data-testid="input-cancel-button"], [data-tooltip-id="input-send-button-cancel-tooltip"], [aria-label^="Cancel ("], [aria-label^="取消生成"], [aria-label^="生成をキャンセル"]'
           )
       );
 
