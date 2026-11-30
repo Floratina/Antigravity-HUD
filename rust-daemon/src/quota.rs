@@ -76,6 +76,8 @@ pub struct QuotaPoolPayload {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub long_window: Option<QuotaWindowBucket>,
     pub windows: Vec<QuotaWindowBucket>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub models: Vec<String>,
     #[serde(skip)]
     pub match_keywords: Vec<String>,
 }
@@ -401,7 +403,7 @@ fn normalize_family_label_from_model(label: &str, model_id: &str, raw_key: &str)
         let last = parts.last().unwrap().to_ascii_lowercase();
         if matches!(
             last.as_str(),
-            "high" | "low" | "medium" | "max" | "fast" | "thinking" | "preview"
+            "high" | "xhigh" | "low" | "medium" | "max" | "fast" | "thinking" | "preview"
         ) {
             parts.pop();
         } else {
@@ -702,8 +704,10 @@ fn classify_pool_identity(
     (dynamic_label.clone(), dynamic_label, is_3p)
 }
 
-fn fractions_match(a: &NormalizedFraction, b: &NormalizedFraction) -> bool {
-    if (a.remaining_fraction - b.remaining_fraction).abs() > 0.015 {
+/// Matches two quota fractions from the same `GetUserStatus` fallback snapshot, absorbing only
+/// small floating-point/rounding jitter (`<= 1%`) and reset-time rounding (`<= 2m`).
+fn same_snapshot_quota_match(a: &NormalizedFraction, b: &NormalizedFraction) -> bool {
+    if (a.remaining_fraction - b.remaining_fraction).abs() > 0.01 {
         return false;
     }
     if let (Some(ra), Some(rb)) = (a.reset_ms, b.reset_ms) {
@@ -754,8 +758,8 @@ fn make_window_bucket(
 struct PoolBuilder {
     pool_key: String,
     pool_label: String,
-    is_third_party: bool,
     windows: Vec<QuotaWindowBucket>,
+    models: Vec<String>,
     match_keywords: Vec<String>,
 }
 
@@ -764,6 +768,15 @@ impl PoolBuilder {
         for kw in kws {
             if !self.match_keywords.contains(&kw) {
                 self.match_keywords.push(kw);
+            }
+        }
+    }
+
+    fn add_models(&mut self, labels: &[String]) {
+        for lbl in labels {
+            let trimmed = lbl.trim();
+            if !trimmed.is_empty() && !self.models.iter().any(|m| m == trimmed) {
+                self.models.push(trimmed.to_string());
             }
         }
     }
@@ -850,6 +863,7 @@ impl PoolBuilder {
             short_window: short_w,
             long_window: long_w,
             windows: self.windows,
+            models: self.models,
             match_keywords: self.match_keywords,
         }
     }
@@ -866,8 +880,7 @@ pub fn build_quota_pools(
     let ensure_pool = |map: &mut HashMap<String, PoolBuilder>,
                        order: &mut Vec<String>,
                        key: &str,
-                       label: &str,
-                       is_third_party: bool| {
+                       label: &str| {
         if !map.contains_key(key) {
             order.push(key.to_string());
             map.insert(
@@ -875,8 +888,8 @@ pub fn build_quota_pools(
                 PoolBuilder {
                     pool_key: key.to_string(),
                     pool_label: label.to_string(),
-                    is_third_party,
                     windows: Vec::new(),
+                    models: Vec::new(),
                     match_keywords: Vec::new(),
                 },
             );
@@ -960,7 +973,7 @@ pub fn build_quota_pools(
                 win_kind.to_string()
             };
 
-            ensure_pool(&mut builders, &mut insertion_order, &pool_key, &pool_label, is_3p);
+            ensure_pool(&mut builders, &mut insertion_order, &pool_key, &pool_label);
             let builder = builders.get_mut(&pool_key).unwrap();
             if pool_key != "Gemini" && pool_key != "Claude & GPT" {
                 let kws = extract_pool_match_keywords(&[&pool_key, &pool_label, g_desc, b_id], is_3p);
@@ -970,167 +983,190 @@ pub fn build_quota_pools(
         }
     }
 
-    // 2. Generic clientModelConfigs divergence discovery & fallback (zero hardcoded model names)
-    struct ModelQuotaSample {
-        family_label: String,
-        raw_texts: Vec<String>,
-        is_third_party: bool,
-        norm: NormalizedFraction,
-    }
+    let has_summary_pools = builders.values().any(|b| !b.windows.is_empty());
 
-    let mut samples: Vec<ModelQuotaSample> = Vec::new();
-    for cfg in client_configs {
-        let raw_key = cfg
-            .pointer("/modelOrAlias/model")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        let model_id = cfg.get("modelId").and_then(|v| v.as_str()).unwrap_or("");
-        let label = cfg.get("label").and_then(|v| v.as_str()).unwrap_or("");
-        let combined = format!("{} {} {}", raw_key, model_id, label);
-        let Some(q_info) = cfg.get("quotaInfo") else {
-            continue;
-        };
-        let Some(norm) = normalize_quota_fraction(q_info, now_ms) else {
-            continue;
-        };
-        let is_3p = is_third_party_text(&combined);
-        let family_label = normalize_family_label_from_model(label, model_id, raw_key);
-        samples.push(ModelQuotaSample {
-            family_label,
-            raw_texts: vec![label.to_string(), model_id.to_string(), raw_key.to_string()],
-            is_third_party: is_3p,
-            norm,
-        });
-    }
-
-    let infer_window_kind = |norm: &NormalizedFraction| -> &'static str {
-        let delta = norm.reset_ms.map(|r| r - now_ms).unwrap_or(0);
-        if delta > 8 * 86_400_000 {
-            "monthly"
-        } else if delta > 28 * 3600 * 1000 {
-            "weekly"
-        } else if delta > 6 * 3600 * 1000 {
-            "daily"
-        } else if delta > 0 {
-            "5h"
-        } else {
-            "weekly"
+    // 2. Strict fallback: ONLY when `RetrieveUserQuotaSummary` completely failed or returned zero
+    //    usable quota windows, synthesize quota pools from `GetUserStatus -> clientModelConfigs`.
+    //    When Summary succeeds, it is the sole source of truth for quota bars (`GetUserStatus` is
+    //    never allowed to invent or append additional bars on top of a healthy Summary).
+    if !has_summary_pools {
+        struct ModelQuotaSample {
+            family_label: String,
+            raw_texts: Vec<String>,
+            is_third_party: bool,
+            norm: NormalizedFraction,
         }
-    };
 
-    let bucket_to_norm = |b: &QuotaWindowBucket| NormalizedFraction {
-        remaining_fraction: b.remaining_fraction,
-        remaining_pct: b.remaining_pct,
-        remaining_int_pct: b.remaining_int_pct,
-        used_pct: b.used_pct,
-        reset_time: b.reset_time.clone(),
-        reset_ms: b.reset_ms,
-    };
-
-    // Group samples by (is_third_party, matching fraction/reset) into clusters
-    struct SampleCluster {
-        is_third_party: bool,
-        rep: NormalizedFraction,
-        labels: Vec<String>,
-        raw_texts: Vec<String>,
-        count: usize,
-    }
-
-    let mut clusters: Vec<SampleCluster> = Vec::new();
-    for s in samples {
-        if let Some(c) = clusters
-            .iter_mut()
-            .find(|c| c.is_third_party == s.is_third_party && fractions_match(&c.rep, &s.norm))
-        {
-            c.count += 1;
-            if !c.labels.contains(&s.family_label) {
-                c.labels.push(s.family_label);
-            }
-            c.raw_texts.extend(s.raw_texts);
-        } else {
-            clusters.push(SampleCluster {
-                is_third_party: s.is_third_party,
-                rep: s.norm,
-                labels: vec![s.family_label],
-                raw_texts: s.raw_texts,
-                count: 1,
+        let mut samples: Vec<ModelQuotaSample> = Vec::new();
+        for cfg in client_configs {
+            let raw_key = cfg
+                .pointer("/modelOrAlias/model")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let model_id = cfg.get("modelId").and_then(|v| v.as_str()).unwrap_or("");
+            let label = cfg.get("label").and_then(|v| v.as_str()).unwrap_or("");
+            let combined = format!("{} {} {}", raw_key, model_id, label);
+            let Some(q_info) = cfg.get("quotaInfo") else {
+                continue;
+            };
+            let Some(norm) = normalize_quota_fraction(q_info, now_ms) else {
+                continue;
+            };
+            let is_3p = is_third_party_text(&combined);
+            let family_label = normalize_family_label_from_model(label, model_id, raw_key);
+            samples.push(ModelQuotaSample {
+                family_label,
+                raw_texts: vec![label.to_string(), model_id.to_string(), raw_key.to_string()],
+                is_third_party: is_3p,
+                norm,
             });
         }
-    }
 
-    // Fallback populate primary Gemini & Claude & GPT pools when summary didn't supply them
-    for is_3p in [false, true] {
-        let primary_key = if is_3p { "Claude & GPT" } else { "Gemini" };
-        let primary_label = if is_3p {
-            "Claude 与 GPT 模型"
-        } else {
-            "Gemini 模型"
+        let infer_window_kind = |norm: &NormalizedFraction| -> &'static str {
+            let delta = norm.reset_ms.map(|r| r - now_ms).unwrap_or(0);
+            if delta > 8 * 86_400_000 {
+                "monthly"
+            } else if delta > 28 * 3600 * 1000 {
+                "weekly"
+            } else if delta > 6 * 3600 * 1000 {
+                "daily"
+            } else if delta > 0 {
+                "5h"
+            } else {
+                "weekly"
+            }
         };
-        if !builders.contains_key(primary_key) {
-            if let Some(best) = clusters
+
+        struct SampleCluster {
+            is_third_party: bool,
+            rep: NormalizedFraction,
+            labels: Vec<String>,
+            raw_texts: Vec<String>,
+            count: usize,
+        }
+
+        let mut clusters: Vec<SampleCluster> = Vec::new();
+        for s in samples {
+            if let Some(c) = clusters.iter_mut().find(|c| {
+                c.is_third_party == s.is_third_party && same_snapshot_quota_match(&c.rep, &s.norm)
+            }) {
+                c.count += 1;
+                if !c.labels.contains(&s.family_label) {
+                    c.labels.push(s.family_label);
+                }
+                c.raw_texts.extend(s.raw_texts);
+            } else {
+                clusters.push(SampleCluster {
+                    is_third_party: s.is_third_party,
+                    rep: s.norm,
+                    labels: vec![s.family_label],
+                    raw_texts: s.raw_texts,
+                    count: 1,
+                });
+            }
+        }
+
+        let alloc_dedicated_pool_key =
+            |map: &HashMap<String, PoolBuilder>, is_third_party: bool| -> String {
+                let base = if is_third_party {
+                    "Dedicated 3P"
+                } else {
+                    "Dedicated"
+                };
+                if !map.contains_key(base) {
+                    return base.to_string();
+                }
+                let mut n = 2usize;
+                loop {
+                    let cand = format!("{}#{}", base, n);
+                    if !map.contains_key(&cand) {
+                        return cand;
+                    }
+                    n += 1;
+                }
+            };
+
+        for is_3p in [false, true] {
+            let primary_key = if is_3p { "Claude & GPT" } else { "Gemini" };
+            let primary_label = if is_3p {
+                "Claude 与 GPT 模型"
+            } else {
+                "Gemini 模型"
+            };
+            let party_indices: Vec<usize> = clusters
                 .iter()
-                .filter(|c| c.is_third_party == is_3p)
-                .max_by_key(|c| c.count)
-            {
-                let wk = infer_window_kind(&best.rep);
+                .enumerate()
+                .filter(|(_, c)| c.is_third_party == is_3p)
+                .map(|(i, _)| i)
+                .collect();
+            let Some(&best_idx) = party_indices.iter().max_by_key(|&&idx| {
+                let c = &clusters[idx];
+                (c.labels.len(), c.count, usize::MAX - idx)
+            }) else {
+                continue;
+            };
+
+            let best = &clusters[best_idx];
+            let best_wk = infer_window_kind(&best.rep);
+            ensure_pool(
+                &mut builders,
+                &mut insertion_order,
+                primary_key,
+                primary_label,
+            );
+            builders
+                .get_mut(primary_key)
+                .unwrap()
+                .push_window(make_window_bucket(&best.rep, best_wk, best_wk.to_string(), None));
+
+            // Promote any other intra-snapshot distinct clusters in fallback mode:
+            // - Single model family -> display its exact normalized family label.
+            // - Multiple model families (or empty) -> neutral localized "专项额度" ("Dedicated Quota")
+            //   with full member list in `pool.models` for hover tooltip display.
+            for &idx in &party_indices {
+                if idx == best_idx {
+                    continue;
+                }
+                let c = &clusters[idx];
+                let (pool_key, pool_label, attach_models) = if c.labels.len() == 1 {
+                    let single = c.labels[0].trim();
+                    if single.is_empty() {
+                        (
+                            alloc_dedicated_pool_key(&builders, is_3p),
+                            "专项额度".to_string(),
+                            false,
+                        )
+                    } else if is_generic_gemini_group_name(single)
+                        || is_generic_third_party_group_name(single)
+                    {
+                        continue;
+                    } else {
+                        (single.to_string(), single.to_string(), false)
+                    }
+                } else {
+                    (
+                        alloc_dedicated_pool_key(&builders, is_3p),
+                        "专项额度".to_string(),
+                        true,
+                    )
+                };
+
+                let wk = infer_window_kind(&c.rep);
                 ensure_pool(
                     &mut builders,
                     &mut insertion_order,
-                    primary_key,
-                    primary_label,
-                    is_3p,
+                    &pool_key,
+                    &pool_label,
                 );
-                builders
-                    .get_mut(primary_key)
-                    .unwrap()
-                    .push_window(make_window_bucket(&best.rep, wk, wk.to_string(), None));
+                let builder = builders.get_mut(&pool_key).unwrap();
+                if attach_models {
+                    builder.add_models(&c.labels);
+                }
+                let text_refs: Vec<&str> = c.raw_texts.iter().map(|s| s.as_str()).collect();
+                builder.add_keywords(extract_pool_match_keywords(&text_refs, c.is_third_party));
+                builder.push_window(make_window_bucket(&c.rep, wk, wk.to_string(), None));
             }
         }
-    }
-
-    // Any cluster whose quotaInfo diverges from all existing pools of the same party becomes
-    // a dynamically discovered dedicated pool (Shape-3 fallback, works for any future model).
-    for c in &clusters {
-        let primary_key = if c.is_third_party {
-            "Claude & GPT"
-        } else {
-            "Gemini"
-        };
-        if !builders.contains_key(primary_key) {
-            continue;
-        }
-        let matches_any_existing = builders.values().any(|b| {
-            b.is_third_party == c.is_third_party
-                && b.windows
-                    .iter()
-                    .any(|w| fractions_match(&c.rep, &bucket_to_norm(w)))
-        });
-        if matches_any_existing {
-            continue;
-        }
-
-        let pool_name = c
-            .labels
-            .first()
-            .cloned()
-            .unwrap_or_else(|| "专项额度".to_string());
-        if is_generic_gemini_group_name(&pool_name)
-            || is_generic_third_party_group_name(&pool_name)
-        {
-            continue;
-        }
-        let wk = infer_window_kind(&c.rep);
-        ensure_pool(
-            &mut builders,
-            &mut insertion_order,
-            &pool_name,
-            &pool_name,
-            c.is_third_party,
-        );
-        let builder = builders.get_mut(&pool_name).unwrap();
-        let text_refs: Vec<&str> = c.raw_texts.iter().map(|s| s.as_str()).collect();
-        builder.add_keywords(extract_pool_match_keywords(&text_refs, c.is_third_party));
-        builder.push_window(make_window_bucket(&c.rep, wk, wk.to_string(), None));
     }
 
     // 3. Emit only pools that actually have available quota windows, in canonical order:
@@ -1787,45 +1823,48 @@ mod tests {
     }
 
     #[test]
-    fn test_client_model_configs_generic_divergence_discovery() {
-        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+    fn test_summary_is_sole_source_when_valid_and_ignores_client_model_configs() {
+        let now_ms = parse_iso_ms(Some("2026-12-01T00:33:00+08:00")).unwrap();
         let summary = json!({
             "groups": [
                 {
                     "displayName": "Gemini Models",
                     "buckets": [
-                        { "bucketId": "gemini-5h", "window": "5h", "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+                        { "bucketId": "gemini-weekly", "window": "weekly", "remainingFraction": 0.502, "resetTime": "2026-12-03T15:50:00+08:00" },
+                        { "bucketId": "gemini-5h", "window": "5h", "remainingFraction": 0.884, "resetTime": "2026-12-01T02:37:00+08:00" }
                     ]
                 }
             ]
         });
+        // Even if `GetUserStatus` contains lagging primary models, divergent models, or extra 3P
+        // models, a valid Summary response must remain the sole source of truth for quota bars.
         let configs = vec![
             json!({
-                "label": "Gemini 4 Neon (High)",
-                "modelId": "gemini-4-neon",
-                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+                "label": "Gemini 4 Neon (XHigh)",
+                "modelId": "gemini-4-neon-xhigh",
+                "quotaInfo": { "remainingFraction": 0.902, "resetTime": "2026-12-01T02:37:00+08:00" }
             }),
             json!({
                 "label": "Gemini 5 Xenon (High)",
                 "modelId": "gemini-5-xenon-high",
-                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00+08:00" }
             }),
             json!({
-                "label": "Gemini 5 Xenon (Low)",
-                "modelId": "gemini-5-xenon-low",
-                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+                "label": "Claude Sonnet",
+                "modelId": "claude-sonnet",
+                "quotaInfo": { "remainingFraction": 1.0 }
             })
         ];
 
         let pools = build_quota_pools(Some(&summary), &configs, now_ms);
-        assert_eq!(pools.len(), 2);
+        assert_eq!(
+            pools.len(),
+            1,
+            "GetUserStatus must never synthesize extra quota bars when Summary succeeded"
+        );
         assert_eq!(pools[0].pool_key, "Gemini");
-        assert_eq!(pools[1].pool_key, "Gemini 5 Xenon");
-        assert_eq!(pools[1].pool_label, "Gemini 5 Xenon");
-        assert_eq!(pools[1].windows.len(), 1);
-        assert_eq!(pools[1].windows[0].window_kind, "weekly");
-        assert_eq!(pools[1].windows[0].remaining_pct, 45.0);
-        assert!(pools[1].match_keywords.contains(&"xenon".to_string()));
+        assert_eq!(pools[0].long_window.as_ref().unwrap().remaining_pct, 50.2);
+        assert_eq!(pools[0].short_window.as_ref().unwrap().remaining_pct, 88.4);
     }
 
     #[test]
@@ -1878,5 +1917,135 @@ mod tests {
         let info20 = format_account_tier_info(&u20);
         assert_eq!(info20.tier_badge, "Google AI Ultra · 20x");
         assert_eq!(info20.email_masked, "a*@x.com");
+    }
+
+    #[test]
+    fn test_fallback_uses_client_model_configs_when_summary_unavailable() {
+        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+        let configs = vec![
+            json!({
+                "label": "Gemini 4 Neon (High)",
+                "modelId": "gemini-4-neon-high",
+                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 3 Flash",
+                "modelId": "gemini-3-flash",
+                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 5 Xenon (High)",
+                "modelId": "gemini-5-xenon-high",
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 5 Xenon (Low)",
+                "modelId": "gemini-5-xenon-low",
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+            }),
+            json!({
+                "label": "Claude Sonnet",
+                "modelId": "claude-sonnet",
+                "quotaInfo": { "remainingFraction": 0.80, "resetTime": "2026-12-04T10:00:00Z" }
+            })
+        ];
+
+        // Works both when Summary RPC failed (`None`) and when Summary returned empty groups
+        for official in [None, Some(json!({ "groups": [] }))] {
+            let pools = build_quota_pools(official.as_ref(), &configs, now_ms);
+            assert_eq!(pools.len(), 3);
+            assert_eq!(pools[0].pool_key, "Gemini");
+            assert_eq!(pools[0].windows[0].window_kind, "5h");
+            assert_eq!(pools[0].windows[0].remaining_pct, 92.0);
+            assert_eq!(pools[1].pool_key, "Claude & GPT");
+            assert_eq!(pools[1].windows[0].window_kind, "weekly");
+            assert_eq!(pools[1].windows[0].remaining_pct, 80.0);
+            assert_eq!(pools[2].pool_key, "Gemini 5 Xenon");
+            assert_eq!(pools[2].pool_label, "Gemini 5 Xenon");
+            assert!(pools[2].models.is_empty());
+            assert_eq!(pools[2].windows[0].window_kind, "weekly");
+            assert_eq!(pools[2].windows[0].remaining_pct, 45.0);
+            assert!(pools[2].match_keywords.contains(&"xenon".to_string()));
+        }
+    }
+
+    #[test]
+    fn test_fallback_multi_model_dedicated_cluster_uses_neutral_label_and_preserves_models() {
+        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+        let configs = vec![
+            json!({
+                "label": "Gemini 4 Neon (High)",
+                "modelId": "gemini-4-neon-high",
+                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 4 Neon (Low)",
+                "modelId": "gemini-4-neon-low",
+                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 3 Flash",
+                "modelId": "gemini-3-flash",
+                "quotaInfo": { "remainingFraction": 0.92, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 5 Alpha (High)",
+                "modelId": "gemini-5-alpha-high",
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 5 Beta (Low)",
+                "modelId": "gemini-5-beta-low",
+                "quotaInfo": { "remainingFraction": 0.45, "resetTime": "2026-12-03T10:00:00Z" }
+            })
+        ];
+
+        let pools = build_quota_pools(None, &configs, now_ms);
+        assert_eq!(pools.len(), 2);
+        assert_eq!(pools[0].pool_key, "Gemini");
+        assert_eq!(pools[1].pool_key, "Dedicated");
+        assert_eq!(pools[1].pool_label, "专项额度");
+        assert_eq!(
+            pools[1].models,
+            vec!["Gemini 5 Alpha".to_string(), "Gemini 5 Beta".to_string()]
+        );
+    }
+
+    #[test]
+    fn test_stale_summary_with_existing_dedicated_pool_does_not_duplicate() {
+        let now_ms = parse_iso_ms(Some("2026-11-28T10:00:00Z")).unwrap();
+        let summary = json!({
+            "groups": [
+                {
+                    "displayName": "Gemini Models",
+                    "buckets": [
+                        { "bucketId": "gemini-5h", "window": "5h", "remainingFraction": 0.85, "resetTime": "2026-11-28T14:00:00Z" }
+                    ]
+                },
+                {
+                    "displayName": "Gemini 4 Argon",
+                    "buckets": [
+                        { "bucketId": "argon-weekly", "window": "weekly", "remainingFraction": 0.40, "resetTime": "2026-12-02T08:00:00Z" }
+                    ]
+                }
+            ]
+        });
+        let configs = vec![
+            json!({
+                "label": "Gemini 4 Neon (High)",
+                "modelId": "gemini-4-neon",
+                "quotaInfo": { "remainingFraction": 0.91, "resetTime": "2026-11-28T14:00:00Z" }
+            }),
+            json!({
+                "label": "Gemini 4 Argon",
+                "modelId": "gemini-4-argon",
+                "quotaInfo": { "remainingFraction": 0.48, "resetTime": "2026-12-02T08:00:00Z" }
+            })
+        ];
+
+        let pools = build_quota_pools(Some(&summary), &configs, now_ms);
+        assert_eq!(pools.len(), 2);
+        assert_eq!(pools[0].pool_key, "Gemini");
+        assert_eq!(pools[1].pool_key, "Gemini 4 Argon");
     }
 }

@@ -701,6 +701,44 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
 
   const tsEn = win.__test_renderQuota(tsQuota, { language: 'en', modules: { quota: true }, quota: { resetTimeFormat: 'timestamp' } }, localNowMs);
   assert.ok(tsEn.includes('<div class="ag-tt-quota-sub">Resets on Dec 3, 15:42</div>'));
+
+  // Neutral multi-model dedicated pool renders localized "Dedicated Quota" + hover model list in all 4 languages
+  const dedicatedMultiQuota = {
+    available: true,
+    isStale: false,
+    pools: [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini 模型',
+        isAvailable: true,
+        has5h: true,
+        windows: [{ windowKind: '5h', remainingPct: 88.4, usedPct: 11.6, resetTime: h5Reset }]
+      },
+      {
+        poolKey: 'Dedicated',
+        poolLabel: '专项额度',
+        isAvailable: true,
+        hasLong: true,
+        models: ['Gemini 5 Alpha', 'Gemini 5 Beta'],
+        windows: [{ windowKind: 'weekly', periodDays: 7, remainingPct: 45, usedPct: 55, resetTime: wkReset }]
+      }
+    ]
+  };
+  const dedCn = win.__test_renderQuota(dedicatedMultiQuota, { language: 'zh-CN', modules: { quota: true } }, nowMs);
+  assert.ok(dedCn.includes('专项额度 · 每周限额'));
+  assert.ok(dedCn.includes('title="包含模型：Gemini 5 Alpha, Gemini 5 Beta"'));
+
+  const dedHk = win.__test_renderQuota(dedicatedMultiQuota, { language: 'zh-HK', modules: { quota: true } }, nowMs);
+  assert.ok(dedHk.includes('專項額度 · 每週限額'));
+  assert.ok(dedHk.includes('title="包含模型：Gemini 5 Alpha, Gemini 5 Beta"'));
+
+  const dedJa = win.__test_renderQuota(dedicatedMultiQuota, { language: 'ja', modules: { quota: true } }, nowMs);
+  assert.ok(dedJa.includes('特別枠 · 週次上限'));
+  assert.ok(dedJa.includes('title="対象モデル：Gemini 5 Alpha, Gemini 5 Beta"'));
+
+  const dedEn = win.__test_renderQuota(dedicatedMultiQuota, { language: 'en', modules: { quota: true } }, nowMs);
+  assert.ok(dedEn.includes('Dedicated Quota · Weekly Limit'));
+  assert.ok(dedEn.includes('title="Models: Gemini 5 Alpha, Gemini 5 Beta"'));
 });
 
 test('50-telemetry-ui locates deeply nested side-question header actions container', () => {

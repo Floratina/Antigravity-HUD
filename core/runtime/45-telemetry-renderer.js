@@ -242,10 +242,29 @@
     if (pk === 'Claude & GPT' || pl === 'Claude 与 GPT 模型') {
       return hudT('quota.pool_claude_gpt', null, runtimeCfg);
     }
-    if (!pl || pl === '专项额度') {
+    if (
+      !pl ||
+      pl === '专项额度' ||
+      pl === 'Dedicated Quota' ||
+      pk === 'Dedicated' ||
+      pk.startsWith('Dedicated#') ||
+      pk === 'Dedicated 3P' ||
+      pk.startsWith('Dedicated 3P#')
+    ) {
       return hudT(fallbackKey || 'quota.pool_extra', null, runtimeCfg);
     }
     return pl;
+  }
+
+  function formatQuotaPoolModelsTipHud(pool, runtimeCfg) {
+    if (!pool || !Array.isArray(pool.models) || pool.models.length === 0) return '';
+    const cleaned = [];
+    for (let i = 0; i < pool.models.length; i++) {
+      const m = String(pool.models[i] || '').trim();
+      if (m && cleaned.indexOf(m) === -1) cleaned.push(m);
+    }
+    if (cleaned.length === 0) return '';
+    return hudT('quota.pool_models_tip', [cleaned.join(', ')], runtimeCfg);
   }
 
   function getQuotaPoolWindowsHud(pool) {
@@ -371,7 +390,9 @@
       (o.isSpanFull ? ' is-span-full' : '') +
       '">' +
       '<div class="ag-tt-quota-bar-top">' +
-      '<span class="ag-tt-quota-bar-lbl">' +
+      '<span class="ag-tt-quota-bar-lbl"' +
+      (o.labelTitle ? ' title="' + escapeStatusHtml(o.labelTitle) + '"' : '') +
+      '>' +
       escapeStatusHtml(labelText) +
       '</span>' +
       '<span class="ag-tt-quota-bar-val">' +
@@ -503,6 +524,7 @@
       const ep = extraPools[i].pool;
       const wins = extraPools[i].windows;
       const poolTitle = resolveQuotaPoolTitleHud(ep, 'quota.pool_extra', cfg);
+      const poolModelsTip = formatQuotaPoolModelsTipHud(ep, cfg);
       const isFirstBlock = !primaryHtml && i === 0;
       if (wins.length === 1) {
         const winText = getQuotaWindowLabelHud(wins[0], cfg);
@@ -512,6 +534,7 @@
           '">' +
           renderQuotaBarItemHtml(wins[0], {
             labelOverride: poolTitle + ' · ' + winText,
+            labelTitle: poolModelsTip,
             runtimeCfg: cfg,
             dailyBudget,
             trackAccountUsage,
@@ -524,7 +547,9 @@
           '<div class="ag-tt-quota-fullrow is-multi' +
           (isFirstBlock ? ' is-first' : '') +
           '">' +
-          '<div class="ag-tt-quota-col-hdr">' +
+          '<div class="ag-tt-quota-col-hdr"' +
+          (poolModelsTip ? ' title="' + escapeStatusHtml(poolModelsTip) + '"' : '') +
+          '>' +
           escapeStatusHtml(poolTitle) +
           '</div>' +
           renderQuotaSubgridWindowsHtml(wins, sharedOpts) +

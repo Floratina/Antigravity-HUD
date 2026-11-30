@@ -128,6 +128,7 @@
   "quota.pool_gemini": "Gemini 模型",
   "quota.pool_claude_gpt": "Claude 與 GPT 模型",
   "quota.pool_extra": "專項額度",
+  "quota.pool_models_tip": "包含模型：{0}",
   "quota.win_5h": "5 小時限額",
   "quota.win_daily": "每日限額",
   "quota.win_weekly": "每週限額",

@@ -128,6 +128,7 @@
   "quota.pool_gemini": "Gemini Models",
   "quota.pool_claude_gpt": "Claude & GPT Models",
   "quota.pool_extra": "Dedicated Quota",
+  "quota.pool_models_tip": "Models: {0}",
   "quota.win_5h": "5h Limit",
   "quota.win_daily": "Daily Limit",
   "quota.win_weekly": "Weekly Limit",
