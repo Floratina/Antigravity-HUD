@@ -285,6 +285,7 @@ function buildRealHudRuntimeJs(mode) {
     modules: Object.assign({}, MODULES, { quota: true }),
     typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
     quota: {
+      resetTimeFormat: 'countdown',
       dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] },
       trackAccountUsage: false
     },
@@ -1051,7 +1052,7 @@ ${STUDIO_FONTS_HEAD_HTML}
       window.__ag_hud_runtime_cfg.modules.metrics = true;
       window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
       window.__ag_hud_runtime_cfg.quota = Object.assign(
-        { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+        { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
         state.quotaConfig || {}
       );
       E.MODULES.i18n = stageLang !== 'en';
@@ -1592,7 +1593,7 @@ ${STUDIO_FONTS_HEAD_HTML}
         state.typography || {}
       ),
       quota: Object.assign(
-        { dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+        { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
         state.quota || {}
       ),
       sshHostsCount: Number(state.sshHostsCount) || 0

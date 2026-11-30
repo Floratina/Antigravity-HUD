@@ -668,6 +668,39 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
   const ttEn = win.__test_renderTooltip(sampleStats, { language: 'en', modules: { quota: true } }, proQuota, nowMs);
   assert.ok(ttEn.includes('Current Context'));
   assert.ok(ttEn.includes('Claude &amp; GPT Models') || ttEn.includes('Claude & GPT Models'));
+
+  // Quick preferences drawer includes quota reset time toggle and omits Live Telemetry switch
+  assert.ok(ttEn.includes('data-ag-quota-reset-fmt="countdown"'));
+  assert.ok(ttEn.includes('data-ag-quota-reset-fmt="timestamp"'));
+  assert.ok(!ttEn.includes('data-ag-cfg-mod="metrics"'), 'Live Telemetry switch must not appear in popover quick prefs');
+
+  // Absolute reset timestamp formatting across all 4 locales (zh-HK uses DD/MM day-first order, no title tooltip)
+  const localResetDt = new Date(2026, 11, 3, 15, 42, 0); // Dec 3, 15:42 local
+  const localNowMs = new Date(2026, 10, 30, 12, 0, 0).getTime();
+  const tsQuota = {
+    available: true,
+    isStale: false,
+    pools: [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini 模型',
+        isAvailable: true,
+        hasLong: true,
+        longWindow: { windowKind: 'weekly', periodDays: 7, remainingPct: 55, usedPct: 45, resetMs: localResetDt.getTime() }
+      }
+    ]
+  };
+  const tsCn = win.__test_renderQuota(tsQuota, { language: 'zh-CN', modules: { quota: true }, quota: { resetTimeFormat: 'timestamp' } }, localNowMs);
+  assert.ok(tsCn.includes('<div class="ag-tt-quota-sub">于 12月3日 15:42 重置</div>'));
+
+  const tsHk = win.__test_renderQuota(tsQuota, { language: 'zh-HK', modules: { quota: true }, quota: { resetTimeFormat: 'timestamp' } }, localNowMs);
+  assert.ok(tsHk.includes('<div class="ag-tt-quota-sub">於 03/12 15:42 重設</div>'));
+
+  const tsJa = win.__test_renderQuota(tsQuota, { language: 'ja', modules: { quota: true }, quota: { resetTimeFormat: 'timestamp' } }, localNowMs);
+  assert.ok(tsJa.includes('<div class="ag-tt-quota-sub">12月3日 15:42 にリセット</div>'));
+
+  const tsEn = win.__test_renderQuota(tsQuota, { language: 'en', modules: { quota: true }, quota: { resetTimeFormat: 'timestamp' } }, localNowMs);
+  assert.ok(tsEn.includes('<div class="ag-tt-quota-sub">Resets on Dec 3, 15:42</div>'));
 });
 
 test('50-telemetry-ui locates deeply nested side-question header actions container', () => {

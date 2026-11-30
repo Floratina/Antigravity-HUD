@@ -75,6 +75,7 @@
     quotaPreset: 'pro',          // pro | pro-extra-2 | pro-extra-3 | ultra-5x | ultra-20x | free-monthly | partial-empty | off
     quotaHealth: 'healthy',      // healthy | mixed | warn | crit | exhausted
     quotaStale: false,
+    quotaResetTimeFormat: 'countdown', // countdown | timestamp
     quotaDailyMode: 'even',      // off | even | custom
     quotaTrackAcct: false,
     tps: 68,
@@ -713,6 +714,7 @@
       i18nOn: curLang !== 'en',
       quotaOn: cfg.quotaPreset !== 'off',
       quotaConfig: {
+        resetTimeFormat: cfg.quotaResetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown',
         dailyBudget: {
           enabled: cfg.quotaDailyMode !== 'off',
           mode: cfg.quotaDailyMode === 'custom' ? 'custom' : 'even',
@@ -838,6 +840,13 @@
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">追踪当前账号（家人群组）</span>' +
           '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.quotaTrackAcct ? 'true' : 'false') + '" data-toggle="quotaTrackAcct"><span class="switch-thumb"></span></button>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">重置时间显示</span>' +
+          '<div class="seg">' +
+            '<button type="button" class="seg-btn' + (cfg.quotaResetTimeFormat !== 'timestamp' ? ' is-active' : '') + '" data-quota-reset-fmt="countdown">倒计时</button>' +
+            '<button type="button" class="seg-btn' + (cfg.quotaResetTimeFormat === 'timestamp' ? ' is-active' : '') + '" data-quota-reset-fmt="timestamp">具体时间</button>' +
+          '</div>' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">缓存过期标记（用量 · 缓存）</span>' +
@@ -1031,6 +1040,14 @@
     root.querySelectorAll('[data-quota-daily]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         cfg.quotaDailyMode = btn.getAttribute('data-quota-daily');
+        renderControls();
+        postState();
+      });
+    });
+
+    root.querySelectorAll('[data-quota-reset-fmt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        cfg.quotaResetTimeFormat = btn.getAttribute('data-quota-reset-fmt') === 'timestamp' ? 'timestamp' : 'countdown';
         renderControls();
         postState();
       });
@@ -1233,6 +1250,9 @@
       }
       if (patch.telemetryCacheMode) cfg.cacheMode = patch.telemetryCacheMode;
       if (patch.modules && typeof patch.modules.i18n === 'boolean') cfg.i18nOn = patch.modules.i18n;
+      if (patch.quota && typeof patch.quota.resetTimeFormat === 'string') {
+        cfg.quotaResetTimeFormat = patch.quota.resetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown';
+      }
       renderControls();
       postState();
     },

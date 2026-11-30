@@ -28,6 +28,7 @@
         uiFontSize: 14
       },
       quota: {
+        resetTimeFormat: 'countdown',
         dailyBudget: {
           enabled: false,
           mode: 'even',
@@ -62,6 +63,9 @@
         Object.assign(base.typography, saved.typography);
       }
       if (saved.quota && typeof saved.quota === 'object') {
+        if (saved.quota.resetTimeFormat === 'timestamp' || saved.quota.resetTimeFormat === 'countdown') {
+          base.quota.resetTimeFormat = saved.quota.resetTimeFormat;
+        }
         if (typeof saved.quota.trackAccountUsage === 'boolean') {
           base.quota.trackAccountUsage = saved.quota.trackAccountUsage;
         }
@@ -162,7 +166,8 @@
           '<span class="ctrl-row-label">模型额度监控</span>' +
           '<span class="ctrl-row-val">' +
             (cfg.modules.quota !== false
-              ? (cfg.quota.dailyBudget.enabled
+              ? (cfg.quota.resetTimeFormat === 'timestamp' ? '具体时间 · ' : '倒计时 · ') +
+                (cfg.quota.dailyBudget.enabled
                   ? (cfg.quota.dailyBudget.mode === 'custom' ? '自定义参考线' : '均分参考线')
                   : '无参考线') +
                 (cfg.quota.trackAccountUsage ? ' · 追踪当前账号' : '')
@@ -232,6 +237,9 @@
       if (patch.modules) Object.assign(cfg.modules, patch.modules);
       if (patch.typography) Object.assign(cfg.typography, patch.typography);
       if (patch.quota) {
+        if (patch.quota.resetTimeFormat === 'timestamp' || patch.quota.resetTimeFormat === 'countdown') {
+          cfg.quota.resetTimeFormat = patch.quota.resetTimeFormat;
+        }
         if (typeof patch.quota.trackAccountUsage === 'boolean') {
           cfg.quota.trackAccountUsage = patch.quota.trackAccountUsage;
         }
@@ -267,6 +275,9 @@
           if (liveCfg.modules) snap.modules = Object.assign(snap.modules, liveCfg.modules);
           if (liveCfg.typography) snap.typography = Object.assign(snap.typography, liveCfg.typography);
           if (liveCfg.quota) {
+            if (liveCfg.quota.resetTimeFormat === 'timestamp' || liveCfg.quota.resetTimeFormat === 'countdown') {
+              snap.quota.resetTimeFormat = liveCfg.quota.resetTimeFormat;
+            }
             if (typeof liveCfg.quota.trackAccountUsage === 'boolean') {
               snap.quota.trackAccountUsage = liveCfg.quota.trackAccountUsage;
             }

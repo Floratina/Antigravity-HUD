@@ -24,6 +24,7 @@
     "uiFontSize": 14
   },
   "quota": {
+    "resetTimeFormat": "countdown",
     "dailyBudget": {
       "enabled": false,
       "mode": "even",

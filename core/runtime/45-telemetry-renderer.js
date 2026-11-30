@@ -83,6 +83,26 @@
     return Number.isInteger(fixed1) ? String(fixed1) : fixed1.toFixed(1);
   }
 
+  const HUD_EN_MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function formatQuotaResetTimestampHud(targetMs, runtimeCfg) {
+    const dt = new Date(targetMs);
+    if (!Number.isFinite(dt.getTime())) return '';
+    const lang = getActiveHudLanguage(runtimeCfg);
+    const monthNum = dt.getMonth() + 1;
+    const dayNum = dt.getDate();
+    const hh = String(dt.getHours()).padStart(2, '0');
+    const mm = String(dt.getMinutes()).padStart(2, '0');
+    const monthStr =
+      lang === 'en'
+        ? HUD_EN_MONTH_SHORT[dt.getMonth()] || String(monthNum)
+        : lang === 'zh-HK'
+        ? String(monthNum).padStart(2, '0')
+        : String(monthNum);
+    const dayStr = lang === 'zh-HK' ? String(dayNum).padStart(2, '0') : String(dayNum);
+    return hudT('quota.reset_at', [monthStr, dayStr, hh + ':' + mm], runtimeCfg);
+  }
+
   function formatQuotaCountdownHud(resetTime, resetMs, remainingPct, nowMs, runtimeCfg) {
     const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
     let targetMs = Number.isFinite(Number(resetMs)) && Number(resetMs) > 0 ? Number(resetMs) : 0;
@@ -98,6 +118,14 @@
       return Number(remainingPct) >= 99.9
         ? hudT('quota.full', null, runtimeCfg)
         : hudT('quota.reset_soon', null, runtimeCfg);
+    }
+    const resetFmt =
+      runtimeCfg && runtimeCfg.quota && runtimeCfg.quota.resetTimeFormat === 'timestamp'
+        ? 'timestamp'
+        : 'countdown';
+    if (resetFmt === 'timestamp') {
+      const absStr = formatQuotaResetTimestampHud(targetMs, runtimeCfg);
+      if (absStr) return absStr;
     }
     const totalMin = Math.floor(diffMs / 60000);
     if (totalMin < 1) return hudT('quota.reset_soon', null, runtimeCfg);
@@ -604,7 +632,30 @@
     const curLang = normalizeHudLanguage(cfg.language, cfg.modules && cfg.modules.i18n);
     const curPos = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const curCache = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
-    const metricsOn = !cfg.modules || cfg.modules.metrics !== false;
+    const quotaOn = !cfg.modules || cfg.modules.quota !== false;
+    const curResetFmt =
+      cfg.quota && cfg.quota.resetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown';
+    const resetFmtRowHtml = quotaOn
+      ? '<div class="ag-tt-prefs-row">' +
+        '<span class="ag-tt-prefs-lbl">' +
+        escapeStatusHtml(hudT('prefs.reset_time_label', null, cfg)) +
+        '</span>' +
+        '<span class="ag-hud-seg ag-tt-prefs-seg-lang" role="group" aria-label="' +
+        escapeStatusHtml(hudT('prefs.reset_time_label', null, cfg)) +
+        '">' +
+        '<button type="button" class="ag-hud-seg-btn' +
+        (curResetFmt !== 'timestamp' ? ' is-active' : '') +
+        '" data-ag-quota-reset-fmt="countdown">' +
+        escapeStatusHtml(hudT('prefs.reset_time_countdown', null, cfg)) +
+        '</button>' +
+        '<button type="button" class="ag-hud-seg-btn' +
+        (curResetFmt === 'timestamp' ? ' is-active' : '') +
+        '" data-ag-quota-reset-fmt="timestamp">' +
+        escapeStatusHtml(hudT('prefs.reset_time_timestamp', null, cfg)) +
+        '</button>' +
+        '</span>' +
+        '</div>'
+      : '';
     return (
       '<div class="ag-tt-prefs">' +
       '<div class="ag-tt-prefs-inner">' +
@@ -683,16 +734,7 @@
       '</button>' +
       '</span>' +
       '</div>' +
-      '<div class="ag-tt-prefs-row">' +
-      '<span class="ag-tt-prefs-lbl-wrap"><span class="ag-tt-prefs-lbl">' +
-      escapeStatusHtml(hudT('prefs.metrics_label', null, cfg)) +
-      '</span><span class="ag-tt-prefs-hint">' +
-      escapeStatusHtml(hudT('prefs.metrics_hint', null, cfg)) +
-      '</span></span>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
-      (metricsOn ? 'true' : 'false') +
-      '" data-ag-cfg-mod="metrics"><span class="ag-hud-switch-thumb"></span></button>' +
-      '</div>' +
+      resetFmtRowHtml +
       '</div>' +
       '</div>'
     );

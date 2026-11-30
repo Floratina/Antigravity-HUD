@@ -31,6 +31,7 @@
       if (sum > 0) weights = cleaned;
     }
     return {
+      resetTimeFormat: src.resetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown',
       dailyBudget: {
         enabled: Boolean(db.enabled),
         mode: db.mode === 'custom' ? 'custom' : 'even',
@@ -145,6 +146,10 @@
     if (patch.quota && typeof patch.quota === 'object') {
       const curQuota = getHudQuotaConfig();
       const nextQuota = normalizeHudQuota({
+        resetTimeFormat:
+          typeof patch.quota.resetTimeFormat === 'string'
+            ? patch.quota.resetTimeFormat
+            : curQuota.resetTimeFormat,
         trackAccountUsage:
           typeof patch.quota.trackAccountUsage === 'boolean'
             ? patch.quota.trackAccountUsage
@@ -416,6 +421,17 @@
           sendHudConfigPatch({ typography: nextTypo });
         }
       }
+      return true;
+    }
+
+    const quotaResetFmtBtn = target.closest('[data-ag-quota-reset-fmt]');
+    if (quotaResetFmtBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const fmtVal = quotaResetFmtBtn.getAttribute('data-ag-quota-reset-fmt') === 'timestamp' ? 'timestamp' : 'countdown';
+      sendHudConfigPatch({
+        quota: { resetTimeFormat: fmtVal }
+      });
       return true;
     }
 
@@ -691,6 +707,30 @@
       '">' +
       '<div class="ag-hud-sub-drawer-inner">' +
       '<div class="ag-hud-sub-list">' +
+      '<div class="ag-hud-sub-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.reset_time_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.reset_time_desc')) +
+      '</div>' +
+      '</div>' +
+      '<span class="ag-hud-seg" role="group" aria-label="' +
+      escapeStatusHtml(hudT('settings.reset_time_name')) +
+      '">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (quota.resetTimeFormat !== 'timestamp' ? ' is-active' : '') +
+      '" data-ag-quota-reset-fmt="countdown">' +
+      escapeStatusHtml(hudT('settings.reset_time_countdown')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (quota.resetTimeFormat === 'timestamp' ? ' is-active' : '') +
+      '" data-ag-quota-reset-fmt="timestamp">' +
+      escapeStatusHtml(hudT('settings.reset_time_timestamp')) +
+      '</button>' +
+      '</span>' +
+      '</div>' +
       '<div class="ag-hud-sub-block">' +
       '<div class="ag-hud-sub-row">' +
       '<div class="ag-hud-row-text">' +
@@ -959,6 +999,11 @@
       for (let i = 0; i < quotaDrawers.length; i++) {
         quotaDrawers[i].setAttribute('data-open', quotaOn ? '1' : '0');
         quotaDrawers[i].setAttribute('aria-hidden', quotaOn ? 'false' : 'true');
+      }
+      const resetFmtBtns = root.querySelectorAll('[data-ag-quota-reset-fmt]');
+      for (let i = 0; i < resetFmtBtns.length; i++) {
+        const fv = resetFmtBtns[i].getAttribute('data-ag-quota-reset-fmt');
+        resetFmtBtns[i].classList.toggle('is-active', fv === quota.resetTimeFormat);
       }
       const budgetToggles = root.querySelectorAll('[data-ag-quota-budget-toggle]');
       for (let i = 0; i < budgetToggles.length; i++) {

@@ -58,6 +58,7 @@
       if (sum > 0) weights = cleaned;
     }
     return {
+      resetTimeFormat: src.resetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown',
       dailyBudget: {
         enabled: Boolean(db.enabled),
         mode: db.mode === 'custom' ? 'custom' : 'even',
