@@ -1507,11 +1507,29 @@ impl QuotaWorkerState {
                     win_starts.insert(format!("{}|{}", p.pool_key, w.window_id), start);
                 }
             }
+            // Map internal model IDs (e.g. MODEL_PLACEHOLDER_M*) to pools using clientModelConfigs.
+            let mut id_map: HashMap<String, String> = HashMap::new();
+            for cfg in &client_configs {
+                let raw_key = cfg.pointer("/modelOrAlias/model").and_then(|v| v.as_str()).unwrap_or("");
+                let model_id = cfg.get("modelId").and_then(|v| v.as_str()).unwrap_or("");
+                let label = cfg.get("label").and_then(|v| v.as_str()).unwrap_or("");
+                let combined = format!("{} {} {}", raw_key, model_id, label);
+                if !is_third_party_text(&combined) {
+                    continue;
+                }
+                for id in [raw_key, model_id, label] {
+                    let id = id.trim().to_ascii_lowercase();
+                    if !id.is_empty() {
+                        id_map.insert(id, "Claude & GPT".to_string());
+                    }
+                }
+            }
             let local_map = self.ledger.scan_local_cycle_usage(
                 &self.conversations_dirs,
                 &win_starts,
                 now_ms,
                 &extra_rules,
+                &id_map,
             );
             for p in &mut pools {
                 for w in &mut p.windows {
