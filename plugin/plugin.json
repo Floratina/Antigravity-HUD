@@ -1,7 +1,7 @@
 {
   "name": "agy-hud",
   "displayName": "Antigravity HUD",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Multi-language UI localization (95%+ coverage in zh-CN / zh-HK / ja / en), live session telemetry, quota planning, and typography controls for Antigravity Desktop, powered by a native Rust Sidecar.",
   "logo": "assets/logo.svg"
 }

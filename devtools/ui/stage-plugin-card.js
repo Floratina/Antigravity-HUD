@@ -8,7 +8,7 @@
   function createDefaultCfg() {
     return {
       backend: 'rust-sidecar',
-      version: '2.0.0',
+      version: '2.0.1',
       telemetryCacheMode: 'session',
       telemetryPosition: 'bottom',
       sshHostsCount: 0,
