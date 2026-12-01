@@ -88,14 +88,26 @@ pub struct PoolMatchRule {
 pub fn classify_model_pool_key(
     model_name: &str,
     extra_rules: &[PoolMatchRule],
-    id_map: &HashMap<String, String>,
+    model_aliases: &HashMap<String, String>,
 ) -> String {
-    let lower = model_name.trim().to_ascii_lowercase();
-    // Exact internal-ID mapping (e.g. MODEL_PLACEHOLDER_M26 -> "Claude & GPT") from clientModelConfigs.
-    if let Some(pool) = id_map.get(&lower) {
-        return pool.clone();
+    let norm = model_name.trim().to_ascii_lowercase();
+    // Resolve opaque internal IDs (e.g. MODEL_PLACEHOLDER_M26) to readable names from
+    // clientModelConfigs before running unified pool classification.
+    let lower = model_aliases
+        .get(&norm)
+        .map(|resolved| resolved.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .unwrap_or(norm);
+
+    for rule in extra_rules {
+        if rule
+            .keywords
+            .iter()
+            .any(|kw| !kw.is_empty() && lower.contains(kw))
+        {
+            return rule.pool_key.clone();
+        }
     }
-    // Built-in 3P names take priority: dynamic pool keywords must not steal Claude/GPT traffic.
     if lower.contains("claude")
         || lower.contains("anthropic")
         || lower.contains("sonnet")
@@ -108,15 +120,6 @@ pub fn classify_model_pool_key(
         || lower.contains("3p")
     {
         return "Claude & GPT".to_string();
-    }
-    for rule in extra_rules {
-        if rule
-            .keywords
-            .iter()
-            .any(|kw| !kw.is_empty() && lower.contains(kw))
-        {
-            return rule.pool_key.clone();
-        }
     }
     "Gemini".to_string()
 }
@@ -255,7 +258,7 @@ impl AccountQuotaLedger {
         window_starts_by_key: &HashMap<String, i64>,
         now_ms: i64,
         extra_rules: &[PoolMatchRule],
-        id_map: &HashMap<String, String>,
+        model_aliases: &HashMap<String, String>,
     ) -> HashMap<String, LocalCycleTotals> {
         let mut totals: HashMap<String, LocalCycleTotals> = HashMap::new();
         let min_start_ms = window_starts_by_key.values().copied().min().unwrap_or(now_ms);
@@ -306,7 +309,7 @@ impl AccountQuotaLedger {
                         if st.ts_ms < min_start_ms || st.ts_ms > now_ms + 60_000 {
                             continue;
                         }
-                        let pool = classify_model_pool_key(&st.model_name, extra_rules, id_map);
+                        let pool = classify_model_pool_key(&st.model_name, extra_rules, model_aliases);
                         for (win_key, &win_start) in window_starts_by_key {
                             if let Some((k_pool, _)) = win_key.split_once('|') {
                                 if k_pool == pool && st.ts_ms >= win_start {
@@ -505,16 +508,71 @@ mod tests {
     use std::env;
 
     #[test]
-    fn test_placeholder_id_maps_to_claude_pool() {
-        let mut m = HashMap::new();
-        m.insert("model_placeholder_m26".to_string(), "Claude & GPT".to_string());
-        assert_eq!(classify_model_pool_key("MODEL_PLACEHOLDER_M26", &[], &m), "Claude & GPT");
-        assert_eq!(classify_model_pool_key("MODEL_PLACEHOLDER_M27", &[], &m), "Gemini");
-        // A dynamic pool whose keywords include "claude" must not steal Claude models.
-        let rules = vec![PoolMatchRule { pool_key: "Claude Opus 5.5".into(), keywords: vec!["claude".into(), "opus".into()] }];
-        assert_eq!(classify_model_pool_key("Claude Sonnet 5.5 (Medium)", &rules, &HashMap::new()), "Claude & GPT");
-        let rules = vec![PoolMatchRule { pool_key: "Gemini 4 Neon".into(), keywords: vec!["neon".into()] }];
-        assert_eq!(classify_model_pool_key("Gemini 4 Neon (High)", &rules, &HashMap::new()), "Gemini 4 Neon");
+    fn test_alias_resolution_and_dedicated_pool_classification() {
+        let mut aliases = HashMap::new();
+        aliases.insert(
+            "model_placeholder_m26".to_string(),
+            "Claude Sonnet 5.5 (Medium) claude-sonnet-5-5".to_string(),
+        );
+        aliases.insert(
+            "model_placeholder_m28".to_string(),
+            "Claude Opus 5.5 (XHigh) claude-opus-5-5".to_string(),
+        );
+        aliases.insert(
+            "model_placeholder_m99".to_string(),
+            "Gemini 4 Argon (XHigh) gemini-4-argon".to_string(),
+        );
+
+        let rules = vec![
+            PoolMatchRule {
+                pool_key: "Claude Opus 5.5".into(),
+                keywords: vec!["opus".into()],
+            },
+            PoolMatchRule {
+                pool_key: "Gemini 4 Argon".into(),
+                keywords: vec!["argon".into()],
+            },
+            PoolMatchRule {
+                pool_key: "Gemini 4 Neon".into(),
+                keywords: vec!["neon".into()],
+            },
+        ];
+
+        // Placeholder IDs resolve to readable names before unified pool classification
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M26", &rules, &aliases),
+            "Claude & GPT"
+        );
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M28", &rules, &aliases),
+            "Claude Opus 5.5"
+        );
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M99", &rules, &aliases),
+            "Gemini 4 Argon"
+        );
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M27", &rules, &aliases),
+            "Gemini"
+        );
+
+        // Direct model labels: dedicated 3P and Gemini pools match without stealing sibling models
+        assert_eq!(
+            classify_model_pool_key("Claude Sonnet 5.5 (Medium)", &rules, &aliases),
+            "Claude & GPT"
+        );
+        assert_eq!(
+            classify_model_pool_key("Claude Opus 5.5 (High)", &rules, &aliases),
+            "Claude Opus 5.5"
+        );
+        assert_eq!(
+            classify_model_pool_key("Gemini 4 Neon (High)", &rules, &aliases),
+            "Gemini 4 Neon"
+        );
+        assert_eq!(
+            classify_model_pool_key("Gemini 4 Pro (XHigh)", &rules, &aliases),
+            "Gemini"
+        );
     }
 
     #[test]
@@ -616,4 +674,3 @@ mod tests {
         let _ = fs::remove_file(crate::config::backup_path_for(&tmp_path));
     }
 }
-

@@ -420,7 +420,7 @@ fn normalize_family_label_from_model(label: &str, model_id: &str, raw_key: &str)
     }
 }
 
-fn extract_pool_match_keywords(texts: &[&str], is_third_party_pool: bool) -> Vec<String> {
+fn extract_pool_match_keywords(texts: &[&str]) -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     for text in texts {
@@ -433,6 +433,13 @@ fn extract_pool_match_keywords(texts: &[&str], is_third_party_pool: bool) -> Vec
                 l.as_str(),
                 "gemini"
                     | "google"
+                    | "claude"
+                    | "gpt"
+                    | "openai"
+                    | "anthropic"
+                    | "third"
+                    | "party"
+                    | "partner"
                     | "model"
                     | "models"
                     | "within"
@@ -453,8 +460,10 @@ fn extract_pool_match_keywords(texts: &[&str], is_third_party_pool: bool) -> Vec
                     | "bucket"
                     | "wtu"
                     | "high"
+                    | "xhigh"
                     | "low"
                     | "medium"
+                    | "max"
                     | "fast"
                     | "thinking"
                     | "preview"
@@ -471,20 +480,55 @@ fn extract_pool_match_keywords(texts: &[&str], is_third_party_pool: bool) -> Vec
             if is_stop {
                 continue;
             }
-            if !is_third_party_pool
-                && matches!(
-                    l.as_str(),
-                    "claude" | "gpt" | "openai" | "anthropic" | "third" | "party" | "partner"
-                )
-            {
-                continue;
-            }
             if seen.insert(l.clone()) {
                 out.push(l);
             }
         }
     }
     out
+}
+
+fn build_model_alias_map(client_configs: &[Value]) -> HashMap<String, String> {
+    let mut alias_map: HashMap<String, String> = HashMap::new();
+    for cfg in client_configs {
+        let raw_key = cfg
+            .pointer("/modelOrAlias/model")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let raw_alias = cfg
+            .pointer("/modelOrAlias/alias")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let model_id = cfg
+            .get("modelId")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+        let label = cfg
+            .get("label")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .trim();
+
+        let resolved = match (label.is_empty(), model_id.is_empty()) {
+            (false, false) if !label.eq_ignore_ascii_case(model_id) => {
+                format!("{} {}", label, model_id)
+            }
+            (false, _) => label.to_string(),
+            (true, false) => model_id.to_string(),
+            (true, true) => continue,
+        };
+
+        for key in [raw_key, raw_alias, model_id, label] {
+            let norm_key = key.to_ascii_lowercase();
+            if !norm_key.is_empty() {
+                alias_map.insert(norm_key, resolved.clone());
+            }
+        }
+    }
+    alias_map
 }
 
 #[derive(Clone, Debug)]
@@ -958,7 +1002,7 @@ pub fn build_quota_pools(
             let b_id = b.get("bucketId").and_then(|v| v.as_str()).unwrap_or("");
             let b_name = b.get("displayName").and_then(|v| v.as_str()).unwrap_or("");
             let has_claimed_3p = builders.contains_key("Claude & GPT");
-            let (pool_key, pool_label, is_3p) = classify_pool_identity(
+            let (pool_key, pool_label, _is_3p) = classify_pool_identity(
                 g_name,
                 g_desc,
                 b_id,
@@ -976,7 +1020,7 @@ pub fn build_quota_pools(
             ensure_pool(&mut builders, &mut insertion_order, &pool_key, &pool_label);
             let builder = builders.get_mut(&pool_key).unwrap();
             if pool_key != "Gemini" && pool_key != "Claude & GPT" {
-                let kws = extract_pool_match_keywords(&[&pool_key, &pool_label, g_desc, b_id], is_3p);
+                let kws = extract_pool_match_keywords(&[&pool_key, &pool_label, g_desc, b_id]);
                 builder.add_keywords(kws);
             }
             builder.push_window(make_window_bucket(&norm, win_kind, win_id, win_label));
@@ -1163,7 +1207,7 @@ pub fn build_quota_pools(
                     builder.add_models(&c.labels);
                 }
                 let text_refs: Vec<&str> = c.raw_texts.iter().map(|s| s.as_str()).collect();
-                builder.add_keywords(extract_pool_match_keywords(&text_refs, c.is_third_party));
+                builder.add_keywords(extract_pool_match_keywords(&text_refs));
                 builder.push_window(make_window_bucket(&c.rep, wk, wk.to_string(), None));
             }
         }
@@ -1543,29 +1587,15 @@ impl QuotaWorkerState {
                     win_starts.insert(format!("{}|{}", p.pool_key, w.window_id), start);
                 }
             }
-            // Map internal model IDs (e.g. MODEL_PLACEHOLDER_M*) to pools using clientModelConfigs.
-            let mut id_map: HashMap<String, String> = HashMap::new();
-            for cfg in &client_configs {
-                let raw_key = cfg.pointer("/modelOrAlias/model").and_then(|v| v.as_str()).unwrap_or("");
-                let model_id = cfg.get("modelId").and_then(|v| v.as_str()).unwrap_or("");
-                let label = cfg.get("label").and_then(|v| v.as_str()).unwrap_or("");
-                let combined = format!("{} {} {}", raw_key, model_id, label);
-                if !is_third_party_text(&combined) {
-                    continue;
-                }
-                for id in [raw_key, model_id, label] {
-                    let id = id.trim().to_ascii_lowercase();
-                    if !id.is_empty() {
-                        id_map.insert(id, "Claude & GPT".to_string());
-                    }
-                }
-            }
+            // Resolve internal model IDs (e.g. MODEL_PLACEHOLDER_M*) to readable display labels
+            // and modelIds from clientModelConfigs so all pools (3P and dedicated Gemini) match.
+            let model_aliases = build_model_alias_map(&client_configs);
             let local_map = self.ledger.scan_local_cycle_usage(
                 &self.conversations_dirs,
                 &win_starts,
                 now_ms,
                 &extra_rules,
-                &id_map,
+                &model_aliases,
             );
             for p in &mut pools {
                 for w in &mut p.windows {
@@ -2065,5 +2095,145 @@ mod tests {
         assert_eq!(pools.len(), 2);
         assert_eq!(pools[0].pool_key, "Gemini");
         assert_eq!(pools[1].pool_key, "Gemini 4 Argon");
+    }
+
+    #[test]
+    fn test_dynamic_pool_stopwords_and_generic_model_aliases() {
+        use crate::quota_ledger::classify_model_pool_key;
+
+        let now_ms = parse_iso_ms(Some("2026-11-30T10:00:00Z")).unwrap();
+        let summary = json!({
+            "groups": [
+                {
+                    "displayName": "Gemini Models",
+                    "buckets": [
+                        { "bucketId": "gemini-5h", "window": "5h", "remainingFraction": 0.90, "resetTime": "2026-11-30T14:00:00Z" }
+                    ]
+                },
+                {
+                    "displayName": "Claude and GPT models",
+                    "buckets": [
+                        { "bucketId": "3p-5h", "window": "5h", "remainingFraction": 0.70, "resetTime": "2026-11-30T14:00:00Z" }
+                    ]
+                },
+                {
+                    "displayName": "Claude Opus 5.5",
+                    "description": "Dedicated third-party partner quota for Claude Opus 5.5 (XHigh) (Max)",
+                    "buckets": [
+                        { "bucketId": "3p-claude-opus-5h", "window": "5h", "remainingFraction": 0.50, "resetTime": "2026-11-30T14:00:00Z" }
+                    ]
+                },
+                {
+                    "displayName": "Gemini 4 Argon",
+                    "description": "Models within this group: Gemini 4 Argon (XHigh) (Max)",
+                    "buckets": [
+                        { "bucketId": "gemini-argon-weekly", "window": "weekly", "remainingFraction": 0.60, "resetTime": "2026-12-05T10:00:00Z" }
+                    ]
+                }
+            ]
+        });
+
+        let pools = build_quota_pools(Some(&summary), &[], now_ms);
+        assert_eq!(pools.len(), 4);
+
+        let opus_pool = pools.iter().find(|p| p.pool_key == "Claude Opus 5.5").unwrap();
+        assert_eq!(opus_pool.match_keywords, vec!["opus".to_string()]);
+        for forbidden in [
+            "claude",
+            "gpt",
+            "openai",
+            "anthropic",
+            "third",
+            "party",
+            "partner",
+            "xhigh",
+            "max",
+        ] {
+            assert!(
+                !opus_pool.match_keywords.iter().any(|k| k == forbidden),
+                "unexpected broad/effort keyword '{}' in {:?}",
+                forbidden,
+                opus_pool.match_keywords
+            );
+        }
+
+        let argon_pool = pools.iter().find(|p| p.pool_key == "Gemini 4 Argon").unwrap();
+        assert_eq!(argon_pool.match_keywords, vec!["argon".to_string()]);
+
+        let extra_rules: Vec<PoolMatchRule> = pools
+            .iter()
+            .filter(|p| p.is_available && p.pool_key != "Gemini" && p.pool_key != "Claude & GPT")
+            .map(|p| PoolMatchRule {
+                pool_key: p.pool_key.clone(),
+                keywords: p.match_keywords.clone(),
+            })
+            .collect();
+
+        let configs = vec![
+            json!({
+                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M26" },
+                "modelId": "claude-sonnet-5-5",
+                "label": "Claude Sonnet 5.5 (Medium)"
+            }),
+            json!({
+                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M28" },
+                "modelId": "claude-opus-5-5",
+                "label": "Claude Opus 5.5 (XHigh)"
+            }),
+            json!({
+                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M31" },
+                "modelId": "gpt-5-max",
+                "label": ""
+            }),
+            json!({
+                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M99" },
+                "modelId": "gemini-4-argon-xhigh",
+                "label": "Gemini 4 Argon (XHigh)"
+            }),
+            json!({
+                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M100" },
+                "modelId": "gemini-4-pro-xhigh",
+                "label": "Gemini 4 Pro (XHigh)"
+            }),
+        ];
+        let aliases = build_model_alias_map(&configs);
+
+        // Dynamic 3P pool "Claude Opus 5.5" must NOT steal Claude Sonnet or GPT
+        assert_eq!(
+            classify_model_pool_key("Claude Sonnet 5.5 (Medium)", &extra_rules, &aliases),
+            "Claude & GPT"
+        );
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M26", &extra_rules, &aliases),
+            "Claude & GPT"
+        );
+        // Empty label still falls back to modelId ("gpt-5-max") -> Claude & GPT
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M31", &extra_rules, &aliases),
+            "Claude & GPT"
+        );
+        // Genuine dedicated 3P pool still receives its own calls (both label & placeholder ID)
+        assert_eq!(
+            classify_model_pool_key("Claude Opus 5.5 (XHigh)", &extra_rules, &aliases),
+            "Claude Opus 5.5"
+        );
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M28", &extra_rules, &aliases),
+            "Claude Opus 5.5"
+        );
+        // Dedicated Gemini pool placeholder ID resolves to Gemini 4 Argon
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M99", &extra_rules, &aliases),
+            "Gemini 4 Argon"
+        );
+        // Shared effort tags (XHigh / Max) must never cause cross-pool misattribution
+        assert_eq!(
+            classify_model_pool_key("MODEL_PLACEHOLDER_M100", &extra_rules, &aliases),
+            "Gemini"
+        );
+        assert_eq!(
+            classify_model_pool_key("Gemini 4 Pro (Max)", &extra_rules, &aliases),
+            "Gemini"
+        );
     }
 }
