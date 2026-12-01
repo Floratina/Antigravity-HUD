@@ -85,17 +85,17 @@ pub struct PoolMatchRule {
     pub keywords: Vec<String>,
 }
 
-pub fn classify_model_pool_key(model_name: &str, extra_rules: &[PoolMatchRule]) -> String {
-    let lower = model_name.to_ascii_lowercase();
-    for rule in extra_rules {
-        if rule
-            .keywords
-            .iter()
-            .any(|kw| !kw.is_empty() && lower.contains(kw))
-        {
-            return rule.pool_key.clone();
-        }
+pub fn classify_model_pool_key(
+    model_name: &str,
+    extra_rules: &[PoolMatchRule],
+    id_map: &HashMap<String, String>,
+) -> String {
+    let lower = model_name.trim().to_ascii_lowercase();
+    // Exact internal-ID mapping (e.g. MODEL_PLACEHOLDER_M26 -> "Claude & GPT") from clientModelConfigs.
+    if let Some(pool) = id_map.get(&lower) {
+        return pool.clone();
     }
+    // Built-in 3P names take priority: dynamic pool keywords must not steal Claude/GPT traffic.
     if lower.contains("claude")
         || lower.contains("anthropic")
         || lower.contains("sonnet")
@@ -108,6 +108,15 @@ pub fn classify_model_pool_key(model_name: &str, extra_rules: &[PoolMatchRule]) 
         || lower.contains("3p")
     {
         return "Claude & GPT".to_string();
+    }
+    for rule in extra_rules {
+        if rule
+            .keywords
+            .iter()
+            .any(|kw| !kw.is_empty() && lower.contains(kw))
+        {
+            return rule.pool_key.clone();
+        }
     }
     "Gemini".to_string()
 }
@@ -246,6 +255,7 @@ impl AccountQuotaLedger {
         window_starts_by_key: &HashMap<String, i64>,
         now_ms: i64,
         extra_rules: &[PoolMatchRule],
+        id_map: &HashMap<String, String>,
     ) -> HashMap<String, LocalCycleTotals> {
         let mut totals: HashMap<String, LocalCycleTotals> = HashMap::new();
         let min_start_ms = window_starts_by_key.values().copied().min().unwrap_or(now_ms);
@@ -296,7 +306,7 @@ impl AccountQuotaLedger {
                         if st.ts_ms < min_start_ms || st.ts_ms > now_ms + 60_000 {
                             continue;
                         }
-                        let pool = classify_model_pool_key(&st.model_name, extra_rules);
+                        let pool = classify_model_pool_key(&st.model_name, extra_rules, id_map);
                         for (win_key, &win_start) in window_starts_by_key {
                             if let Some((k_pool, _)) = win_key.split_once('|') {
                                 if k_pool == pool && st.ts_ms >= win_start {
@@ -495,6 +505,19 @@ mod tests {
     use std::env;
 
     #[test]
+    fn test_placeholder_id_maps_to_claude_pool() {
+        let mut m = HashMap::new();
+        m.insert("model_placeholder_m26".to_string(), "Claude & GPT".to_string());
+        assert_eq!(classify_model_pool_key("MODEL_PLACEHOLDER_M26", &[], &m), "Claude & GPT");
+        assert_eq!(classify_model_pool_key("MODEL_PLACEHOLDER_M27", &[], &m), "Gemini");
+        // A dynamic pool whose keywords include "claude" must not steal Claude models.
+        let rules = vec![PoolMatchRule { pool_key: "Claude Opus 5.5".into(), keywords: vec!["claude".into(), "opus".into()] }];
+        assert_eq!(classify_model_pool_key("Claude Sonnet 5.5 (Medium)", &rules, &HashMap::new()), "Claude & GPT");
+        let rules = vec![PoolMatchRule { pool_key: "Gemini 4 Neon".into(), keywords: vec!["neon".into()] }];
+        assert_eq!(classify_model_pool_key("Gemini 4 Neon (High)", &rules, &HashMap::new()), "Gemini 4 Neon");
+    }
+
+    #[test]
     fn test_ledger_self_vs_external_and_refund_attribution() {
         let tmp_path = env::temp_dir().join(format!(
             "agy_hud_ledger_test_{}.json",
@@ -593,3 +616,4 @@ mod tests {
         let _ = fs::remove_file(crate::config::backup_path_for(&tmp_path));
     }
 }
+
