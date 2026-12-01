@@ -21,6 +21,34 @@ use std::thread;
 use std::time::Duration;
 
 const MAX_REQ_BYTES: usize = 64 * 1024;
+const RELEASES_URL: &str = "https://github.com/Floratina/Antigravity-HUD/releases";
+
+fn open_releases_page() -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::process::Command::new("rundll32.exe")
+            .args(["url.dll,FileProtocolHandler", RELEASES_URL])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .is_ok()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(RELEASES_URL)
+            .spawn()
+            .is_ok()
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(RELEASES_URL)
+            .spawn()
+            .is_ok()
+    }
+}
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -385,6 +413,21 @@ fn handle_connection(
                 );
             }
         }
+        ("POST", "/api/open-releases") => {
+            let ok = open_releases_page();
+            let body = if ok {
+                br#"{"ok":true}"#.as_slice()
+            } else {
+                br#"{"ok":false}"#.as_slice()
+            };
+            write_http_response(
+                &mut stream,
+                200,
+                "OK",
+                "application/json; charset=utf-8",
+                body,
+            );
+        }
         _ => {
             write_http_response(
                 &mut stream,
@@ -671,7 +714,9 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   .action-links {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
     margin-top: 10px;
   }
 
@@ -686,7 +731,21 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     color: var(--primary-bg);
     cursor: pointer;
     text-align: left;
+    text-decoration: none;
     transition: opacity 0.14s ease;
+  }
+
+  .settings-link.ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .settings-link.ext-link svg {
+    width: 12px;
+    height: 12px;
+    flex: none;
   }
 
   .settings-link:hover:not(:disabled) {
@@ -992,6 +1051,12 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
 
     <div class="action-links">
       <button type="button" class="settings-link" id="btn-open-settings">转到设置页面</button>
+      <a class="settings-link ext-link" id="link-releases" href="https://github.com/Floratina/Antigravity-HUD/releases" target="_blank" rel="noopener noreferrer">
+        <span id="lbl-link-releases">查看更新</span>
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.5 8.5L8.5 3.5M4.5 3.5H8.5V7.5"></path>
+        </svg>
+      </a>
     </div>
 
     <div class="divider"></div>
@@ -1046,6 +1111,8 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   var btnRelaunchIcon = document.getElementById('btn-relaunch-icon');
   var btnRelaunchText = document.getElementById('btn-relaunch-text');
   var btnOpenSettings = document.getElementById('btn-open-settings');
+  var linkReleases = document.getElementById('link-releases');
+  var lblLinkReleases = document.getElementById('lbl-link-releases');
   var elToast = document.getElementById('hud-toast');
   var elRowsSec = document.getElementById('rows-sec');
   var elLblEngine = document.getElementById('lbl-row-engine');
@@ -1081,6 +1148,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     'aux.btn_relaunch_plain': '重启 Antigravity',
     'aux.btn_relaunching': '正在重启…',
     'aux.btn_open_settings': '转到设置页面',
+    'aux.link_releases': '查看更新',
     'aux.rows_aria': '运行状态',
     'aux.row_engine': '后台服务',
     'aux.val_running': '正在运行',
@@ -1134,6 +1202,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     document.documentElement.setAttribute('lang', curLang || 'zh-CN');
     document.title = auxT('aux.page_title');
     if (btnOpenSettings) btnOpenSettings.textContent = auxT('aux.btn_open_settings');
+    if (lblLinkReleases) lblLinkReleases.textContent = auxT('aux.link_releases');
     if (elRowsSec) elRowsSec.setAttribute('aria-label', auxT('aux.rows_aria'));
     if (elLblEngine) elLblEngine.textContent = auxT('aux.row_engine');
     if (elRowEngine) elRowEngine.textContent = auxT('aux.val_running');
@@ -1357,6 +1426,22 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
         }
       } catch (e) {
         showToast(auxT('aux.toast_open_settings_fail'), 'err', 4000);
+      }
+    });
+  }
+
+  if (linkReleases) {
+    linkReleases.addEventListener('click', async function (e) {
+      e.preventDefault();
+      var url = linkReleases.href;
+      try {
+        var res = await window.__agSidecarFetch('/api/open-releases', { method: 'POST', body: '{}' });
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok || !data.ok) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      } catch (err) {
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
     });
   }

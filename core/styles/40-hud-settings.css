@@ -487,6 +487,39 @@
   background-color: color-mix(in srgb, var(--primary, #2B7FFF) 10%, transparent);
 }
 
+#ag-hud-plugin-card .ag-hud-ext-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: calc(12px * var(--ag-ui-font-scale, 1));
+  font-weight: 450;
+  line-height: 1.35;
+  color: var(--primary, #2B7FFF);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+#ag-hud-plugin-card .ag-hud-ext-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2.5px;
+}
+
+#ag-hud-plugin-card .ag-hud-ext-link:active {
+  opacity: 0.72;
+}
+
+#ag-hud-plugin-card .ag-hud-ext-ico {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
 #ag-hud-plugin-card .ag-hud-sub-row .ag-hud-row-name {
   font-size: calc(12.5px * var(--ag-ui-font-scale, 1));
 }

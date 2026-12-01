@@ -521,10 +521,14 @@
 
   window.__ag_handle_hud_cfg_click = handleHudConfigControlClick;
 
+  const HUD_RELEASES_URL = 'https://github.com/Floratina/Antigravity-HUD/releases';
+
   const AG_ICO_MINUS =
     '<svg class="ag-hud-stepper-ico" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6H9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
   const AG_ICO_PLUS =
     '<svg class="ag-hud-stepper-ico" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.5V9.5M2.5 6H9.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  const AG_ICO_EXT_LINK =
+    '<svg class="ag-hud-ext-ico" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 8.5L8.5 3.5M4.5 3.5H8.5V7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function buildFontStepperHtml(field, label, currentVal) {
     const b = HUD_TYPO_BOUNDS[field];
@@ -934,6 +938,23 @@
       '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
       (customOn ? 'true' : 'false') +
       '" data-ag-cfg-mod="customCss,customJs"><span class="ag-hud-switch-thumb"></span></button>' +
+      '</div>' +
+      '<div class="ag-hud-row">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.updates_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.updates_desc', [verShort])) +
+      '</div>' +
+      '</div>' +
+      '<a class="ag-hud-ext-link" href="' +
+      HUD_RELEASES_URL +
+      '" target="_blank" rel="noopener noreferrer"><span>' +
+      escapeStatusHtml(hudT('settings.updates_link')) +
+      '</span>' +
+      AG_ICO_EXT_LINK +
+      '</a>' +
       '</div>' +
       '</div>'
     );
