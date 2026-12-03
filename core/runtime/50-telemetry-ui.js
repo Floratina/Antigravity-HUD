@@ -213,7 +213,7 @@
       const rect = pill.getBoundingClientRect();
       const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
       const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-      const ttW = tt.offsetWidth || tt.getBoundingClientRect().width || 388;
+      const ttW = tt.offsetWidth || tt.getBoundingClientRect().width || 408;
       const wrap = tt.querySelector('.ag-tt-wrap');
       const isTopbar = pill.getAttribute('data-ag-row-mode') === 'topbar';
 

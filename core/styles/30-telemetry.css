@@ -398,7 +398,7 @@
   position: fixed;
   z-index: 2147483647;
   box-sizing: border-box;
-  width: min(calc(388px * var(--ag-ui-font-scale, 1)), calc(100vw - 24px)) !important;
+  width: min(calc(408px * var(--ag-ui-font-scale, 1)), calc(100vw - 24px)) !important;
   padding: 12px 0 9px !important;
   border-radius: 14px !important;
   background-color: var(--ag-tt-bg) !important;
@@ -858,6 +858,8 @@
   color: var(--ag-tt-ink-3) !important;
   margin-top: 2px !important;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Segmented Progress Bars & Context Channel Breakdown */
@@ -880,13 +882,17 @@
 
 #ag-live-metrics-tooltip .ag-tt-bar-name {
   color: var(--ag-tt-ink) !important;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #ag-live-metrics-tooltip .ag-tt-bar-meta {
   font-size: calc(12px * var(--ag-ui-font-scale, 1)) !important;
   color: var(--ag-tt-ink-2) !important;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 #ag-live-metrics-tooltip .ag-tt-bar-meta strong {
@@ -1061,6 +1067,10 @@
 
 #ag-live-metrics-tooltip .ag-tt-grid-2.ag-tt-none {
   margin-bottom: 0 !important;
+}
+
+#ag-live-metrics-tooltip .ag-tt-grid-2-col {
+  min-width: 0;
 }
 
 #ag-live-metrics-tooltip .ag-tt-grid-2-col:first-child {

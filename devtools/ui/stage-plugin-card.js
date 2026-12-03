@@ -170,7 +170,7 @@
                 (cfg.quota.dailyBudget.enabled
                   ? (cfg.quota.dailyBudget.mode === 'custom' ? '自定义参考线' : '均分参考线')
                   : '无参考线') +
-                (cfg.quota.trackAccountUsage ? ' · 追踪当前账号' : '')
+                (cfg.quota.trackAccountUsage ? ' · 群组额度估算' : '')
               : '关闭') +
           '</span>' +
         '</div>' +

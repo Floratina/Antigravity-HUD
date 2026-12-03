@@ -465,7 +465,7 @@ test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, ind
   assert.ok(html.includes('界面语言'));
   assert.ok(html.includes('模型额度监控'));
   assert.ok(html.includes('周额度每日分配参考线'));
-  assert.ok(html.includes('追踪当前账号的使用额度'));
+  assert.ok(html.includes('估算账号在家人群组中的使用额度'));
 
   // 4-language switching updates HUD card strings & syncs MODULES.i18n
   win.__ag_update_hud_config({ language: 'zh-HK' });
@@ -574,8 +574,37 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
   assert.ok(htmlPro.includes('95% 剩余'));
   assert.ok(htmlPro.includes('ag-tt-quota-tick'), 'Weekly bars must render daily budget ticks when enabled');
   assert.ok(htmlPro.includes('ag-tt-quota-fill-self'), 'Account tracking renders dual self/other segments');
-  assert.ok(htmlPro.includes('本账号约 12%'));
-  assert.ok(htmlPro.includes('群组其他约 14%'));
+  assert.ok(htmlPro.includes('本机约 12%'));
+  assert.ok(htmlPro.includes('其他约 14%'));
+
+  // Baseline-only (pre-tracking) usage must also render under group/others label across all locales
+  const preTrackQuota = {
+    available: true,
+    isStale: false,
+    pools: [
+      {
+        poolKey: 'Gemini',
+        poolLabel: 'Gemini 模型',
+        isAvailable: true,
+        has5h: false,
+        hasLong: true,
+        longWindow: {
+          windowKind: 'weekly',
+          periodDays: 7,
+          remainingPct: 66.3,
+          usedPct: 33.7,
+          resetTime: wkReset,
+          accountUsage: { selfUsedPct: 0, externalUsedPct: 0, baselineUsedPct: 33.7, localTokens: 120, localCalls: 1, externalDetected: false }
+        }
+      }
+    ]
+  };
+  const htmlPreEn = win.__test_renderQuota(preTrackQuota, { language: 'en', modules: { quota: true }, quota: { trackAccountUsage: true } }, nowMs);
+  assert.ok(htmlPreEn.includes('Local ~0% · Others ~33.7%'));
+  const htmlPreJa = win.__test_renderQuota(preTrackQuota, { language: 'ja', modules: { quota: true }, quota: { trackAccountUsage: true } }, nowMs);
+  assert.ok(htmlPreJa.includes('自分 約0% · その他 約33.7%'));
+  const htmlPreHk = win.__test_renderQuota(preTrackQuota, { language: 'zh-HK', modules: { quota: true }, quota: { trackAccountUsage: true } }, nowMs);
+  assert.ok(htmlPreHk.includes('本機約 0% · 其他約 33.7%'));
 
   // Verify custom weights Monday..Sunday sum ticks accurately (6 internal dividers)
   const marks = win.__test_budgetMarks(

@@ -317,9 +317,7 @@
         subPieces.push(hudT('quota.acct_self_approx', [formatQuotaPctHud(selfPct)], cfg));
       }
       if (otherPct >= 0.1) {
-        subPieces.push(
-          hudT(extPct >= 0.1 ? 'quota.acct_group_other' : 'quota.acct_pre_track', [formatQuotaPctHud(otherPct)], cfg)
-        );
+        subPieces.push(hudT('quota.acct_group_other', [formatQuotaPctHud(otherPct)], cfg));
       } else if (localTok > 0) {
         subPieces.push(fmtTokHud(localTok) + ' tok');
       }
