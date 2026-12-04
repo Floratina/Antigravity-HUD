@@ -252,7 +252,7 @@ function buildRealHudRuntimeJs(mode) {
   return `
 /* Live-assembled from real core/runtime/{05,40,45,50,70}-*.js (${mode}) */
 (function () {
-  var PATCH_VERSION = '2.0.1-studio';
+  var PATCH_VERSION = '2.0.2-studio';
   var ENABLED = true;
   var IS_SWARM_PLUGIN_FRAME = ${mode === 'plugin-card' ? 'true' : 'false'};
   var MODULES = {
@@ -275,7 +275,7 @@ function buildRealHudRuntimeJs(mode) {
   window.__ag_cleanup_fns = [];
   window.__ag_hud_runtime_cfg = {
     backend: 'rust-sidecar',
-    version: '2.0.1',
+    version: '2.0.2',
     enabled: true,
     language: 'zh-CN',
     hudI18nLang: 'zh-CN',
@@ -456,7 +456,7 @@ function buildI18nTesterRuntimeJs() {
   );
   return `
 (function () {
-  var PATCH_VERSION = '2.0.1-studio';
+  var PATCH_VERSION = '2.0.2-studio';
   var DEFAULT_EXCLUDE_I18N = 'code, pre';
   var SELECTORS = { excludeI18n: DEFAULT_EXCLUDE_I18N };
   var MODULES = { i18n: false };
@@ -1580,7 +1580,7 @@ ${STUDIO_FONTS_HEAD_HTML}
     var mergedMods = Object.assign({}, E.MODULES, state.modules || {}, { i18n: stageLang !== 'en' });
     window.__ag_hud_runtime_cfg = {
       backend: state.backend || 'rust-sidecar',
-      version: state.version || '2.0.1',
+      version: state.version || '2.0.2',
       enabled: true,
       language: stageLang,
       hudI18nLang: stageLang,
@@ -1660,8 +1660,8 @@ function buildAuxPreloadBridgeJs() {
     return Object.assign({}, HUD_LOCALES_MAP.en || {}, HUD_LOCALES_MAP[lk] || {}, customMap || {});
   }
   var mockState = {
-    version: '2.0.1',
-    patchVersion: '2.0.1-stable-studio',
+    version: '2.0.2',
+    patchVersion: '2.0.2-stable-studio',
     enabled: true,
     language: 'zh-CN',
     hudI18n: resolveAuxHudI18n('zh-CN'),

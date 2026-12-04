@@ -150,7 +150,7 @@ pub fn read_json_object_resilient(path: &Path) -> Result<Value, String> {
     ))
 }
 
-pub const BASE_VERSION: &str = "2.0.1";
+pub const BASE_VERSION: &str = "2.0.2";
 
 pub fn normalize_language(raw: Option<&str>, legacy_i18n_mod: Option<bool>) -> String {
     if let Some(s) = raw {

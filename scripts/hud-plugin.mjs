@@ -941,7 +941,7 @@ function runPack({ skipBuild = false } = {}) {
 
   const pluginSrc = path.join(ROOT_DIR, 'plugin');
   const pkgMeta = JSON.parse(stripUtf8Bom(fs.readFileSync(path.join(pluginSrc, 'plugin.json'), 'utf8')));
-  const ver = String(pkgMeta.version || '2.0.1').trim();
+  const ver = String(pkgMeta.version || '2.0.2').trim();
   const distDir = path.join(ROOT_DIR, 'dist');
   const stageRoot = path.join(distDir, PLUGIN_DIR_NAME);
   const zipName = `agy-hud-v${ver}-${process.platform}-${process.arch}.zip`;
