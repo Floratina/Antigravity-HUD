@@ -288,6 +288,38 @@ test('Dev Studio server serves all live endpoints and round-trips multi-language
     const afterUnskip = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
     assert.equal(afterUnskip[testKey], '新建对话', 'Unskip must restore backed-up Chinese translation');
 
+    // 3b. Clearing a translation without toggling skip must move the key back to untranslated (not skipped, not deleted)
+    const clearKey = 'Toggle Developer Tools';
+    const clearRes = await fetch(base + '/api/i18n/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'zh-CN', ops: [{ action: 'clear', key: clearKey }], autoSync: false })
+    });
+    assert.equal(clearRes.status, 200);
+    const afterClearDict = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(afterClearDict, clearKey),
+      false,
+      'Cleared key must be removed from zh-CN.json rather than written as null'
+    );
+    const afterClearList = await (await fetch(base + '/api/i18n/list?lang=zh-CN')).json();
+    const clearedItem = afterClearList.entries.find((e) => e.key === clearKey);
+    assert.ok(clearedItem, 'Cleared key must remain visible in localization list (even if matching a dynamic attr fallback)');
+    assert.equal(clearedItem.status, 'untranslated', 'Cleared key must return to untranslated status');
+    assert.equal(clearedItem.skipped, false, 'Cleared key must NOT be marked skipped');
+    assert.equal(clearedItem.value, '', 'Cleared key must have empty translation value');
+
+    const restoreClearRes = await fetch(base + '/api/i18n/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lang: 'zh-CN', ops: [{ action: 'add', key: clearKey, value: '切换开发者工具' }], autoSync: false })
+    });
+    assert.equal(restoreClearRes.status, 200);
+    const afterRestoreList = await (await fetch(base + '/api/i18n/list?lang=zh-CN')).json();
+    const restoredItem = afterRestoreList.entries.find((e) => e.key === clearKey);
+    assert.equal(restoredItem.status, 'translated');
+    assert.equal(restoredItem.value, '切换开发者工具');
+
     // 4. Round-trip HUD panel localization save
     const hudSaveRes = await fetch(base + '/api/hud-i18n/save', {
       method: 'POST',

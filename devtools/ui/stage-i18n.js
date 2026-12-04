@@ -236,6 +236,7 @@
             '</div>' +
             '<div class="i18n-bulk-actions">' +
               '<button type="button" class="btn-subtle" id="btn-bulk-case" style="display:none;">批量沿用原译文</button>' +
+              '<button type="button" class="btn-subtle" id="btn-bulk-clear-val" style="display:none;">批量清空译文</button>' +
               '<button type="button" class="btn-subtle" id="btn-bulk-skip">批量设为不翻译</button>' +
               '<button type="button" class="btn-subtle" id="btn-bulk-unskip" style="display:none;">批量取消跳过</button>' +
               '<button type="button" class="btn-subtle" id="btn-bulk-loc">批量改位置…</button>' +
@@ -573,6 +574,15 @@
       syncSelectionDom();
     });
 
+    document.getElementById('btn-bulk-clear-val').addEventListener('click', async function () {
+      var sel = getSelectedSliceItems().filter(function (it) { return !it.skipped && Boolean(String(it.value || '').trim()); });
+      if (!sel.length) return;
+      sel.forEach(function (it) { state.retainedKeys.add(it.key); });
+      var ops = sel.map(function (it) { return { action: 'clear', key: it.key }; });
+      clearSelection();
+      await saveOps(ops, '已清空 ' + ops.length + ' 条译文并恢复为未翻译状态');
+    });
+
     document.getElementById('btn-bulk-skip').addEventListener('click', async function () {
       var sel = getSelectedSliceItems();
       if (!sel.length) return;
@@ -752,14 +762,17 @@
         if (window.StudioApp) window.StudioApp.showToast('请先填写英文原文', 'warn', 2400);
         return;
       }
-      if (!wantSkip && !zh) {
-        if (window.StudioApp) window.StudioApp.showToast('请填写中文译文，或勾选“标记为不翻译”', 'warn', 2400);
-        return;
-      }
       var op = wantSkip
         ? { action: 'skip', key: orig, location: loc, context: ctx }
-        : { action: 'add', key: orig, value: zh, location: loc, context: ctx };
-      var ok2 = await saveOps([op], wantSkip ? '已新增并标记为跳过' : '已新增词条并写入 core/i18n.json');
+        : zh
+        ? { action: 'add', key: orig, value: zh, location: loc, context: ctx }
+        : { action: 'clear', key: orig, location: loc, context: ctx };
+      var msg = wantSkip
+        ? '已新增并标记为跳过'
+        : zh
+        ? '已新增词条并写入 ' + state.fileRel
+        : '已新增至未翻译待处理列表';
+      var ok2 = await saveOps([op], msg);
       if (ok2) modalEl.classList.remove('is-open');
     });
   }
@@ -856,12 +869,14 @@
 
     var selCount = 0;
     var hasSkipped = false;
+    var hasTranslated = false;
     var hasCaseChanged = false;
     currentSlice.forEach(function (it, idx) {
       var checked = state.selectedKeys.has(it.key);
       if (checked) {
         selCount++;
         if (it.skipped) hasSkipped = true;
+        else if (String(it.value || '').trim()) hasTranslated = true;
         if (it.status === 'case-changed' && it.caseMatchVal) hasCaseChanged = true;
       }
       var tr = tbody.querySelector('tr[data-row-idx="' + idx + '"]');
@@ -878,6 +893,8 @@
 
     var cntEl = document.getElementById('i18n-bulk-count');
     if (cntEl) cntEl.textContent = String(selCount);
+    var btnClearVal = document.getElementById('btn-bulk-clear-val');
+    if (btnClearVal) btnClearVal.style.display = hasTranslated ? 'inline-flex' : 'none';
     var btnUnskip = document.getElementById('btn-bulk-unskip');
     if (btnUnskip) btnUnskip.style.display = hasSkipped ? 'inline-flex' : 'none';
     var btnCase = document.getElementById('btn-bulk-case');
@@ -1127,21 +1144,43 @@
       var it = slice[idx];
       if (!it) return;
       var saveBtn = tbody.querySelector('[data-save-btn="' + idx + '"]');
+      var committing = false;
 
       var commitEdit = async function () {
+        if (committing) return;
         var nextVal = ta.value.trim();
         var prevVal = String(it.value || '').trim();
-        if (!nextVal || nextVal === prevVal) {
+        if (nextVal === prevVal) {
           if (saveBtn) saveBtn.style.display = 'none';
           return;
         }
+        if (!nextVal) {
+          if (!prevVal) {
+            if (saveBtn) saveBtn.style.display = 'none';
+            return;
+          }
+          committing = true;
+          state.retainedKeys.add(it.key);
+          var okClear = await saveOps([{ action: 'clear', key: it.key }], '已清空译文，恢复为未翻译状态');
+          if (!okClear) committing = false;
+          return;
+        }
+        committing = true;
         state.retainedKeys.add(it.key);
-        await saveOps([{ action: it.kind === 'static' ? 'update' : 'add', key: it.key, value: nextVal }], '已保存到 ' + state.fileRel);
+        var okSave = await saveOps([{ action: it.kind === 'static' ? 'update' : 'add', key: it.key, value: nextVal }], '已保存到 ' + state.fileRel);
+        if (!okSave) committing = false;
       };
 
       ta.addEventListener('input', function () {
-        var changed = ta.value.trim() !== String(it.value || '').trim();
-        if (saveBtn) saveBtn.style.display = changed ? 'inline' : 'none';
+        var nextTrimmed = ta.value.trim();
+        var prevTrimmed = String(it.value || '').trim();
+        var changed = nextTrimmed !== prevTrimmed;
+        if (saveBtn) {
+          saveBtn.textContent = !nextTrimmed && prevTrimmed
+            ? '清空并设为未翻译 (Ctrl+Enter)'
+            : '保存修改 (Ctrl+Enter)';
+          saveBtn.style.display = changed ? 'inline' : 'none';
+        }
       });
       ta.addEventListener('blur', function () {
         commitEdit();

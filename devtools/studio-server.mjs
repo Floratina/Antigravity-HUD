@@ -2021,17 +2021,18 @@ function getMergedI18nPayload(rawLang = 'zh-CN') {
     const val = hasInTarget ? rawDict[key] : undefined;
     const zhRefVal = zhCnDict[key];
     const zhCnRef = typeof zhRefVal === 'string' && zhRefVal !== key ? zhRefVal : '';
-    const meta = (catalog.entries && catalog.entries[key]) || {
-      location: '通用按钮、状态与弹窗',
-      context: 'Antigravity 界面文本词条',
-      uiRole: '界面文案',
-      lastTranslation: '',
-      lastTranslations: {},
-      edited: false,
-      source: 'dict',
-      liveSeen: false,
-      liveDomContext: ''
-    };
+    const meta = (catalog.entries && catalog.entries[key]) ||
+      (catalog.discovered && catalog.discovered[key]) || {
+        location: '通用按钮、状态与弹窗',
+        context: 'Antigravity 界面文本词条',
+        uiRole: '界面文案',
+        lastTranslation: '',
+        lastTranslations: {},
+        edited: false,
+        source: 'dict',
+        liveSeen: false,
+        liveDomContext: ''
+      };
     const perLocBackup =
       (meta.lastTranslations && typeof meta.lastTranslations[targetLang] === 'string' && meta.lastTranslations[targetLang]) ||
       (targetLang === 'zh-CN' ? meta.lastTranslation || '' : '');
@@ -2114,7 +2115,7 @@ function getMergedI18nPayload(rawLang = 'zh-CN') {
       prunedStaleDiscovered = true;
       continue;
     }
-    if (engine) {
+    if (!meta.cleared && engine) {
       const checkText = engine.test(key, 'text');
       const checkAttr = !checkText.matched ? engine.test(key, 'attr') : checkText;
       if (checkText.matched || checkAttr.matched) {
@@ -2127,7 +2128,8 @@ function getMergedI18nPayload(rawLang = 'zh-CN') {
     }
 
     const caseHit = lowerDict.get(key.toLowerCase()) || null;
-    if (caseHit) caseChangedCount++;
+    const isCaseChanged = Boolean(caseHit && !meta.cleared);
+    if (isCaseChanged) caseChangedCount++;
     else untranslatedCount++;
     if (meta.source === 'server-model') serverDynamicCount++;
     const loc = meta.location || classifyLocation(key, '');
@@ -2137,14 +2139,14 @@ function getMergedI18nPayload(rawLang = 'zh-CN') {
       value: '',
       zhCnRef: '',
       skipped: false,
-      status: caseHit ? 'case-changed' : 'untranslated',
+      status: isCaseChanged ? 'case-changed' : 'untranslated',
       caseMatchKey: caseHit ? caseHit.key : '',
       caseMatchVal: caseHit ? caseHit.val : '',
       location: loc,
       context: meta.context || detectUiRoleAndContext(key, '', loc).context,
       uiRole: meta.uiRole || '实时采集',
       source: meta.source || 'discovered',
-      lastTranslation: caseHit ? caseHit.val : '',
+      lastTranslation: isCaseChanged ? caseHit.val : '',
       liveSeen: Boolean(meta.liveSeen),
       liveDomContext: meta.liveDomContext || '',
       kind: 'discovered'
@@ -2281,7 +2283,61 @@ function applyI18nSaveOps(ops, { lang = 'zh-CN', autoSync = false } = {}) {
     const key = String(op.key || '').trim();
     if (!key || key.startsWith('_')) continue;
 
-    if (op.action === 'update' || op.action === 'add') {
+    if (op.action === 'clear' || ((op.action === 'update' || op.action === 'add') && !String(op.value ?? '').trim())) {
+      if (Object.prototype.hasOwnProperty.call(rawDict, key)) {
+        delete rawDict[key];
+        dictChanged = true;
+      }
+      const prevMeta = catalog.entries[key] || catalog.discovered[key] || {};
+      const nextLastMap = Object.assign({}, prevMeta.lastTranslations || {});
+      delete nextLastMap[targetLang];
+      const loc = op.location || prevMeta.location || classifyLocation(key, '');
+      const autoDetail = detectUiRoleAndContext(key, '', loc);
+
+      if (targetLang === 'zh-CN') {
+        catalog.discovered[key] = {
+          location: loc,
+          context: op.context || prevMeta.context || autoDetail.context,
+          uiRole: prevMeta.uiRole || autoDetail.uiRole || '界面文案',
+          source:
+            prevMeta.source && prevMeta.source !== 'dict' && prevMeta.source !== 'manual'
+              ? prevMeta.source
+              : 'discovered',
+          edited: Boolean(op.location || op.context || prevMeta.edited),
+          liveSeen: Boolean(prevMeta.liveSeen),
+          firstSeenAt: prevMeta.firstSeenAt || new Date().toISOString(),
+          liveDomContext: prevMeta.liveDomContext || '',
+          lastTranslations: nextLastMap,
+          cleared: true
+        };
+        if (catalog.entries[key]) {
+          delete catalog.entries[key];
+        }
+        catChanged = true;
+      } else {
+        if (catalog.entries[key]) {
+          catalog.entries[key].lastTranslations = nextLastMap;
+          catChanged = true;
+        } else {
+          const zhCnDict = readJsonSafe(I18N_PATH, {});
+          if (!Object.prototype.hasOwnProperty.call(zhCnDict, key)) {
+            catalog.discovered[key] = {
+              location: loc,
+              context: op.context || prevMeta.context || autoDetail.context,
+              uiRole: prevMeta.uiRole || autoDetail.uiRole || '界面文案',
+              source: prevMeta.source || 'discovered',
+              edited: Boolean(op.location || op.context || prevMeta.edited),
+              liveSeen: Boolean(prevMeta.liveSeen),
+              firstSeenAt: prevMeta.firstSeenAt || new Date().toISOString(),
+              liveDomContext: prevMeta.liveDomContext || '',
+              lastTranslations: nextLastMap,
+              cleared: true
+            };
+            catChanged = true;
+          }
+        }
+      }
+    } else if (op.action === 'update' || op.action === 'add') {
       const nextVal = String(op.value ?? '');
       if (!nextVal.trim()) continue;
       rawDict[key] = nextVal;
@@ -2351,7 +2407,14 @@ function applyI18nSaveOps(ops, { lang = 'zh-CN', autoSync = false } = {}) {
             location: prevMeta.location || '通用按钮、状态与弹窗',
             context: prevMeta.context || '已取消跳过，等待填写译文',
             uiRole: prevMeta.uiRole || '界面文案',
-            liveDomContext: prevMeta.liveDomContext || ''
+            source:
+              prevMeta.source && prevMeta.source !== 'dict' && prevMeta.source !== 'manual'
+                ? prevMeta.source
+                : 'discovered',
+            edited: Boolean(prevMeta.edited),
+            liveSeen: Boolean(prevMeta.liveSeen),
+            liveDomContext: prevMeta.liveDomContext || '',
+            cleared: true
           };
           delete catalog.entries[key];
           catChanged = true;
