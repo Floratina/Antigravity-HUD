@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T05:56:04.358Z",
+  "generatedAt": "2026-12-04T06:42:43.176Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -546,11 +546,11 @@
       "location": "账户、登录与套餐",
       "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "注销",
+      "lastTranslation": "退出登录",
       "lastTranslations": {
-        "zh-CN": "注销",
+        "zh-CN": "退出登录",
         "zh-HK": "登出",
-        "ja": "ログアウト"
+        "ja": "サインアウト"
       },
       "edited": false,
       "source": "dict",
@@ -12332,7 +12332,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Just now": {
@@ -13202,7 +13202,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Cannot revert this message": {
@@ -39159,11 +39159,11 @@
       "location": "账户、登录与套餐",
       "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "切换帐户需先在以下位置注销：",
+      "lastTranslation": "切换帐户需先在以下位置退出登录：",
       "lastTranslations": {
-        "zh-CN": "切换帐户需先在以下位置注销：",
+        "zh-CN": "切换帐户需先在以下位置退出登录：",
         "zh-HK": "切換帳戶需先在以下位置登出：",
-        "ja": "アカウントを切り替えるには、次からログアウトしてください："
+        "ja": "アカウントを切り替えるには、次からサインアウトしてください："
       },
       "edited": false,
       "source": "dict",
@@ -44502,9 +44502,9 @@
       "location": "账户、登录与套餐",
       "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
       "uiRole": "按钮 / 菜单项",
-      "lastTranslation": "注销",
+      "lastTranslation": "退出登录",
       "lastTranslations": {
-        "zh-CN": "注销",
+        "zh-CN": "退出登录",
         "zh-HK": "登出",
         "ja": "サインアウト"
       },
@@ -44922,9 +44922,9 @@
       "location": "账户、登录与套餐",
       "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "当前使用环境凭据登录，无法在应用内注销。",
+      "lastTranslation": "当前使用环境凭据登录，无法在应用内退出登录。",
       "lastTranslations": {
-        "zh-CN": "当前使用环境凭据登录，无法在应用内注销。",
+        "zh-CN": "当前使用环境凭据登录，无法在应用内退出登录。",
         "zh-HK": "目前使用環境憑證登入，無法在應用程式內登出。",
         "ja": "環境認証情報でログインしているため、アプリからサインアウトできません。"
       },
@@ -44937,10 +44937,10 @@
       "location": "远程控制、SSH 与 WSL",
       "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "无法在远程控制中注销，请在本地桌面应用中执行注销。",
+      "lastTranslation": "无法在远程控制中退出登录，请在本地桌面应用中退出登录。",
       "lastTranslations": {
-        "zh-CN": "无法在远程控制中注销，请在本地桌面应用中执行注销。",
-        "zh-HK": "無法在遠端控制中登出，請在本機桌面應用程式中執行登出。",
+        "zh-CN": "无法在远程控制中退出登录，请在本地桌面应用中退出登录。",
+        "zh-HK": "無法在遠端控制中登出，請在本機桌面應用程式中登出。",
         "ja": "リモートコントロールからはサインアウトできません。ローカルのアプリからサインアウトしてください。"
       },
       "edited": false,
@@ -44973,7 +44973,7 @@
       },
       "edited": false,
       "source": "dom-engine",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "输入框与底部工具栏 <span> · #holiday-frost-dismiss-button"
     },
     "Hide Seasonal Touches": {
@@ -44986,7 +44986,7 @@
       },
       "edited": false,
       "source": "dom-engine",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "输入框与底部工具栏 <button> · #holiday-frost-dismiss-button（属性 aria-label）"
     },
     "Low": {
@@ -52086,6 +52086,2252 @@
       "source": "bundle-diff",
       "liveSeen": false,
       "liveDomContext": ""
+    },
+    "api.example.com, *.example.com": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "MY_API_KEY": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "APP_ENV": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "APP_ENV=production": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "MY_API_KEY=secret_...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "X-API-Key": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Authorization": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "api_key": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "api-user": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Bearer": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Basic": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cookie": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "tune": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "filter_list": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud Agents": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "云端智能体",
+      "lastTranslations": {
+        "zh-CN": "云端智能体",
+        "zh-HK": "雲端智能體",
+        "ja": "クラウドエージェント"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Remote Agents": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "远程智能体",
+      "lastTranslations": {
+        "zh-CN": "远程智能体",
+        "zh-HK": "遠端智能體",
+        "ja": "リモートエージェント"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud Agents Data": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "云端智能体数据",
+      "lastTranslations": {
+        "zh-CN": "云端智能体数据",
+        "zh-HK": "雲端智能體數據",
+        "ja": "クラウドエージェントのデータ"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Delete all Cloud Agents data": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "删除全部云端智能体数据",
+      "lastTranslations": {
+        "zh-CN": "删除全部云端智能体数据",
+        "zh-HK": "刪除全部雲端智能體數據",
+        "ja": "すべてのクラウドエージェントデータを削除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Delete All Cloud Agents Data?": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的弹窗确认标题、调研问题或交互询问文案",
+      "uiRole": "确认提问 / 引导",
+      "lastTranslation": "要删除全部云端智能体数据吗？",
+      "lastTranslations": {
+        "zh-CN": "要删除全部云端智能体数据吗？",
+        "zh-HK": "要刪除全部雲端智能體數據嗎？",
+        "ja": "すべてのクラウドエージェントのデータを削除しますか？"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Permanently delete your cloud conversations, projects, scheduled tasks, connected plugins and settings. Data in the desktop app and your Google account are not affected.": {
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "云端对话、项目、计划任务、已连接插件及设置将被永久删除，桌面应用与 Google 帐户数据不受影响。",
+      "lastTranslations": {
+        "zh-CN": "云端对话、项目、计划任务、已连接插件及设置将被永久删除，桌面应用与 Google 帐户数据不受影响。",
+        "zh-HK": "雲端對話、項目、計劃任務、已連結插件及設定將被永久刪除，桌面應用程式與 Google 帳戶數據不受影響。",
+        "ja": "クラウドの会話、プロジェクト、スケジュール済タスク、連携プラグイン、設定を完全に削除します。デスクトップアプリと Google アカウントのデータには影響しません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud Conversations": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "云端对话",
+      "lastTranslations": {
+        "zh-CN": "云端对话",
+        "zh-HK": "雲端對話",
+        "ja": "クラウドの会話"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Remote Conversations": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "远程对话",
+      "lastTranslations": {
+        "zh-CN": "远程对话",
+        "zh-HK": "遠端對話",
+        "ja": "リモートの会話"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud Permissions": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "云端权限",
+      "lastTranslations": {
+        "zh-CN": "云端权限",
+        "zh-HK": "雲端權限",
+        "ja": "クラウドの権限"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud only": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "仅限云端",
+      "lastTranslations": {
+        "zh-CN": "仅限云端",
+        "zh-HK": "僅限雲端",
+        "ja": "クラウドのみ"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "云端项目",
+      "lastTranslations": {
+        "zh-CN": "云端项目",
+        "zh-HK": "雲端項目",
+        "ja": "クラウドプロジェクト"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Remote Project": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "远程项目",
+      "lastTranslations": {
+        "zh-CN": "远程项目",
+        "zh-HK": "遠端項目",
+        "ja": "リモートプロジェクト"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The cloud workspace is not running": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "云端工作区未运行",
+      "lastTranslations": {
+        "zh-CN": "云端工作区未运行",
+        "zh-HK": "雲端工作區未執行",
+        "ja": "クラウドワークスペースが実行されていません"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The remote workspace is not running": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "远程工作区未运行",
+      "lastTranslations": {
+        "zh-CN": "远程工作区未运行",
+        "zh-HK": "遠端工作區未執行",
+        "ja": "リモートワークスペースが実行されていません"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Configure global network secrets and environment variables for your remote environments.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "为远程环境配置全局网络密钥与环境变量。",
+      "lastTranslations": {
+        "zh-CN": "为远程环境配置全局网络密钥与环境变量。",
+        "zh-HK": "為遠端環境配置全局網絡密鑰與環境變數。",
+        "ja": "リモート環境用のグローバルなネットワークシークレットと環境変数を設定します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Configure global network secrets for your cloud environments.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "为云端环境配置全局网络密钥。",
+      "lastTranslations": {
+        "zh-CN": "为云端环境配置全局网络密钥。",
+        "zh-HK": "為雲端環境配置全局網絡密鑰。",
+        "ja": "クラウド環境用のグローバルなネットワークシークレットを設定します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Configure global network secrets for your remote environments.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "为远程环境配置全局网络密钥。",
+      "lastTranslations": {
+        "zh-CN": "为远程环境配置全局网络密钥。",
+        "zh-HK": "為遠端環境配置全局網絡密鑰。",
+        "ja": "リモート環境用のグローバルなネットワークシークレットを設定します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Search Cloud…": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "uiRole": "输入框占位符",
+      "lastTranslation": "搜索云端…",
+      "lastTranslations": {
+        "zh-CN": "搜索云端…",
+        "zh-HK": "搜尋雲端…",
+        "ja": "クラウドを検索…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Search Remote…": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "uiRole": "输入框占位符",
+      "lastTranslation": "搜索远程…",
+      "lastTranslations": {
+        "zh-CN": "搜索远程…",
+        "zh-HK": "搜尋遠端…",
+        "ja": "リモートを検索…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Clone from Cloud": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "从云端克隆",
+      "lastTranslations": {
+        "zh-CN": "从云端克隆",
+        "zh-HK": "從雲端複製",
+        "ja": "クラウドからクローン"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Open in Cloud": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "在云端打开",
+      "lastTranslations": {
+        "zh-CN": "在云端打开",
+        "zh-HK": "在雲端開啟",
+        "ja": "クラウドで開く"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Your Cloud setting": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "您的云端设置",
+      "lastTranslations": {
+        "zh-CN": "您的云端设置",
+        "zh-HK": "您的雲端設定",
+        "ja": "クラウド設定"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Messaging subagents isn't supported in cloud conversations yet.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "云端对话暂不支持向子智能体发送消息。",
+      "lastTranslations": {
+        "zh-CN": "云端对话暂不支持向子智能体发送消息。",
+        "zh-HK": "雲端對話暫不支援向子智能體傳送訊息。",
+        "ja": "クラウドの会話ではサブエージェントへのメッセージ送信にまだ対応していません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Messaging subagents isn't supported in remote conversations yet.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "远程对话暂不支持向子智能体发送消息。",
+      "lastTranslations": {
+        "zh-CN": "远程对话暂不支持向子智能体发送消息。",
+        "zh-HK": "遠端對話暫不支援向子智能體傳送訊息。",
+        "ja": "リモートの会話ではサブエージェントへのメッセージ送信にまだ対応していません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cloud agents are busy": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "云端智能体正忙",
+      "lastTranslations": {
+        "zh-CN": "云端智能体正忙",
+        "zh-HK": "雲端智能體正忙",
+        "ja": "クラウドエージェントが混雑しています"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to create cloud project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "创建云端项目失败",
+      "lastTranslations": {
+        "zh-CN": "创建云端项目失败",
+        "zh-HK": "建立雲端項目失敗",
+        "ja": "クラウドプロジェクトの作成に失敗しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "No cloud projects": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "暂无云端项目",
+      "lastTranslations": {
+        "zh-CN": "暂无云端项目",
+        "zh-HK": "暫無雲端項目",
+        "ja": "クラウドプロジェクトはありません"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "No cloud workspaces": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "暂无云端工作区",
+      "lastTranslations": {
+        "zh-CN": "暂无云端工作区",
+        "zh-HK": "暫無雲端工作區",
+        "ja": "クラウドワークスペースはありません"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "No remote projects": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "暂无远程项目",
+      "lastTranslations": {
+        "zh-CN": "暂无远程项目",
+        "zh-HK": "暫無遠端項目",
+        "ja": "リモートプロジェクトはありません"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "No remote workspaces": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "暂无远程工作区",
+      "lastTranslations": {
+        "zh-CN": "暂无远程工作区",
+        "zh-HK": "暫無遠端工作區",
+        "ja": "リモートワークスペースはありません"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Pin Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "固定项目",
+      "lastTranslations": {
+        "zh-CN": "固定项目",
+        "zh-HK": "固定項目",
+        "ja": "プロジェクトをピン留め"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #group-header-pin-item"
+    },
+    "Unpin Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "取消固定项目",
+      "lastTranslations": {
+        "zh-CN": "取消固定项目",
+        "zh-HK": "取消固定項目",
+        "ja": "プロジェクトのピン留めを解除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Pin Workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "固定工作区",
+      "lastTranslations": {
+        "zh-CN": "固定工作区",
+        "zh-HK": "固定工作區",
+        "ja": "ワークスペースをピン留め"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Unpin Workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "取消固定工作区",
+      "lastTranslations": {
+        "zh-CN": "取消固定工作区",
+        "zh-HK": "取消固定工作區",
+        "ja": "ワークスペースのピン留めを解除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Pin Entire Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "固定整个项目",
+      "lastTranslations": {
+        "zh-CN": "固定整个项目",
+        "zh-HK": "固定整個項目",
+        "ja": "プロジェクト全体をピン留め"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #conversation-pin-workspace-menu-item"
+    },
+    "Pin Entire Workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "固定整个工作区",
+      "lastTranslations": {
+        "zh-CN": "固定整个工作区",
+        "zh-HK": "固定整個工作區",
+        "ja": "ワークスペース全体をピン留め"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Copy Project Name": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "复制项目名称",
+      "lastTranslations": {
+        "zh-CN": "复制项目名称",
+        "zh-HK": "複製項目名稱",
+        "ja": "プロジェクト名をコピー"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <span> · #group-header-copy-item"
+    },
+    "Copy Workspace Name": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "复制工作区名称",
+      "lastTranslations": {
+        "zh-CN": "复制工作区名称",
+        "zh-HK": "複製工作區名稱",
+        "ja": "ワークスペース名をコピー"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Archive Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "归档项目",
+      "lastTranslations": {
+        "zh-CN": "归档项目",
+        "zh-HK": "歸檔項目",
+        "ja": "プロジェクトをアーカイブ"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Delete Workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "删除工作区",
+      "lastTranslations": {
+        "zh-CN": "删除工作区",
+        "zh-HK": "刪除工作區",
+        "ja": "ワークスペースを削除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Delete workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "删除工作区",
+      "lastTranslations": {
+        "zh-CN": "删除工作区",
+        "zh-HK": "刪除工作區",
+        "ja": "ワークスペースを削除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Duplicate project name": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "项目名称重复",
+      "lastTranslations": {
+        "zh-CN": "项目名称重复",
+        "zh-HK": "項目名稱重複",
+        "ja": "プロジェクト名が重複しています"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Duplicate workspace name": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "工作区名称重复",
+      "lastTranslations": {
+        "zh-CN": "工作区名称重复",
+        "zh-HK": "工作區名稱重複",
+        "ja": "ワークスペース名が重複しています"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Edit workspace name": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "编辑工作区名称",
+      "lastTranslations": {
+        "zh-CN": "编辑工作区名称",
+        "zh-HK": "編輯工作區名稱",
+        "ja": "ワークスペース名を編集"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage project folders.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "管理项目文件夹。",
+      "lastTranslations": {
+        "zh-CN": "管理项目文件夹。",
+        "zh-HK": "管理項目資料夾。",
+        "ja": "プロジェクトのフォルダを管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage workspace folders.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "管理工作区文件夹。",
+      "lastTranslations": {
+        "zh-CN": "管理工作区文件夹。",
+        "zh-HK": "管理工作區資料夾。",
+        "ja": "ワークスペースのフォルダを管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage project resources.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "管理项目资源。",
+      "lastTranslations": {
+        "zh-CN": "管理项目资源。",
+        "zh-HK": "管理項目資源。",
+        "ja": "プロジェクトのリソースを管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage workspace resources.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "管理工作区资源。",
+      "lastTranslations": {
+        "zh-CN": "管理工作区资源。",
+        "zh-HK": "管理工作區資源。",
+        "ja": "ワークスペースのリソースを管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage workspace folders, agent settings, and permissions.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "管理工作区文件夹、智能体设置与权限。",
+      "lastTranslations": {
+        "zh-CN": "管理工作区文件夹、智能体设置与权限。",
+        "zh-HK": "管理工作區資料夾、智能體設定與權限。",
+        "ja": "ワークスペースのフォルダ、エージェント設定、権限を管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage project resources, agent settings, and permissions.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "管理项目资源、智能体设置与权限。",
+      "lastTranslations": {
+        "zh-CN": "管理项目资源、智能体设置与权限。",
+        "zh-HK": "管理項目資源、智能體設定與權限。",
+        "ja": "プロジェクトのリソース、エージェント設定、権限を管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage workspace resources, agent settings, and permissions.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "管理工作区资源、智能体设置与权限。",
+      "lastTranslations": {
+        "zh-CN": "管理工作区资源、智能体设置与权限。",
+        "zh-HK": "管理工作區資源、智能體設定與權限。",
+        "ja": "ワークスペースのリソース、エージェント設定、権限を管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage workspace folders and settings.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "管理工作区文件夹与设置。",
+      "lastTranslations": {
+        "zh-CN": "管理工作区文件夹与设置。",
+        "zh-HK": "管理工作區資料夾與設定。",
+        "ja": "ワークスペースのフォルダと設定を管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage project resources and settings.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "管理项目资源与设置。",
+      "lastTranslations": {
+        "zh-CN": "管理项目资源与设置。",
+        "zh-HK": "管理項目資源與設定。",
+        "ja": "プロジェクトのリソースと設定を管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage workspace resources and settings.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "管理工作区资源与设置。",
+      "lastTranslations": {
+        "zh-CN": "管理工作区资源与设置。",
+        "zh-HK": "管理工作區資源與設定。",
+        "ja": "ワークスペースのリソースと設定を管理します。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "this project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "此项目",
+      "lastTranslations": {
+        "zh-CN": "此项目",
+        "zh-HK": "此項目",
+        "ja": "このプロジェクト"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "this workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "此工作区",
+      "lastTranslations": {
+        "zh-CN": "此工作区",
+        "zh-HK": "此工作區",
+        "ja": "このワークスペース"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Creating project…": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作进行中提示文案，任务完成后自动消失或切换",
+      "uiRole": "加载 / 进度状态",
+      "lastTranslation": "正在创建项目…",
+      "lastTranslations": {
+        "zh-CN": "正在创建项目…",
+        "zh-HK": "正在建立項目…",
+        "ja": "プロジェクトを作成中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Creating workspace…": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作进行中提示文案，任务完成后自动消失或切换",
+      "uiRole": "加载 / 进度状态",
+      "lastTranslation": "正在创建工作区…",
+      "lastTranslations": {
+        "zh-CN": "正在创建工作区…",
+        "zh-HK": "正在建立工作區…",
+        "ja": "ワークスペースを作成中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "New Project...": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "新建项目…",
+      "lastTranslations": {
+        "zh-CN": "新建项目…",
+        "zh-HK": "新增項目…",
+        "ja": "新しいプロジェクト…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "New Workspace...": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "新建工作区…",
+      "lastTranslations": {
+        "zh-CN": "新建工作区…",
+        "zh-HK": "新增工作區…",
+        "ja": "新しいワークスペース…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Remove from Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "从项目中移除",
+      "lastTranslations": {
+        "zh-CN": "从项目中移除",
+        "zh-HK": "從項目中移除",
+        "ja": "プロジェクトから削除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Remove from Workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "从工作区中移除",
+      "lastTranslations": {
+        "zh-CN": "从工作区中移除",
+        "zh-HK": "從工作區中移除",
+        "ja": "ワークスペースから削除"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Move to Project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "移动到项目",
+      "lastTranslations": {
+        "zh-CN": "移动到项目",
+        "zh-HK": "移動至項目",
+        "ja": "プロジェクトに移動"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Move to Workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "移动到工作区",
+      "lastTranslations": {
+        "zh-CN": "移动到工作区",
+        "zh-HK": "移動至工作區",
+        "ja": "ワークスペースに移動"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The selected project can't be found. Pick another project from the project selector to send.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "未找到所选项目，请从项目选择器中改选其他项目后再发送。",
+      "lastTranslations": {
+        "zh-CN": "未找到所选项目，请从项目选择器中改选其他项目后再发送。",
+        "zh-HK": "找不到所選項目，請從項目選擇器中改選其他項目後再傳送。",
+        "ja": "選択されたプロジェクトが見つかりません。プロジェクトセレクターから別のプロジェクトを選択して送信してください。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The selected workspace can't be found. Pick another workspace from the workspace selector to send.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "未找到所选工作区，请从工作区选择器中改选其他工作区后再发送。",
+      "lastTranslations": {
+        "zh-CN": "未找到所选工作区，请从工作区选择器中改选其他工作区后再发送。",
+        "zh-HK": "找不到所選工作區，請從工作區選擇器中改選其他工作區後再傳送。",
+        "ja": "選択されたワークスペースが見つかりません。ワークスペースセレクターから別のワークスペースを選択して送信してください。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Opens the New Conversation screen for this workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "打开此工作区的新建对话界面",
+      "lastTranslations": {
+        "zh-CN": "打开此工作区的新建对话界面",
+        "zh-HK": "開啟此工作區的新增對話畫面",
+        "ja": "このワークスペースの新しい会話画面を開きます"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Project archived": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "项目已归档",
+      "lastTranslations": {
+        "zh-CN": "项目已归档",
+        "zh-HK": "項目已歸檔",
+        "ja": "プロジェクトをアーカイブしました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Workspace archived": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "工作区已归档",
+      "lastTranslations": {
+        "zh-CN": "工作区已归档",
+        "zh-HK": "工作區已歸檔",
+        "ja": "ワークスペースをアーカイブしました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to archive project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "归档项目失败",
+      "lastTranslations": {
+        "zh-CN": "归档项目失败",
+        "zh-HK": "歸檔項目失敗",
+        "ja": "プロジェクトのアーカイブに失敗しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to archive workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "归档工作区失败",
+      "lastTranslations": {
+        "zh-CN": "归档工作区失败",
+        "zh-HK": "歸檔工作區失敗",
+        "ja": "ワークスペースのアーカイブに失敗しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Project deleted": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "项目已删除",
+      "lastTranslations": {
+        "zh-CN": "项目已删除",
+        "zh-HK": "項目已刪除",
+        "ja": "プロジェクトを削除しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Workspace deleted": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "工作区已删除",
+      "lastTranslations": {
+        "zh-CN": "工作区已删除",
+        "zh-HK": "工作區已刪除",
+        "ja": "ワークスペースを削除しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to delete project": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "删除项目失败",
+      "lastTranslations": {
+        "zh-CN": "删除项目失败",
+        "zh-HK": "刪除項目失敗",
+        "ja": "プロジェクトの削除に失敗しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to delete workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "删除工作区失败",
+      "lastTranslations": {
+        "zh-CN": "删除工作区失败",
+        "zh-HK": "刪除工作區失敗",
+        "ja": "ワークスペースの削除に失敗しました"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "View archived in the sidebar (": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "可在侧边栏查看已归档内容（",
+      "lastTranslations": {
+        "zh-CN": "可在侧边栏查看已归档内容（",
+        "zh-HK": "可在側邊欄查看已歸檔內容（",
+        "ja": "サイドバーでアーカイブ済みを表示できます（"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Customize Sidebar).": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "自定义侧边栏）。",
+      "lastTranslations": {
+        "zh-CN": "自定义侧边栏）。",
+        "zh-HK": "自訂側邊欄）。",
+        "ja": "サイドバーをカスタマイズ）。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "View archived in the sidebar (Customize Sidebar).": {
+      "location": "侧边栏与对话列表",
+      "context": "位于「侧边栏与对话列表」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "可在侧边栏（自定义侧边栏）查看已归档内容。",
+      "lastTranslations": {
+        "zh-CN": "可在侧边栏（自定义侧边栏）查看已归档内容。",
+        "zh-HK": "可在側邊欄（自訂側邊欄）查看已歸檔內容。",
+        "ja": "サイドバー（サイドバーをカスタマイズ）でアーカイブ済みを表示できます。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Display options menu": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "显示选项菜单",
+      "lastTranslations": {
+        "zh-CN": "显示选项菜单",
+        "zh-HK": "顯示選項選單",
+        "ja": "表示オプションメニュー"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The change was pushed to Gerrit.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "更改已推送到 Gerrit。",
+      "lastTranslations": {
+        "zh-CN": "更改已推送到 Gerrit。",
+        "zh-HK": "變更已推送至 Gerrit。",
+        "ja": "変更を Gerrit にプッシュしました。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Open the change": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "打开此更改",
+      "lastTranslations": {
+        "zh-CN": "打开此更改",
+        "zh-HK": "開啟此變更",
+        "ja": "変更を開く"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The remote shared a link for this push.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "远端为此推送返回了链接。",
+      "lastTranslations": {
+        "zh-CN": "远端为此推送返回了链接。",
+        "zh-HK": "遠端為此推送返回了連結。",
+        "ja": "リモートからこのプッシュのリンクが共有されました。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Open link": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "打开链接",
+      "lastTranslations": {
+        "zh-CN": "打开链接",
+        "zh-HK": "開啟連結",
+        "ja": "リンクを開く"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Credentials": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "凭据",
+      "lastTranslations": {
+        "zh-CN": "凭据",
+        "zh-HK": "憑據",
+        "ja": "認証情報"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Add Network Secret": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "添加网络密钥",
+      "lastTranslations": {
+        "zh-CN": "添加网络密钥",
+        "zh-HK": "新增網絡密鑰",
+        "ja": "ネットワークシークレットを追加"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Add Environment Variable": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "添加环境变量",
+      "lastTranslations": {
+        "zh-CN": "添加环境变量",
+        "zh-HK": "新增環境變數",
+        "ja": "環境変数を追加"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Paste a single KEY=VALUE line or fill fields below": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "粘贴单行 KEY=VALUE，或填写下方字段",
+      "lastTranslations": {
+        "zh-CN": "粘贴单行 KEY=VALUE，或填写下方字段",
+        "zh-HK": "貼上單行 KEY=VALUE，或填寫下方欄位",
+        "ja": "1 行の KEY=VALUE を貼り付けるか、以下の項目を入力してください"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "e.g. Service API Key": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "例如：服务 API 密钥",
+      "lastTranslations": {
+        "zh-CN": "例如：服务 API 密钥",
+        "zh-HK": "例如：服務 API 密鑰",
+        "ja": "例: サービス API キー"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "e.g. App Environment": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "例如：应用运行环境",
+      "lastTranslations": {
+        "zh-CN": "例如：应用运行环境",
+        "zh-HK": "例如：應用運行環境",
+        "ja": "例: アプリ実行環境"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "e.g. Api-Token": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "例如：Api-Token",
+      "lastTranslations": {
+        "zh-CN": "例如：Api-Token",
+        "zh-HK": "例如：Api-Token",
+        "ja": "例: Api-Token"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Secret value": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "密钥值",
+      "lastTranslations": {
+        "zh-CN": "密钥值",
+        "zh-HK": "密鑰值",
+        "ja": "シークレット値"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "New secret value": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "新密钥值",
+      "lastTranslations": {
+        "zh-CN": "新密钥值",
+        "zh-HK": "新密鑰值",
+        "ja": "新しいシークレット値"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Paste secret key (hidden after saving)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "粘贴密钥（保存后隐藏）",
+      "lastTranslations": {
+        "zh-CN": "粘贴密钥（保存后隐藏）",
+        "zh-HK": "貼上密鑰（儲存後隱藏）",
+        "ja": "シークレットキーを貼り付け（保存後に非表示）"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Key": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "键名",
+      "lastTranslations": {
+        "zh-CN": "键名",
+        "zh-HK": "鍵名",
+        "ja": "キー"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Enter value (hidden after saving; multiline supported)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "输入变量值（保存后隐藏，支持多行）",
+      "lastTranslations": {
+        "zh-CN": "输入变量值（保存后隐藏，支持多行）",
+        "zh-HK": "輸入變數值（儲存後隱藏，支援多行）",
+        "ja": "値を入力（保存後に非表示・複数行対応）"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Allowed hosts": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "允许的主机",
+      "lastTranslations": {
+        "zh-CN": "允许的主机",
+        "zh-HK": "允許的主機",
+        "ja": "許可するホスト"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "At least one host is required (comma-separated). Leaving this empty does not allow all hosts.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "至少需要填写一个主机（多个请用逗号分隔）；留空不会允许所有主机。",
+      "lastTranslations": {
+        "zh-CN": "至少需要填写一个主机（多个请用逗号分隔）；留空不会允许所有主机。",
+        "zh-HK": "至少需要填寫一個主機（多個請以逗號分隔）；留空不會允許所有主機。",
+        "ja": "少なくとも 1 つのホストが必要です（カンマ区切り）。空欄にしてもすべてのホストは許可されません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Custom Header": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "自定义请求头",
+      "lastTranslations": {
+        "zh-CN": "自定义请求头",
+        "zh-HK": "自訂標頭",
+        "ja": "カスタムヘッダー"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Query": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "查询参数",
+      "lastTranslations": {
+        "zh-CN": "查询参数",
+        "zh-HK": "查詢參數",
+        "ja": "クエリ"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Header": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请求头",
+      "lastTranslations": {
+        "zh-CN": "请求头",
+        "zh-HK": "標頭",
+        "ja": "ヘッダー"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Env var": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "环境变量",
+      "lastTranslations": {
+        "zh-CN": "环境变量",
+        "zh-HK": "環境變數",
+        "ja": "環境変数"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Header name": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请求头名称",
+      "lastTranslations": {
+        "zh-CN": "请求头名称",
+        "zh-HK": "標頭名稱",
+        "ja": "ヘッダー名"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cookie name": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "Cookie 名称",
+      "lastTranslations": {
+        "zh-CN": "Cookie 名称",
+        "zh-HK": "Cookie 名稱",
+        "ja": "Cookie 名"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Query param": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "查询参数名",
+      "lastTranslations": {
+        "zh-CN": "查询参数名",
+        "zh-HK": "查詢參數名",
+        "ja": "クエリパラメータ名"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Header prefix (optional)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请求头前缀（可选）",
+      "lastTranslations": {
+        "zh-CN": "请求头前缀（可选）",
+        "zh-HK": "標頭前綴（選填）",
+        "ja": "ヘッダー接頭辞（任意）"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Username (optional)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "用户名（可选）",
+      "lastTranslations": {
+        "zh-CN": "用户名（可选）",
+        "zh-HK": "用戶名稱（選填）",
+        "ja": "ユーザー名（任意）"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Placeholder env var": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "占位环境变量名",
+      "lastTranslations": {
+        "zh-CN": "占位环境变量名",
+        "zh-HK": "佔位環境變數名",
+        "ja": "プレースホルダー環境変数"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Your environment gets a fake placeholder value under this name. The proxy swaps in the real secret only on requests to allowed hosts.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "运行环境会以此名称注入虚拟占位值；仅在请求允许的主机时，代理才会将其替换为真实密钥。",
+      "lastTranslations": {
+        "zh-CN": "运行环境会以此名称注入虚拟占位值；仅在请求允许的主机时，代理才会将其替换为真实密钥。",
+        "zh-HK": "運行環境會以此名稱注入虛擬佔位值；僅在請求允許的主機時，代理才會將其替換為真實密鑰。",
+        "ja": "環境内にはこの名前でダミーのプレースホルダー値が設定され、許可されたホストへのリクエスト時にのみプロキシが実際のシークレットに置き換えます。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "No environment variables saved for this project yet.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "此项目尚未保存环境变量。",
+      "lastTranslations": {
+        "zh-CN": "此项目尚未保存环境变量。",
+        "zh-HK": "此項目尚未儲存環境變數。",
+        "ja": "このプロジェクトにはまだ環境変数が保存されていません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "No network secrets saved for this project yet.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的空列表或未配置状态占位说明",
+      "uiRole": "空状态提示",
+      "lastTranslation": "此项目尚未保存网络密钥。",
+      "lastTranslations": {
+        "zh-CN": "此项目尚未保存网络密钥。",
+        "zh-HK": "此項目尚未儲存網絡密鑰。",
+        "ja": "このプロジェクトにはまだネットワークシークレットが保存されていません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "? Deleted environment variables cannot be recovered.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": " 吗？删除后的环境变量无法恢复。",
+      "lastTranslations": {
+        "zh-CN": " 吗？删除后的环境变量无法恢复。",
+        "zh-HK": " 嗎？刪除後的環境變數無法復原。",
+        "ja": "（削除した環境変数は復元できません）"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "? Deleted secrets cannot be recovered.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": " 吗？删除后的密钥无法恢复。",
+      "lastTranslations": {
+        "zh-CN": " 吗？删除后的密钥无法恢复。",
+        "zh-HK": " 嗎？刪除後的密鑰無法復原。",
+        "ja": "（削除したシークレットは復元できません）"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Saving...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "uiRole": "加载 / 进度状态",
+      "lastTranslation": "正在保存…",
+      "lastTranslations": {
+        "zh-CN": "正在保存…",
+        "zh-HK": "正在儲存…",
+        "ja": "保存中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Deleting...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "uiRole": "加载 / 进度状态",
+      "lastTranslation": "正在删除…",
+      "lastTranslations": {
+        "zh-CN": "正在删除…",
+        "zh-HK": "正在刪除…",
+        "ja": "削除中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Enabling...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "正在启用…",
+      "lastTranslations": {
+        "zh-CN": "正在启用…",
+        "zh-HK": "正在啟用…",
+        "ja": "有効化中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Installing...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作进行中提示文案，任务完成后自动消失或切换",
+      "uiRole": "加载 / 进度状态",
+      "lastTranslation": "正在安装…",
+      "lastTranslations": {
+        "zh-CN": "正在安装…",
+        "zh-HK": "正在安裝…",
+        "ja": "インストール中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to save credential.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "保存凭据失败。",
+      "lastTranslations": {
+        "zh-CN": "保存凭据失败。",
+        "zh-HK": "儲存憑據失敗。",
+        "ja": "認証情報の保存に失敗しました。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Failed to delete credential.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "删除凭据失败。",
+      "lastTranslations": {
+        "zh-CN": "删除凭据失败。",
+        "zh-HK": "刪除憑據失敗。",
+        "ja": "認証情報の削除に失敗しました。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Value is required.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请填写变量值。",
+      "lastTranslations": {
+        "zh-CN": "请填写变量值。",
+        "zh-HK": "請填寫變數值。",
+        "ja": "値は必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Key is required.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请填写键名。",
+      "lastTranslations": {
+        "zh-CN": "请填写键名。",
+        "zh-HK": "請填寫鍵名。",
+        "ja": "キーは必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Key can only use letters, numbers, and underscores, and cannot start with a number or $.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "键名只能包含字母、数字和下划线，且不能以数字或 $ 开头。",
+      "lastTranslations": {
+        "zh-CN": "键名只能包含字母、数字和下划线，且不能以数字或 $ 开头。",
+        "zh-HK": "鍵名只能包含字母、數字和底線，且不能以數字或 $ 開頭。",
+        "ja": "キーには英数字とアンダースコアのみ使用でき、数字や $ で始めることはできません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Environment variable name can only use letters, numbers, and underscores, and cannot start with a number or $.": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "环境变量名只能包含字母、数字和下划线，且不能以数字或 $ 开头。",
+      "lastTranslations": {
+        "zh-CN": "环境变量名只能包含字母、数字和下划线，且不能以数字或 $ 开头。",
+        "zh-HK": "環境變數名只能包含字母、數字和底線，且不能以數字或 $ 開頭。",
+        "ja": "環境変数名には英数字とアンダースコアのみ使用でき、数字や $ で始めることはできません。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cookie name is required.": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请填写 Cookie 名称。",
+      "lastTranslations": {
+        "zh-CN": "请填写 Cookie 名称。",
+        "zh-HK": "請填寫 Cookie 名稱。",
+        "ja": "Cookie 名は必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Query param is required.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请填写查询参数名。",
+      "lastTranslations": {
+        "zh-CN": "请填写查询参数名。",
+        "zh-HK": "請填寫查詢參數名。",
+        "ja": "クエリパラメータ名は必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Placeholder env var is required.": {
+      "location": "终端与命令执行",
+      "context": "位于「终端与命令执行」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "请填写占位环境变量名。",
+      "lastTranslations": {
+        "zh-CN": "请填写占位环境变量名。",
+        "zh-HK": "請填寫佔位環境變數名。",
+        "ja": "プレースホルダー環境変数名は必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Secret value is required.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请填写密钥值。",
+      "lastTranslations": {
+        "zh-CN": "请填写密钥值。",
+        "zh-HK": "請填寫密鑰值。",
+        "ja": "シークレット値は必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "At least one allowed host is required.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "至少需要填写一个允许的主机。",
+      "lastTranslations": {
+        "zh-CN": "至少需要填写一个允许的主机。",
+        "zh-HK": "至少需要填寫一個允許的主機。",
+        "ja": "許可するホストを少なくとも 1 つ入力してください。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Name is required.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "请填写名称。",
+      "lastTranslations": {
+        "zh-CN": "请填写名称。",
+        "zh-HK": "請填寫名稱。",
+        "ja": "名前は必須です。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "another credential": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "其他凭据",
+      "lastTranslations": {
+        "zh-CN": "其他凭据",
+        "zh-HK": "其他憑據",
+        "ja": "別の認証情報"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Reset": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "重置",
+      "lastTranslations": {
+        "zh-CN": "重置",
+        "zh-HK": "重設",
+        "ja": "リセット"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Resetting...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "正在重置…",
+      "lastTranslations": {
+        "zh-CN": "正在重置…",
+        "zh-HK": "正在重設…",
+        "ja": "リセット中…"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "CitC workspace paths are world-readable and permanently snapshotted. Choose a local folder outside CitC.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "CitC 工作区路径全局可读且会被永久快照保存，请选择 CitC 之外的本地文件夹。",
+      "lastTranslations": {
+        "zh-CN": "CitC 工作区路径全局可读且会被永久快照保存，请选择 CitC 之外的本地文件夹。",
+        "zh-HK": "CitC 工作區路徑全局可讀且會被永久快照儲存，請選擇 CitC 以外的本機資料夾。",
+        "ja": "CitC ワークスペースのパスは全体公開され永続的にスナップショット保存されます。CitC 外のローカルフォルダを選択してください。"
+      },
+      "edited": false,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Enter API key": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "输入 API 密钥",
+      "lastTranslations": {
+        "zh-CN": "输入 API 密钥",
+        "zh-HK": "輸入 API 密鑰",
+        "ja": "API キーを入力"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "弹出对话框「Settings」内的 <input> · #gemini-api-key-input（属性 placeholder）"
+    },
+    "Create and edit images with Kling Image 4.0, generate Kling 4.0 and Flash videos with supported HDR settings, reuse Elements, and track tasks.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "使用 Kling Image 4.0 创建和编辑图像，结合支持的 HDR 设置生成 Kling 4.0 与 Flash 视频，复用主体素材并跟踪任务进度。",
+      "lastTranslations": {
+        "zh-CN": "使用 Kling Image 4.0 创建和编辑图像，结合支持的 HDR 设置生成 Kling 4.0 与 Flash 视频，复用主体素材并跟踪任务进度。",
+        "zh-HK": "使用 Kling Image 4.0 建立和編輯圖像，結合支援的 HDR 設定生成 Kling 4.0 與 Flash 影片，重用主體素材並追蹤任務進度。",
+        "ja": "Kling Image 4.0 での画像作成・編集、対応 HDR 設定での Kling 4.0 / Flash 動画生成、Elements の再利用、タスクの追跡を行えます。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Search, synthesize, and review scientific literature, clinical trials, and preprints.": {
+      "location": "代码审查、Diff 与文件变更",
+      "context": "位于「代码审查、Diff 与文件变更」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "检索、归纳并审阅科学文献、临床试验与预印本论文。",
+      "lastTranslations": {
+        "zh-CN": "检索、归纳并审阅科学文献、临床试验与预印本论文。",
+        "zh-HK": "檢索、歸納並審閱科學文獻、臨床試驗與預印本論文。",
+        "ja": "科学文献、臨床試験、プレプリントの検索・統合・レビューを行えます。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Tools to analyze protein sequence, structure, function, interactions, and pathways.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "用于分析蛋白质序列、结构、功能、相互作用与信号通路的工具集。",
+      "lastTranslations": {
+        "zh-CN": "用于分析蛋白质序列、结构、功能、相互作用与信号通路的工具集。",
+        "zh-HK": "用於分析蛋白質序列、結構、功能、相互作用與訊號通路的工具集。",
+        "ja": "タンパク質の配列、構造、機能、相互作用、経路を解析するためのツール群です。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Tools to work with molecules, their properties, and the data associated with them.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "用于处理分子结构、理化性质及相关科学数据的工具集。",
+      "lastTranslations": {
+        "zh-CN": "用于处理分子结构、理化性质及相关科学数据的工具集。",
+        "zh-HK": "用於處理分子結構、理化性質及相關科學數據的工具集。",
+        "ja": "分子とその特性、および関連データを扱うためのツール群です。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Connect Harvey's legal AI to Antigravity for general legal Q&A, Vault project document analysis, and specialized knowledge source research.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "将 Harvey 法律 AI 接入 Antigravity，支持通用法律问答、Vault 项目文档分析与专业法律知识库检索。",
+      "lastTranslations": {
+        "zh-CN": "将 Harvey 法律 AI 接入 Antigravity，支持通用法律问答、Vault 项目文档分析与专业法律知识库检索。",
+        "zh-HK": "將 Harvey 法律 AI 接入 Antigravity，支援通用法律問答、Vault 項目文件分析與專業法律知識庫檢索。",
+        "ja": "Harvey の法務 AI を Antigravity に連携し、一般的な法務 Q&A、Vault プロジェクト文書分析、専門知識ソースの調査を行えます。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "Kling AI": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Harvey": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
     }
   },
   "discovered": {},
@@ -52499,6 +54745,16 @@
       "exampleZh": "仍在思考（16 秒）",
       "location": "对话工作区与工具栏",
       "context": "长时间推理播报、后台运行任务数、MCP 工具启用数与搜索无匹配提示"
+    },
+    {
+      "id": "re-credentials-and-cloud-workspace",
+      "kind": "regex",
+      "sourceKey": "",
+      "pattern": "Replace/Add (secret|environment variable): <Name> / Environment variable \"<X>\" is reserved|already used... / No server is listening on port <P>...",
+      "exampleEn": "Replace secret: Service API Key",
+      "exampleZh": "替换密钥：Service API Key",
+      "location": "系统设置 · 权限与安全",
+      "context": "运行环境网络密钥与环境变量弹窗动态标题、键名冲突校验提示及云端工作区端口状态说明"
     }
   ]
 }

@@ -682,6 +682,16 @@ const DYNAMIC_RULES = [
     exampleZh: '仍在思考（16 秒）',
     location: '对话工作区与工具栏',
     context: '长时间推理播报、后台运行任务数、MCP 工具启用数与搜索无匹配提示'
+  },
+  {
+    id: 're-credentials-and-cloud-workspace',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: 'Replace/Add (secret|environment variable): <Name> / Environment variable "<X>" is reserved|already used... / No server is listening on port <P>...',
+    exampleEn: 'Replace secret: Service API Key',
+    exampleZh: '替换密钥：Service API Key',
+    location: '系统设置 · 权限与安全',
+    context: '运行环境网络密钥与环境变量弹窗动态标题、键名冲突校验提示及云端工作区端口状态说明'
   }
 ];
 

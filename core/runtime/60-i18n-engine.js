@@ -184,8 +184,39 @@
         sensitiveWaitingOpen: (app) => '有一项敏感操作等待确认，请打开 ' + app + ' 进行批准或自行接管。',
         alreadyTurnedOn: (perm) => '已开启' + (perm === 'Screen Recording' ? '屏幕录制' : ' ' + perm) + '？',
         errArtifactsFrom: (s) => '错误：此处无法查看来自' + (s === 'remote' ? '远程' : s === 'cloud' ? '云端' : ' ' + s + ' ') + '对话的构建产物。',
-        permDelAllAgents: (ag) =>
-          '这将永久删除您的全部 ' + ag + ' 对话、项目、计划任务、已连接插件及设置，并停止所有正在运行的智能体，操作不可撤销。桌面应用与 Google 帐户中的数据不受影响，之后仍可继续使用 ' + ag + '。',
+        permDelAllAgents: (ag) => {
+          const mid = RE_HAS_CJK.test(ag) ? ag : ' ' + ag + ' ';
+          const tail = RE_HAS_CJK.test(ag) ? ag : ' ' + ag;
+          return (
+            '这将永久删除您的全部' +
+            mid +
+            '对话、项目、计划任务、已连接插件及设置，并停止所有正在运行的智能体，操作不可撤销。桌面应用与 Google 帐户中的数据不受影响，之后仍可继续使用' +
+            tail +
+            '。'
+          );
+        },
+        replaceCredTitle: (isVar, name) => (isVar ? '替换环境变量：' : '替换密钥：') + name,
+        addCredTitle: (isVar, name) => (isVar ? '添加环境变量：' : '添加网络密钥：') + name,
+        pluginLabel: (id) => '插件：' + id,
+        envReservedErr: (k, isKey) => '环境变量“' + k + '”为系统保留项，不可使用，请更换其他' + (isKey ? '键名。' : '名称。'),
+        envInUseErr: (k, usedBy, isKey, isDelete) =>
+          '环境变量“' +
+          k +
+          '”已在当前作用范围内被' +
+          usedBy +
+          '占用，请更换其他' +
+          (isKey ? '键名' : '名称') +
+          '，或' +
+          (isDelete ? '删除' : '替换') +
+          '现有凭据。',
+        noServerPortSurf: (port, surf) =>
+          (surf === 'cloud' ? '云端' : surf === 'remote' ? '远程' : surf + ' ') +
+          '工作区内没有服务正在监听端口 ' +
+          port +
+          '。请先启动服务（或让智能体代为启动）后再重试。',
+        resumeWsPort: (port) => '请恢复该对话以重新启动工作区，随后在端口 ' + port + ' 启动服务并重试。',
+        previewNoRespPort: (port) => '端口 ' + port + ' 上的预览未响应。',
+        nothingOnPort: (port) => '端口 ' + port + ' 上没有正在运行的服务',
         roleSpawnedFrom: (r) => (r === 'Worker' ? '工作节点 · 衍生自' : r + ' · 衍生自'),
         showBreakdowns: '展开明细 ($1 项)',
         showMoreSubagents: '显示另外 $1 个子智能体',
@@ -273,7 +304,7 @@
           blockedBase: ['已受阻', '已阻塞'], blockedPerm: '已受限',
           whenWorking: '，适用于', noWord: '否',
           inThisProject: '当前项目', inThisWorkspace: '当前工作区',
-          voiceLater: '中更改。', useVoice: (v) => '使用 ' + v
+          voiceLater: '中更改。', toastMenuEnd: '菜单）。', useVoice: (v) => '使用 ' + v
         },
         attr: {
           modelSelect: '模型，当前：选择模型',
@@ -303,7 +334,13 @@
           filterSkillsRules: (f) => '筛选技能与规则：' + f,
           installItem: (n) => '安装 ' + n,
           addItem: (n) => '添加 ' + n,
-          toggleItem: (n) => '切换 ' + n
+          toggleItem: (n) => '切换 ' + n,
+          configureItem: (n) => '配置 ' + n,
+          replaceItem: (n) => '替换 ' + n,
+          deleteItem: (n) => '删除 ' + n,
+          openItem: (n) => '打开 ' + n,
+          removeItem: (n) => '移除 ' + n,
+          signInSurf: (n, s) => '登录 ' + n + '（' + s + '）'
         }
       },
       'zh-HK': {
@@ -360,8 +397,39 @@
         sensitiveWaitingOpen: (app) => '有一項敏感操作等待確認，請開啟 ' + app + ' 進行批准或自行接管。',
         alreadyTurnedOn: (perm) => '已開啟' + (perm === 'Screen Recording' ? '螢幕錄製' : ' ' + perm) + '？',
         errArtifactsFrom: (s) => '錯誤：此處無法查看來自' + (s === 'remote' ? '遠端' : s === 'cloud' ? '雲端' : ' ' + s + ' ') + '對話的建置產物。',
-        permDelAllAgents: (ag) =>
-          '這將永久刪除您的全部 ' + ag + ' 對話、項目、計劃任務、已連結插件及設定，並停止所有正在執行的智能體，操作無法復原。桌面應用程式與 Google 帳戶中的資料不受影響，之後仍可繼續使用 ' + ag + '。',
+        permDelAllAgents: (ag) => {
+          const mid = RE_HAS_CJK.test(ag) ? ag : ' ' + ag + ' ';
+          const tail = RE_HAS_CJK.test(ag) ? ag : ' ' + ag;
+          return (
+            '這將永久刪除您的全部' +
+            mid +
+            '對話、項目、計劃任務、已連結插件及設定，並停止所有正在執行的智能體，操作無法復原。桌面應用程式與 Google 帳戶中的資料不受影響，之後仍可繼續使用' +
+            tail +
+            '。'
+          );
+        },
+        replaceCredTitle: (isVar, name) => (isVar ? '替換環境變數：' : '替換密鑰：') + name,
+        addCredTitle: (isVar, name) => (isVar ? '新增環境變數：' : '新增網絡密鑰：') + name,
+        pluginLabel: (id) => '插件：' + id,
+        envReservedErr: (k, isKey) => '環境變數「' + k + '」為系統保留項，無法使用，請更換其他' + (isKey ? '鍵名。' : '名稱。'),
+        envInUseErr: (k, usedBy, isKey, isDelete) =>
+          '環境變數「' +
+          k +
+          '」已在目前作用範圍內被' +
+          usedBy +
+          '佔用，請更換其他' +
+          (isKey ? '鍵名' : '名稱') +
+          '，或' +
+          (isDelete ? '刪除' : '替換') +
+          '現有憑據。',
+        noServerPortSurf: (port, surf) =>
+          (surf === 'cloud' ? '雲端' : surf === 'remote' ? '遠端' : surf + ' ') +
+          '工作區內沒有服務正在監聽連接埠 ' +
+          port +
+          '。請先啟動服務（或讓智能體代為啟動）後再重試。',
+        resumeWsPort: (port) => '請恢復該對話以重新啟動工作區，隨後在連接埠 ' + port + ' 啟動服務並重試。',
+        previewNoRespPort: (port) => '連接埠 ' + port + ' 上的預覽未回應。',
+        nothingOnPort: (port) => '連接埠 ' + port + ' 上沒有正在執行的服務',
         roleSpawnedFrom: (r) => (r === 'Worker' ? '工作節點 · 衍生自' : r + ' · 衍生自'),
         showBreakdowns: '展開明細 ($1 項)',
         showMoreSubagents: '顯示另外 $1 個子智能體',
@@ -449,7 +517,7 @@
           blockedBase: ['已受阻', '已阻塞'], blockedPerm: '已受限',
           whenWorking: '，適用於', noWord: '否',
           inThisProject: '目前專案', inThisWorkspace: '目前工作區',
-          voiceLater: '中更改。', useVoice: (v) => '使用 ' + v
+          voiceLater: '中更改。', toastMenuEnd: '選單）。', useVoice: (v) => '使用 ' + v
         },
         attr: {
           modelSelect: '模型，目前：選擇模型',
@@ -479,7 +547,13 @@
           filterSkillsRules: (f) => '篩選技能與規則：' + f,
           installItem: (n) => '安裝 ' + n,
           addItem: (n) => '新增 ' + n,
-          toggleItem: (n) => '切換 ' + n
+          toggleItem: (n) => '切換 ' + n,
+          configureItem: (n) => '配置 ' + n,
+          replaceItem: (n) => '替換 ' + n,
+          deleteItem: (n) => '刪除 ' + n,
+          openItem: (n) => '開啟 ' + n,
+          removeItem: (n) => '移除 ' + n,
+          signInSurf: (n, s) => '登入 ' + n + '（' + s + '）'
         }
       },
       ja: {
@@ -538,6 +612,28 @@
         errArtifactsFrom: (s) => 'エラー: ' + (s === 'remote' ? 'リモート' : s === 'cloud' ? 'クラウド' : s) + 'の会話のアーティファクトはここでは表示できません。',
         permDelAllAgents: (ag) =>
           ag + ' の会話、プロジェクト、スケジュール済タスク、連携プラグイン、設定をすべて完全に削除し、実行中のエージェントを停止します。この操作は元に戻せません。デスクトップアプリと Google アカウントのデータは影響を受けず、引き続き ' + ag + ' を利用できます。',
+        replaceCredTitle: (isVar, name) => (isVar ? '環境変数を置き換え: ' : 'シークレットを置き換え: ') + name,
+        addCredTitle: (isVar, name) => (isVar ? '環境変数を追加: ' : 'ネットワークシークレットを追加: ') + name,
+        pluginLabel: (id) => 'プラグイン: ' + id,
+        envReservedErr: (k, isKey) => '環境変数「' + k + '」はシステムで予約されているため使用できません。別の' + (isKey ? 'キー' : '名前') + 'を指定してください。',
+        envInUseErr: (k, usedBy, isKey, isDelete) =>
+          '環境変数「' +
+          k +
+          '」はこのスコープで既に' +
+          usedBy +
+          'に使用されています。別の' +
+          (isKey ? 'キー' : '名前') +
+          'を指定するか、既存の認証情報を' +
+          (isDelete ? '削除' : '置換') +
+          'してください。',
+        noServerPortSurf: (port, surf) =>
+          (surf === 'cloud' ? 'クラウド' : surf === 'remote' ? 'リモート' : surf + ' ') +
+          'ワークスペース内のポート ' +
+          port +
+          ' で待機中のサーバーがありません。サーバーを起動する（またはエージェントに依頼する）かしてから再試行してください。',
+        resumeWsPort: (port) => '会話を再開してワークスペースを起動し、ポート ' + port + ' でサーバーを起動してから再試行してください。',
+        previewNoRespPort: (port) => 'ポート ' + port + ' のプレビューが応答しませんでした。',
+        nothingOnPort: (port) => 'ポート ' + port + ' で実行中のサービスはありません',
         roleSpawnedFrom: (r) => (r === 'Worker' ? 'ワーカー · 派生元:' : r + ' · 派生元:'),
         showBreakdowns: '内訳を表示 ($1 件)',
         showMoreSubagents: '他 $1 個のサブエージェントを表示',
@@ -625,7 +721,7 @@
           blockedBase: ['ブロック中', 'ブロック済'], blockedPerm: '制限済',
           whenWorking: ' · 対象: ', noWord: 'いいえ',
           inThisProject: 'このプロジェクト', inThisWorkspace: 'このワークスペース',
-          voiceLater: 'で変更できます。', useVoice: (v) => v + ' を使用'
+          voiceLater: 'で変更できます。', toastMenuEnd: 'メニュー）。', useVoice: (v) => v + ' を使用'
         },
         attr: {
           modelSelect: 'モデル（現在：モデルを選択）',
@@ -655,7 +751,13 @@
           filterSkillsRules: (f) => 'スキルとルールを絞り込み: ' + f,
           installItem: (n) => n + ' をインストール',
           addItem: (n) => n + ' を追加',
-          toggleItem: (n) => n + ' を切り替え'
+          toggleItem: (n) => n + ' を切り替え',
+          configureItem: (n) => n + ' を設定',
+          replaceItem: (n) => n + ' を置き換え',
+          deleteItem: (n) => n + ' を削除',
+          openItem: (n) => n + ' を開く',
+          removeItem: (n) => n + ' を削除',
+          signInSurf: (n, s) => n + '（' + s + '）にサインイン'
         }
       }
     };
@@ -721,6 +823,19 @@
     const RE_ERR_ARTIFACTS_FROM = /^Error:\s*Artifacts\s+from\s+(.+?)\s+conversations\s+are\s+not\s+available\s+here\.?$/i;
     const RE_PERM_DEL_ALL_AGENTS =
       /^This\s+permanently\s+deletes\s+all\s+of\s+your\s+(.+?)\s+conversations,\s*projects,\s*scheduled\s+tasks,\s*connected\s+plugins\s+and\s+settings,\s*and\s+stops\s+any\s+running\s+(.+?)\.\s*It\s+can['’]t\s+be\s+undone\.\s*Data\s+in\s+the\s+desktop\s+app\s+and\s+your\s+Google\s+account\s+are\s+not\s+affected.*$/i;
+    const RE_REPLACE_CRED_TITLE = /^Replace\s+(secret|environment\s+variable):\s*(.+)$/i;
+    const RE_ADD_CRED_TITLE = /^Add\s+(network\s+secret|environment\s+variable):\s*(.+)$/i;
+    const RE_PLUGIN_PILL = /^Plugin:\s*(.+)$/;
+    const RE_ENV_RESERVED_ERR =
+      /^Environment\s+variable\s+"([^"]+)"\s+is\s+reserved\s+by\s+the\s+system\s+and\s+cannot\s+be\s+used\.\s*Choose\s+a\s+different\s+(key|name)\.?$/i;
+    const RE_ENV_IN_USE_ERR =
+      /^Environment\s+variable\s+"([^"]+)"\s+is\s+already\s+used\s+by\s+(.+?)\s+in\s+this\s+scope\.\s*Choose\s+a\s+different\s+(key|name)\s+or\s+(delete|replace)\s+the\s+existing\s+credential\.?$/i;
+    const RE_NO_SERVER_PORT_SURF =
+      /^No\s+server\s+is\s+listening\s+on\s+port\s+(\d+)\s+inside\s+the\s+(.+?)\s+workspace\.\s*Start\s+it,\s*or\s+ask\s+the\s+agent\s+to,\s*then\s+retry\.?$/i;
+    const RE_RESUME_WS_PORT =
+      /^Resume\s+the\s+conversation\s+to\s+start\s+its\s+workspace\s+again,\s*then\s+start\s+the\s+server\s+on\s+port\s+(\d+)\s+and\s+retry\.?$/i;
+    const RE_PREVIEW_NO_RESP_PORT = /^The\s+preview\s+did\s+not\s+respond\s+on\s+port\s+(\d+)\.?$/i;
+    const RE_NOTHING_ON_PORT = /^Nothing\s+is\s+running\s+on\s+port\s+(\d+)\.?$/i;
     const RE_ROLE_SPAWNED_FROM = /^([A-Za-z0-9 _.-]{1,64}?)\s+spawned\s+from$/;
     const RE_ATTR_PLUGINS_IN = /^Plugins\s+in\s+(.+)$/i;
     const RE_ATTR_DETAILS_FOR = /^Details\s+for\s+(.+)$/i;
@@ -729,6 +844,12 @@
     const RE_ATTR_INSTALL_ITEM = /^Install\s+([A-Za-z0-9][^\r\n]{0,60})$/;
     const RE_ATTR_ADD_ITEM = /^Add\s+([A-Za-z0-9][^\r\n]{0,60})$/;
     const RE_ATTR_TOGGLE_ITEM = /^Toggle\s+([A-Za-z0-9][^\r\n]{0,60})$/;
+    const RE_ATTR_CONFIGURE_ITEM = /^Configure\s+([A-Za-z0-9][^\r\n]{0,80})$/;
+    const RE_ATTR_REPLACE_ITEM = /^Replace\s+([A-Za-z0-9][^\r\n]{0,80})$/;
+    const RE_ATTR_DELETE_ITEM = /^Delete\s+([A-Za-z0-9][^\r\n]{0,80})$/;
+    const RE_ATTR_OPEN_ITEM = /^Open\s+([^\r\n]{1,120})$/;
+    const RE_ATTR_REMOVE_ITEM = /^Remove\s+([^\r\n]{1,120})$/;
+    const RE_ATTR_SIGN_IN_SURF = /^Sign\s+in\s+to\s+(.+?)\s*\(([^)]+)\)$/i;
     const RE_SHOW_BREAKDOWNS = /^Show\s+(\d+)\s+breakdowns?$/i;
     const RE_SHOW_MORE_SUBAGENTS = /^Show\s+(\d+)\s+more\s+subagents?$/i;
     const RE_ZIPPING_FOLDER = /^Zipping\s+(.+?)(?:…|\.\.\.)$/i;
@@ -773,7 +894,7 @@
     const RE_ARIA_STEP_PLAN = /^Plan,\s*(\d+)\s+of\s+(\d+)\s+steps?\s+done$/i;
     const RE_ARIA_VOICE_DOT = /^([A-Za-z0-9_-]+),\s*voice\s+(\d+)\s+of\s+(\d+)$/i;
     const RE_VOICE_PICKER_USE = /^Use\s+([A-Za-z0-9_-]+)$/;
-    const RE_YOUR_PLAN = /^Your Plan:\s*([^\r\n]{1,80})$/;
+    const RE_YOUR_PLAN = /^Your Plan:\s*([^\r\n]{1,80})$/i;
     const RE_AVAILABLE_AI_CREDITS = /^Available AI Credits:\s*([^\r\n]{1,40})$/i;
     const RE_SIGNED_IN_AS = /^(?:Signed|Logged)\s+in\s+as\s+([^\r\n]{1,120}?)\.?$/i;
     const RE_CONNECTED_AS = /^Connected\s+as\s+([^\r\n]{1,120}?)\.?$/i;
@@ -835,6 +956,12 @@
     function maybeAllowSystemMarkdownRoot(mdEl) {
       if (!mdEl || mdEl.nodeType !== 1) return false;
       if (mdEl.hasAttribute('data-ag-i18n-allow')) return true;
+      if (mdEl.closest('[data-testid="toast-notification"]')) {
+        mdEl.setAttribute('data-ag-i18n-allow', '1');
+        immutableTextExclCache.delete(mdEl);
+        immutableContainerExclCache.delete(mdEl);
+        return true;
+      }
       const sysRow = mdEl.closest('[data-testid="system-message-row"]');
       if (!sysRow) return false;
       const firstP = mdEl.querySelector('p');
@@ -1006,6 +1133,11 @@
           return ctx.voiceLater;
         }
       }
+      if (trimmed === 'menu).' && baseVal === undefined) {
+        if (contextEl.closest('[data-testid="toast-notification"]')) {
+          return ctx.toastMenuEnd;
+        }
+      }
       if (baseVal === undefined && contextEl.closest('[data-testid="voice-picker-use"]')) {
         const mUseVoice = trimmed.match(RE_VOICE_PICKER_USE);
         if (mUseVoice) {
@@ -1152,6 +1284,10 @@
         if (RE_PERM_DELETE.test(trimmed)) {
           return raw.replace(RE_PERM_DELETE, (_, target, cnt) => pk.permDelete(target, cnt));
         }
+        const mPlugPill = trimmed.match(RE_PLUGIN_PILL);
+        if (mPlugPill) {
+          return raw.replace(trimmed, () => pk.pluginLabel(mPlugPill[1].trim()));
+        }
       } else if (firstUpper === 'W' || firstUpper === 'M') {
         const mNamed = trimmed.match(RE_NAMED_LIMIT_RESETS);
         if (mNamed) {
@@ -1172,13 +1308,38 @@
         }
         const mPermAll = trimmed.match(RE_PERM_DEL_ALL_AGENTS);
         if (mPermAll) {
-          return raw.replace(trimmed, () => pk.permDelAllAgents(mPermAll[1].trim()));
+          const agRaw = mPermAll[1].trim();
+          return raw.replace(trimmed, () => pk.permDelAllAgents(DICT[agRaw] || agRaw));
+        }
+        const mPrevNoResp = trimmed.match(RE_PREVIEW_NO_RESP_PORT);
+        if (mPrevNoResp) {
+          return raw.replace(trimmed, () => pk.previewNoRespPort(mPrevNoResp[1]));
         }
       } else if (firstUpper === 'E' || firstUpper === 'R' || firstUpper === 'L') {
         if (firstUpper === 'E') {
           const mErrArt = trimmed.match(RE_ERR_ARTIFACTS_FROM);
           if (mErrArt) {
             return raw.replace(trimmed, () => pk.errArtifactsFrom(mErrArt[1].trim().toLowerCase()));
+          }
+          const mEnvRes = trimmed.match(RE_ENV_RESERVED_ERR);
+          if (mEnvRes) {
+            return raw.replace(trimmed, () => pk.envReservedErr(mEnvRes[1], mEnvRes[2].toLowerCase() === 'key'));
+          }
+          const mEnvUse = trimmed.match(RE_ENV_IN_USE_ERR);
+          if (mEnvUse) {
+            const rawUsedBy = mEnvUse[2].trim();
+            const mappedUsedBy = rawUsedBy
+              .replace(/^an Environment Variable\b/i, DICT['Environment Variable'] || 'Environment Variable')
+              .replace(/^a Network Secret\b/i, DICT['Network Secret'] || 'Network Secret')
+              .replace(/^another credential$/i, DICT['another credential'] || 'another credential');
+            return raw.replace(trimmed, () =>
+              pk.envInUseErr(
+                mEnvUse[1],
+                mappedUsedBy,
+                mEnvUse[3].toLowerCase() === 'key',
+                mEnvUse[4].toLowerCase() === 'delete'
+              )
+            );
           }
         }
         if (firstUpper === 'R') {
@@ -1188,6 +1349,16 @@
           }
           if (RE_RESET_CLEARED.test(trimmed)) {
             return raw.replace(RE_RESET_CLEARED, pk.resetCleared);
+          }
+          const mRepCred = trimmed.match(RE_REPLACE_CRED_TITLE);
+          if (mRepCred) {
+            return raw.replace(trimmed, () =>
+              pk.replaceCredTitle(mRepCred[1].toLowerCase().includes('variable'), mRepCred[2].trim())
+            );
+          }
+          const mResWs = trimmed.match(RE_RESUME_WS_PORT);
+          if (mResWs) {
+            return raw.replace(trimmed, () => pk.resumeWsPort(mResWs[1]));
           }
         }
         if (RE_EPHEMERAL_SUMMARY.test(trimmed)) {
@@ -1264,6 +1435,14 @@
         if (mNoMsg) {
           return raw.replace(trimmed, () => pk.noMessagesMatching(mNoMsg[1], Boolean(mNoMsg[2])));
         }
+        const mNoSrv = trimmed.match(RE_NO_SERVER_PORT_SURF);
+        if (mNoSrv) {
+          return raw.replace(trimmed, () => pk.noServerPortSurf(mNoSrv[1], mNoSrv[2].trim().toLowerCase()));
+        }
+        const mNoPort = trimmed.match(RE_NOTHING_ON_PORT);
+        if (mNoPort) {
+          return raw.replace(trimmed, () => pk.nothingOnPort(mNoPort[1]));
+        }
       } else if (firstUpper === 'Y') {
         const mPlan = trimmed.match(RE_YOUR_PLAN);
         if (mPlan) {
@@ -1312,6 +1491,12 @@
         const mAlrOn = trimmed.match(RE_ALREADY_TURNED_ON);
         if (mAlrOn) {
           return raw.replace(trimmed, () => pk.alreadyTurnedOn(mAlrOn[1].trim()));
+        }
+        const mAddCred = trimmed.match(RE_ADD_CRED_TITLE);
+        if (mAddCred) {
+          return raw.replace(trimmed, () =>
+            pk.addCredTitle(mAddCred[1].toLowerCase().includes('variable'), mAddCred[2].trim())
+          );
         }
       }
 
@@ -2162,6 +2347,27 @@
         const aRaw = mAdd[1].trim();
         if (SKIP_EXACT.has(aRaw) || (el && el.closest && el.closest('[data-testid="featured-carousel-primary-action"]'))) {
           return at.addItem(aRaw);
+        }
+      }
+      const mSignSurf = atrim.match(RE_ATTR_SIGN_IN_SURF);
+      if (mSignSurf) {
+        const sRaw = mSignSurf[2].trim();
+        return at.signInSurf(mSignSurf[1].trim(), DICT[sRaw] || sRaw);
+      }
+      if (el && el.closest) {
+        if (el.closest('[data-testid^="credential-"], [data-testid="mcp-config-modal"]')) {
+          const mCfg = atrim.match(RE_ATTR_CONFIGURE_ITEM);
+          if (mCfg) return at.configureItem(mCfg[1].trim());
+          const mRep = atrim.match(RE_ATTR_REPLACE_ITEM);
+          if (mRep) return at.replaceItem(mRep[1].trim());
+          const mDel = atrim.match(RE_ATTR_DELETE_ITEM);
+          if (mDel) return at.deleteItem(mDel[1].trim());
+        }
+        if (el.closest('[data-testid^="input-attachment-"]')) {
+          const mOpn = atrim.match(RE_ATTR_OPEN_ITEM);
+          if (mOpn) return at.openItem(mOpn[1].trim());
+          const mRem = atrim.match(RE_ATTR_REMOVE_ITEM);
+          if (mRem) return at.removeItem(mRem[1].trim());
         }
       }
       return computeTextTranslation(atrim, el);

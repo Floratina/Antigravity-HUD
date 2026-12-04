@@ -99,6 +99,7 @@ test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path v
     `window.__test_compute = computeTextTranslation;
      window.__test_attr = resolveAttrTranslation;
      window.__test_collectible = looksLikeCollectibleUiEnglish;
+     window.__test_allow_md = maybeAllowSystemMarkdownRoot;
      window.__ag_i18n_has_dict = function () {`
   );
   const sandbox = {
@@ -112,7 +113,8 @@ test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path v
       i18nDict: {
         Settings: '系统设置',
         Plan: '计划',
-        Default: '默认'
+        Default: '默认',
+        'Cloud Agents': '云端智能体'
       },
       i18nSkip: ['Plan', 'Worked for 10s', 'Select model, current: Gemini']
     },
@@ -154,6 +156,49 @@ test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path v
   assert.equal(sandbox.window.__test_collectible('Global: Included by C:\\Users\\Demo\\skills.json'), false);
   assert.equal(sandbox.window.__test_collectible('Installed in /Users/demo/.gemini/GEMINI.md'), false);
   assert.equal(sandbox.window.__test_collectible('Open Settings Dialog'), true);
+
+  // Toast markdown notifications allow i18n while normal chat markdown roots stay excluded
+  const toastMdAttrs = new Map();
+  const mockToastMd = {
+    nodeType: 1,
+    hasAttribute: (k) => toastMdAttrs.has(k),
+    setAttribute: (k, v) => toastMdAttrs.set(k, v),
+    closest: (sel) => (sel === '[data-testid="toast-notification"]' ? {} : null)
+  };
+  const mockChatMd = {
+    nodeType: 1,
+    hasAttribute: () => false,
+    setAttribute: () => {},
+    closest: () => null
+  };
+  assert.equal(sandbox.window.__test_allow_md(mockToastMd), true, 'Toast markdown root must allow i18n');
+  assert.equal(toastMdAttrs.get('data-ag-i18n-allow'), '1');
+  assert.equal(sandbox.window.__test_allow_md(mockChatMd), false, 'Normal chat markdown root must remain excluded');
+  assert.equal(
+    sandbox.window.__test_compute(' menu).', { closest: (s) => (s === '[data-testid="toast-notification"]' ? {} : null) }),
+    ' 菜单）。'
+  );
+  assert.equal(sandbox.window.__test_compute(' menu).', { closest: () => null }), null);
+
+  // Dynamic credential modal titles, env conflict errors, and cloud workspace port messages
+  assert.equal(sandbox.window.__test_compute('Replace secret: Service API Key', null), '替换密钥：Service API Key');
+  assert.equal(sandbox.window.__test_compute('Add environment variable: APP_ENV', null), '添加环境变量：APP_ENV');
+  assert.equal(sandbox.window.__test_compute('Plugin: github', null), '插件：github');
+  assert.equal(
+    sandbox.window.__test_compute('Environment variable "PATH" is reserved by the system and cannot be used. Choose a different key.', null),
+    '环境变量“PATH”为系统保留项，不可使用，请更换其他键名。'
+  );
+  assert.equal(
+    sandbox.window.__test_compute('No server is listening on port 3000 inside the cloud workspace. Start it, or ask the agent to, then retry.', null),
+    '云端工作区内没有服务正在监听端口 3000。请先启动服务（或让智能体代为启动）后再重试。'
+  );
+  assert.equal(
+    sandbox.window.__test_compute(
+      "This permanently deletes all of your Cloud Agents conversations, projects, scheduled tasks, connected plugins and settings, and stops any running cloud agents. It can't be undone. Data in the desktop app and your Google account are not affected, and you can keep using Cloud Agents afterwards.",
+      null
+    ),
+    '这将永久删除您的全部云端智能体对话、项目、计划任务、已连接插件及设置，并停止所有正在运行的智能体，操作不可撤销。桌面应用与 Google 帐户中的数据不受影响，之后仍可继续使用云端智能体。'
+  );
 
   // Multi-locale dynamic switching (zh-HK -> ja -> en)
   sandbox.window.__ag_set_i18n_locale('zh-HK', { Settings: '系統設定', Plan: '計劃' }, []);
