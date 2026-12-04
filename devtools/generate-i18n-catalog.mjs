@@ -642,6 +642,46 @@ const DYNAMIC_RULES = [
     exampleZh: '全局：由 ~/.gemini/config/skills.json 引入',
     location: '自定义、插件与市场',
     context: '技能与规则列表项的来源路径说明（本机文件路径作为动态变量保留）'
+  },
+  {
+    id: 're-token-budget-meters',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: '<N> / <M> tokens (<P>%) / (<N> tokens) <P>% / <Label>: <N> tokens / <P>% used',
+    exampleEn: '6,456 / 20,000 tokens (32.3%)',
+    exampleZh: '6,456 / 20,000 Token (32.3%)',
+    location: '自定义、插件与市场',
+    context: '自定义规则、技能与上下文窗口面板中的动态 Token 预算占比与计数'
+  },
+  {
+    id: 're-marketplace-see-more',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: 'See <N> more [noun] / See more in <Shelf> / Show <N> more / Show all (<N>)',
+    exampleEn: 'See 9 more',
+    exampleZh: '查看另外 9 项',
+    location: '自定义、插件与市场',
+    context: '插件市场书架与列表折叠区的动态展开更多按钮文案'
+  },
+  {
+    id: 're-attr-customizations',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: 'Install <Item> / Toggle <Item> / More actions for <Item> / Details for <Item> / Plugins in <Shelf>',
+    exampleEn: 'More actions for agy-customizations',
+    exampleZh: 'agy-customizations 的更多操作',
+    location: '自定义、插件与市场',
+    context: '插件市场卡片、已安装技能与开关控件的动态无障碍提示（aria-label）'
+  },
+  {
+    id: 're-live-status-and-search',
+    kind: 'regex',
+    sourceKey: '',
+    pattern: 'Still thinking, <N>s / <N> task(s) running / <N> tools enabled / No settings match “<q>”',
+    exampleEn: 'Still thinking, 16 seconds',
+    exampleZh: '仍在思考（16 秒）',
+    location: '对话工作区与工具栏',
+    context: '长时间推理播报、后台运行任务数、MCP 工具启用数与搜索无匹配提示'
   }
 ];
 

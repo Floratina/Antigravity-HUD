@@ -2159,7 +2159,7 @@ function getMergedI18nPayload(rawLang = 'zh-CN') {
   const rawDynamicRules = Array.isArray(catalog.dynamicRules) ? catalog.dynamicRules : [];
   const dynamicRules = rawDynamicRules.map((r) => {
     if (targetLang === 'zh-CN' || !engine || !r.exampleEn) return r;
-    const mode = r.id === 're-aria-toolbar' ? 'attr' : 'text';
+    const mode = r.id === 're-aria-toolbar' || r.id.startsWith('re-attr-') ? 'attr' : 'text';
     const tested = r.kind === 'regex' ? engine.test(r.exampleEn, mode) : null;
     return Object.assign({}, r, {
       exampleZh: tested && tested.matched ? tested.output : r.exampleZh
@@ -2861,7 +2861,7 @@ async function scanLiveAntigravityWindow() {
 
 // Strict internal/CSS noise filters shared by the incremental bundle diff scanner
 const BUNDLE_INTERNAL_TEXT_RE =
-  /\b(google3|buganizer|critique|adex|elmo|jetski|cider|citc|gcert|watchword|push_def|pushdef|git-on-borg|cog\s+(?:workspace|repository|branch)|fig\s+(?:workspace|share)|abfs\s+workspace|corp\s+password|cloudtop|mdb\s+group|mdb\/|groupagent-|cel\s+(?:field|helper)|voice-engine-addr|workspaceUri|Override feature environment|Simulate a different (?:host|user cohort)|Simulate running on a different OS|Turn on a flag you don't have|Custom flag to turn on|Search flags|No matching flags|Logs each telemetry event|Open in Code Search|chromium\/chromium|Default \(Mendel\)|Type a voice variant name|Electron \((?:Desktop|Gemini App|Android Desktop)\)|Web \((?:desktop|mobile)|Extension \((?:Cider|VS Code|Antigravity IDE|Visual Studio|Eclipse)\)|Google \(internal\)|go\/[a-z0-9-]+)\b/i;
+  /\b(google3|buganizer|critique|adex|elmo|jetski|cider|citc|gcert|watchword|push_def|pushdef|git-on-borg|cog\s+(?:workspace|repository|branch)|fig\s+(?:workspace|share)|abfs\s+workspace|corp\s+password|cloudtop|mdb\s+group|mdb\/|groupagent-|cel\s+(?:field|helper)|voice-engine-addr|workspaceUri|Override feature environment|Simulate a different (?:host|user cohort)|Simulate running on a different OS|Turn on a flag you don't have|Custom flag to turn on|Search flags|No matching flags|Logs each telemetry event|Open in Code Search|chromium\/chromium|Default \(Mendel\)|Type a voice variant name|Electron \((?:Desktop|Gemini App[^)]*|Android Desktop)\)|Web \((?:desktop|mobile)|Extension \((?:Cider|VS Code|Antigravity IDE|Visual Studio|Eclipse)\)|Google \(internal\)|go\/[a-z0-9-]+)\b/i;
 
 const BUNDLE_INTERNAL_SNIPPET_RE =
   /\b(isInternal\s*&&|Google3|CitC|Buganizer|ELMO\s+Composite|voice-engine-addr|Override feature environment|Turn on a flag you don't have|has_push_def_prefix|has_subcomponent)\b/;

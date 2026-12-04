@@ -138,6 +138,7 @@
         durUnits: { d: ' 天', h: ' 小时', m: ' 分钟', s: ' 秒' },
         agoFmt: (n, u) => n + ' ' + u + '前',
         pctLeft: '$1% 剩余',
+        pctUsed: '已用 $1%',
         winLimitComb: (n, u, dur) => n + ' ' + u + '限额，' + dur + '后重置',
         winLimit: (n, u) => n + ' ' + u + '限额',
         namedLimitComb: (p, dur) => p + '限额，' + dur + '后重置',
@@ -146,6 +147,17 @@
         updatesCnt: '$1 条进展',
         filesChanged: '$1 个文件更改',
         toolsCnt: '$1 个工具',
+        toolsEnabled: '已启用 $1 个工具',
+        toolsDisabled: '已停用 $1 个工具',
+        tasksRunning: '$1 个任务运行中',
+        repliesCnt: '$1 条回复',
+        attachedCnt: '$1 个附件',
+        commentsCnt: '$1 条评论',
+        availableCnt: '$1 次可用',
+        tokenRatioPct: (a, b, p) => a + ' / ' + b + ' Token (' + p + ')',
+        parenTokensPct: (t, p) => '(' + t + ' Token) ' + p,
+        tokensOf: (a, b) => a + ' / ' + b + ' Token',
+        labelTokens: (lbl, t) => lbl + '：' + t + ' Token',
         demotedCnt: '$1 项已精简',
         excludedCnt: '$1 项已排除',
         toolsExcluded: '$1 个工具已排除',
@@ -153,6 +165,28 @@
         projectsCnt: '$1 个项目',
         callsMb: '$1 次通话 · $2',
         seeAll: '查看全部 ($1)',
+        showAllN: '显示全部 ($1)',
+        showNMore: '展开另外 $1 项',
+        seeNMore: (n, noun) => (noun ? '查看另外 ' + n + ' 项' + noun : '查看另外 ' + n + ' 项'),
+        seeMoreIn: (cat) => '查看更多「' + cat + '」',
+        skillsAndRulesNoun: '技能与规则',
+        resetCleared: '恢复已清理项 ($1)',
+        hideNonAdminN: '隐藏非管理员项 ($1)',
+        importChromeCookiesN: (n) => '从 Chrome 导入 Cookie (' + n + ')',
+        stillThinkingSec: '仍在思考（$1 秒）',
+        zoomResetFit: (p) => '当前缩放 ' + p + '%，点击适应窗口',
+        savedGeminiKeyEnd: (end) => '已保存尾号为 ' + end + ' 的 Gemini API 密钥',
+        useBankedResetLeft: (n) => '使用储备重置（剩余 ' + n + ' 次）',
+        noSettingsMatch: (q) => '未找到匹配“' + q + '”的设置',
+        noMessagesMatching: (q, inLoaded) => '未找到匹配“' + q + '”的消息' + (inLoaded ? '（仅限已加载消息）。' : '。'),
+        alwaysNotOfferedApp: (app) => '不为 ' + app + ' 提供“始终允许”选项：该应用可访问消息、文件或网页。',
+        youreInControlFinish: (app) => '已交由您接管，智能体已暂停。请在 ' + app + ' 中完成操作，如需继续请发消息告知智能体。',
+        sensitiveWaitingOpen: (app) => '有一项敏感操作等待确认，请打开 ' + app + ' 进行批准或自行接管。',
+        alreadyTurnedOn: (perm) => '已开启' + (perm === 'Screen Recording' ? '屏幕录制' : ' ' + perm) + '？',
+        errArtifactsFrom: (s) => '错误：此处无法查看来自' + (s === 'remote' ? '远程' : s === 'cloud' ? '云端' : ' ' + s + ' ') + '对话的构建产物。',
+        permDelAllAgents: (ag) =>
+          '这将永久删除您的全部 ' + ag + ' 对话、项目、计划任务、已连接插件及设置，并停止所有正在运行的智能体，操作不可撤销。桌面应用与 Google 帐户中的数据不受影响，之后仍可继续使用 ' + ag + '。',
+        roleSpawnedFrom: (r) => (r === 'Worker' ? '工作节点 · 衍生自' : r + ' · 衍生自'),
         showBreakdowns: '展开明细 ($1 项)',
         showMoreSubagents: '显示另外 $1 个子智能体',
         searchGoogle: (q) => '使用 Google 搜索“' + q + '”',
@@ -262,7 +296,14 @@
           projCur: (p) => '选择项目，当前：' + p,
           locLocal: '本机', locRemote: '远程',
           locCur: (l) => '智能体运行位置，当前：' + l,
-          version: (v) => '版本 ' + v
+          version: (v) => '版本 ' + v,
+          pluginsIn: (s) => '「' + s + '」中的插件',
+          detailsFor: (n) => '查看 ' + n + ' 详情',
+          moreActionsFor: (n) => n + ' 的更多操作',
+          filterSkillsRules: (f) => '筛选技能与规则：' + f,
+          installItem: (n) => '安装 ' + n,
+          addItem: (n) => '添加 ' + n,
+          toggleItem: (n) => '切换 ' + n
         }
       },
       'zh-HK': {
@@ -273,6 +314,7 @@
         durUnits: { d: ' 天', h: ' 小時', m: ' 分鐘', s: ' 秒' },
         agoFmt: (n, u) => n + ' ' + u + '前',
         pctLeft: '$1% 剩餘',
+        pctUsed: '已用 $1%',
         winLimitComb: (n, u, dur) => n + ' ' + u + '限額，' + dur + '後重設',
         winLimit: (n, u) => n + ' ' + u + '限額',
         namedLimitComb: (p, dur) => p + '限額，' + dur + '後重設',
@@ -281,6 +323,17 @@
         updatesCnt: '$1 則進展',
         filesChanged: '$1 個檔案變更',
         toolsCnt: '$1 個工具',
+        toolsEnabled: '已啟用 $1 個工具',
+        toolsDisabled: '已停用 $1 個工具',
+        tasksRunning: '$1 個任務執行中',
+        repliesCnt: '$1 則回覆',
+        attachedCnt: '$1 個附件',
+        commentsCnt: '$1 則評論',
+        availableCnt: '$1 次可用',
+        tokenRatioPct: (a, b, p) => a + ' / ' + b + ' Token (' + p + ')',
+        parenTokensPct: (t, p) => '(' + t + ' Token) ' + p,
+        tokensOf: (a, b) => a + ' / ' + b + ' Token',
+        labelTokens: (lbl, t) => lbl + '：' + t + ' Token',
         demotedCnt: '$1 項已精簡',
         excludedCnt: '$1 項已排除',
         toolsExcluded: '$1 個工具已排除',
@@ -288,6 +341,28 @@
         projectsCnt: '$1 個專案',
         callsMb: '$1 次通話 · $2',
         seeAll: '查看全部 ($1)',
+        showAllN: '顯示全部 ($1)',
+        showNMore: '展開另外 $1 項',
+        seeNMore: (n, noun) => (noun ? '查看另外 ' + n + ' 項' + noun : '查看另外 ' + n + ' 項'),
+        seeMoreIn: (cat) => '查看更多「' + cat + '」',
+        skillsAndRulesNoun: '技能與規則',
+        resetCleared: '恢復已清理項 ($1)',
+        hideNonAdminN: '隱藏非管理員項 ($1)',
+        importChromeCookiesN: (n) => '從 Chrome 匯入 Cookie (' + n + ')',
+        stillThinkingSec: '仍在思考（$1 秒）',
+        zoomResetFit: (p) => '目前縮放 ' + p + '%，點擊適應視窗',
+        savedGeminiKeyEnd: (end) => '已儲存尾號為 ' + end + ' 的 Gemini API 金鑰',
+        useBankedResetLeft: (n) => '使用儲備重設（剩餘 ' + n + ' 次）',
+        noSettingsMatch: (q) => '找不到符合「' + q + '」的設定',
+        noMessagesMatching: (q, inLoaded) => '找不到符合「' + q + '」的訊息' + (inLoaded ? '（僅限已載入訊息）。' : '。'),
+        alwaysNotOfferedApp: (app) => '不為 ' + app + ' 提供「始終允許」選項：該應用程式可存取訊息、檔案或網頁。',
+        youreInControlFinish: (app) => '已交由您接管，智能體已暫停。請在 ' + app + ' 中完成操作，如需繼續請傳送訊息告知智能體。',
+        sensitiveWaitingOpen: (app) => '有一項敏感操作等待確認，請開啟 ' + app + ' 進行批准或自行接管。',
+        alreadyTurnedOn: (perm) => '已開啟' + (perm === 'Screen Recording' ? '螢幕錄製' : ' ' + perm) + '？',
+        errArtifactsFrom: (s) => '錯誤：此處無法查看來自' + (s === 'remote' ? '遠端' : s === 'cloud' ? '雲端' : ' ' + s + ' ') + '對話的建置產物。',
+        permDelAllAgents: (ag) =>
+          '這將永久刪除您的全部 ' + ag + ' 對話、項目、計劃任務、已連結插件及設定，並停止所有正在執行的智能體，操作無法復原。桌面應用程式與 Google 帳戶中的資料不受影響，之後仍可繼續使用 ' + ag + '。',
+        roleSpawnedFrom: (r) => (r === 'Worker' ? '工作節點 · 衍生自' : r + ' · 衍生自'),
         showBreakdowns: '展開明細 ($1 項)',
         showMoreSubagents: '顯示另外 $1 個子智能體',
         searchGoogle: (q) => '使用 Google 搜尋「' + q + '」',
@@ -397,7 +472,14 @@
           projCur: (p) => '選擇專案，目前：' + p,
           locLocal: '本機', locRemote: '遠端',
           locCur: (l) => '智能體執行位置，目前：' + l,
-          version: (v) => '版本 ' + v
+          version: (v) => '版本 ' + v,
+          pluginsIn: (s) => '「' + s + '」中的插件',
+          detailsFor: (n) => '查看 ' + n + ' 詳情',
+          moreActionsFor: (n) => n + ' 的更多操作',
+          filterSkillsRules: (f) => '篩選技能與規則：' + f,
+          installItem: (n) => '安裝 ' + n,
+          addItem: (n) => '新增 ' + n,
+          toggleItem: (n) => '切換 ' + n
         }
       },
       ja: {
@@ -408,6 +490,7 @@
         durUnits: { d: '日', h: '時間', m: '分', s: '秒' },
         agoFmt: (n, u) => n + ' ' + u + '前',
         pctLeft: '残り $1%',
+        pctUsed: '$1% 使用中',
         winLimitComb: (n, u, dur) => n + u + '上限、' + dur + '後にリセット',
         winLimit: (n, u) => n + u + '上限',
         namedLimitComb: (p, dur) => p + '上限、' + dur + '後にリセット',
@@ -416,6 +499,17 @@
         updatesCnt: '更新 $1 件',
         filesChanged: '$1 件のファイル変更',
         toolsCnt: '$1 個のツール',
+        toolsEnabled: '$1 個のツールが有効',
+        toolsDisabled: '$1 個のツールが無効',
+        tasksRunning: '$1 件のタスクが実行中',
+        repliesCnt: '返信 $1 件',
+        attachedCnt: '添付 $1 件',
+        commentsCnt: 'コメント $1 件',
+        availableCnt: '$1 件利用可能',
+        tokenRatioPct: (a, b, p) => a + ' / ' + b + ' トークン (' + p + ')',
+        parenTokensPct: (t, p) => '(' + t + ' トークン) ' + p,
+        tokensOf: (a, b) => a + ' / ' + b + ' トークン',
+        labelTokens: (lbl, t) => lbl + ': ' + t + ' トークン',
         demotedCnt: '$1 件を縮小',
         excludedCnt: '$1 件を除外',
         toolsExcluded: '$1 個のツールを除外',
@@ -423,6 +517,28 @@
         projectsCnt: '$1 件のプロジェクト',
         callsMb: '通話 $1 件 · $2',
         seeAll: 'すべて表示 ($1)',
+        showAllN: 'すべて表示 ($1)',
+        showNMore: 'さらに $1 件を表示',
+        seeNMore: (n, noun) => (noun ? '他 ' + n + ' 件の' + noun + 'を表示' : '他 ' + n + ' 件を表示'),
+        seeMoreIn: (cat) => '「' + cat + '」をもっと見る',
+        skillsAndRulesNoun: 'スキルとルール',
+        resetCleared: 'リセット ($1 件クリア済)',
+        hideNonAdminN: '非管理者を非表示 ($1)',
+        importChromeCookiesN: (n) => 'Chrome から Cookie をインポート (' + n + ')',
+        stillThinkingSec: '思考中（$1 秒経過）',
+        zoomResetFit: (p) => 'ズーム ' + p + '%、クリックで画面に合わせる',
+        savedGeminiKeyEnd: (end) => '末尾 ' + end + ' の Gemini API キーを保存済',
+        useBankedResetLeft: (n) => 'ストック済リセットを使用（残り ' + n + ' 回）',
+        noSettingsMatch: (q) => '「' + q + '」に一致する設定はありません',
+        noMessagesMatching: (q, inLoaded) => '「' + q + '」に一致するメッセージはありません' + (inLoaded ? '（読み込み済メッセージ内）。' : '。'),
+        alwaysNotOfferedApp: (app) => app + ' には「常に許可」を設定できません（メッセージ、ファイル、Web にアクセス可能なため）。',
+        youreInControlFinish: (app) => '操作を引き継ぎました。エージェントは停止しています。' + app + ' で操作を終えたら、続行する場合はメッセージを送ってください。',
+        sensitiveWaitingOpen: (app) => '重要な操作が確認待ちです。' + app + ' を開いて承認するか引き継いでください。',
+        alreadyTurnedOn: (perm) => (perm === 'Screen Recording' ? '画面収録' : perm) + 'をすでにオンにしましたか？',
+        errArtifactsFrom: (s) => 'エラー: ' + (s === 'remote' ? 'リモート' : s === 'cloud' ? 'クラウド' : s) + 'の会話のアーティファクトはここでは表示できません。',
+        permDelAllAgents: (ag) =>
+          ag + ' の会話、プロジェクト、スケジュール済タスク、連携プラグイン、設定をすべて完全に削除し、実行中のエージェントを停止します。この操作は元に戻せません。デスクトップアプリと Google アカウントのデータは影響を受けず、引き続き ' + ag + ' を利用できます。',
+        roleSpawnedFrom: (r) => (r === 'Worker' ? 'ワーカー · 派生元:' : r + ' · 派生元:'),
         showBreakdowns: '内訳を表示 ($1 件)',
         showMoreSubagents: '他 $1 個のサブエージェントを表示',
         searchGoogle: (q) => 'Google で「' + q + '」を検索',
@@ -532,7 +648,14 @@
           projCur: (p) => 'プロジェクトを選択（現在：' + p + '）',
           locLocal: 'このコンピュータ', locRemote: 'リモート',
           locCur: (l) => '実行場所（現在：' + l + '）',
-          version: (v) => 'バージョン ' + v
+          version: (v) => 'バージョン ' + v,
+          pluginsIn: (s) => '「' + s + '」のプラグイン',
+          detailsFor: (n) => n + ' の詳細',
+          moreActionsFor: (n) => n + ' のその他の操作',
+          filterSkillsRules: (f) => 'スキルとルールを絞り込み: ' + f,
+          installItem: (n) => n + ' をインストール',
+          addItem: (n) => n + ' を追加',
+          toggleItem: (n) => n + ' を切り替え'
         }
       }
     };
@@ -542,6 +665,7 @@
     }
 
     const RE_PCT_LEFT = /^(\d+(?:\.\d+)?)%\s*left$/i;
+    const RE_PCT_USED = /^(\d+(?:\.\d+)?)%\s*used$/i;
     const RE_WINDOW_LIMIT_COMBINED = /^(\d+)\s*([smhd])\s+limit,\s*resets in\s+(.+)$/i;
     const RE_WINDOW_LIMIT = /^(\d+)\s*([smhd])\s+limit$/i;
     const RE_NAMED_LIMIT_RESETS = /^(Weekly|Daily|Monthly)\s+limit,\s*resets in\s+(.+)$/i;
@@ -553,6 +677,16 @@
 
     const RE_FILES_CHANGED = /^(\d+)\s+files?\s+changed$/i;
     const RE_TOOLS = /^(\d+)\s+tools?$/i;
+    const RE_TOOLS_STATE = /^(\d+)\s+tools?\s+(enabled|disabled)$/i;
+    const RE_TASKS_RUNNING = /^(\d+)\s+tasks?\s+running$/i;
+    const RE_REPLIES_CNT = /^(\d+)\s+repl(?:y|ies)$/i;
+    const RE_ATTACHED_CNT = /^(\d+)\s+Attached$/i;
+    const RE_COMMENTS_CNT = /^(\d+)\s+Comments?$/i;
+    const RE_AVAILABLE_CNT = /^(\d+)\s+available$/i;
+    const RE_TOKEN_RATIO_PCT = /^([\d,]+)\s*\/\s*([\d,]+)\s+tokens?\s*\(([\d.]+%)\)$/i;
+    const RE_PAREN_TOKENS_PCT = /^\(([\d,]+)\s+tokens?\)\s*([\d.]+%)$/i;
+    const RE_TOKENS_OF = /^([\d.,]+[kKmM]?)\s+of\s+([\d.,]+[kKmM]?)\s+tokens?$/i;
+    const RE_LABEL_TOKENS = /^([A-Za-z][A-Za-z0-9 _-]{1,40}):\s*([\d,]+)\s+tokens?$/i;
     const RE_DEMOTED = /^(\d+)\s+demoted$/i;
     const RE_EXCLUDED = /^(\d+)\s+excluded$/i;
     const RE_TOOLS_EXCLUDED = /^(\d+)\s+tools?\s+excluded$/i;
@@ -561,6 +695,40 @@
     const RE_PROJECTS_COUNT = /^(\d+)\s+projects?$/i;
     const RE_CALLS_MB = /^(\d+)\s+calls?\s*·\s*([\d.]+\s*MB)$/i;
     const RE_SEE_ALL = /^See all\s*\((\d+)\)$/i;
+    const RE_SHOW_ALL_N = /^Show\s+all\s*\((\d+)\)$/i;
+    const RE_SHOW_N_MORE = /^Show\s+(\d+)\s+more$/i;
+    const RE_SEE_N_MORE = /^See\s+(\d+)\s+more(?:\s+(.+))?$/i;
+    const RE_SEE_MORE_IN = /^See\s+more\s+in\s+(.+)$/i;
+    const RE_RESET_CLEARED = /^Reset\s*\((\d+)\s+cleared\)$/i;
+    const RE_HIDE_NON_ADMIN_N = /^Hide\s+non-admin\s*\((\d+)\)$/i;
+    const RE_IMPORT_CHROME_COOKIES_N = /^Import\s+cookies\s+from\s+Chrome\s*\((.+)\)$/i;
+    const RE_STILL_THINKING_SEC = /^Still\s+thinking,\s*(\d+)\s*seconds?$/i;
+    const RE_ZOOM_RESET_FIT = /^Zoom\s+(\d+(?:\.\d+)?)%,\s*reset\s+to\s+fit$/i;
+    const RE_SAVED_GEMINI_KEY_END = /^Saved\s+Gemini\s+API\s+key\s+ending\s+in\s+(\S+)$/i;
+    const RE_USE_BANKED_RESET_LEFT = /^Use\s+banked\s+reset\s*\((\d+)\s+left\)$/i;
+    const RE_USE_KNOWN_VOICE = /^Use\s+(Fola|Arlo|Cleo|Finn|Gero|Lora|Neno|Olin|Tari)$/;
+    const RE_SEND_ACTION_HOTKEY =
+      /^(Send Message|Queue Message|Send Immediately)\s+(\(?)(Enter|Ctrl\+Enter|Alt\+Enter|Cmd\+Enter|⌘⏎|⌥⏎|⏎)(\)?)$/;
+    const RE_NO_SETTINGS_MATCH = /^No\s+settings\s+match\s+[“"](.+)[”"]$/i;
+    const RE_NO_MESSAGES_MATCHING = /^No\s+messages\s+matching\s+[“"](.+)[”"](?:\s+(in\s+loaded\s+messages))?\.?$/i;
+    const RE_ALWAYS_NOT_OFFERED_APP =
+      /^Always\s+isn['’]t\s+offered\s+for\s+(.+?):\s*it\s+can\s+reach\s+your\s+messages,\s*files\s+or\s+the\s+web\.?$/i;
+    const RE_YOURE_IN_CONTROL_FINISH =
+      /^You['’]re\s+in\s+control\s*[—-]\s*the\s+agent\s+has\s+stopped\.\s*Finish\s+in\s+(.+?),\s*then\s+message\s+the\s+agent\s+if\s+you\s+want\s+it\s+to\s+continue\.?$/i;
+    const RE_SENSITIVE_WAITING_OPEN =
+      /^A\s+sensitive\s+action\s+is\s+waiting\.\s*Open\s+(.+?)\s+to\s+approve\s+or\s+take\s+over\.?$/i;
+    const RE_ALREADY_TURNED_ON = /^Already\s+turned\s+on\s+(.+?)\?$/i;
+    const RE_ERR_ARTIFACTS_FROM = /^Error:\s*Artifacts\s+from\s+(.+?)\s+conversations\s+are\s+not\s+available\s+here\.?$/i;
+    const RE_PERM_DEL_ALL_AGENTS =
+      /^This\s+permanently\s+deletes\s+all\s+of\s+your\s+(.+?)\s+conversations,\s*projects,\s*scheduled\s+tasks,\s*connected\s+plugins\s+and\s+settings,\s*and\s+stops\s+any\s+running\s+(.+?)\.\s*It\s+can['’]t\s+be\s+undone\.\s*Data\s+in\s+the\s+desktop\s+app\s+and\s+your\s+Google\s+account\s+are\s+not\s+affected.*$/i;
+    const RE_ROLE_SPAWNED_FROM = /^([A-Za-z0-9 _.-]{1,64}?)\s+spawned\s+from$/;
+    const RE_ATTR_PLUGINS_IN = /^Plugins\s+in\s+(.+)$/i;
+    const RE_ATTR_DETAILS_FOR = /^Details\s+for\s+(.+)$/i;
+    const RE_ATTR_MORE_ACTIONS_FOR = /^More\s+actions\s+for\s+(.+)$/i;
+    const RE_ATTR_FILTER_SKILLS_RULES = /^Filter\s+skills\s+and\s+rules:\s*(.+)$/i;
+    const RE_ATTR_INSTALL_ITEM = /^Install\s+([A-Za-z0-9][^\r\n]{0,60})$/;
+    const RE_ATTR_ADD_ITEM = /^Add\s+([A-Za-z0-9][^\r\n]{0,60})$/;
+    const RE_ATTR_TOGGLE_ITEM = /^Toggle\s+([A-Za-z0-9][^\r\n]{0,60})$/;
     const RE_SHOW_BREAKDOWNS = /^Show\s+(\d+)\s+breakdowns?$/i;
     const RE_SHOW_MORE_SUBAGENTS = /^Show\s+(\d+)\s+more\s+subagents?$/i;
     const RE_ZIPPING_FOLDER = /^Zipping\s+(.+?)(?:…|\.\.\.)$/i;
@@ -878,6 +1046,7 @@
       if (c0 >= 48 && c0 <= 57) {
         // 以数字 '0'-'9' 开头
         if (RE_PCT_LEFT.test(trimmed)) return raw.replace(RE_PCT_LEFT, pk.pctLeft);
+        if (RE_PCT_USED.test(trimmed)) return raw.replace(RE_PCT_USED, pk.pctUsed);
         const mWinComb = trimmed.match(RE_WINDOW_LIMIT_COMBINED);
         if (mWinComb) {
           const u = pk.unitShort[mWinComb[2].toLowerCase()] || mWinComb[2];
@@ -893,6 +1062,24 @@
           const unit = pk.relUnit[mRel[2].toLowerCase()] || mRel[2];
           return raw.replace(trimmed, () => pk.agoFmt(mRel[1], unit));
         }
+        const mTokRatio = trimmed.match(RE_TOKEN_RATIO_PCT);
+        if (mTokRatio) {
+          return raw.replace(trimmed, () => pk.tokenRatioPct(mTokRatio[1], mTokRatio[2], mTokRatio[3]));
+        }
+        const mTokOf = trimmed.match(RE_TOKENS_OF);
+        if (mTokOf) {
+          return raw.replace(trimmed, () => pk.tokensOf(mTokOf[1], mTokOf[2]));
+        }
+        const mToolsState = trimmed.match(RE_TOOLS_STATE);
+        if (mToolsState) {
+          const tpl = mToolsState[2].toLowerCase() === 'enabled' ? pk.toolsEnabled : pk.toolsDisabled;
+          return raw.replace(RE_TOOLS_STATE, tpl);
+        }
+        if (RE_TASKS_RUNNING.test(trimmed)) return raw.replace(RE_TASKS_RUNNING, pk.tasksRunning);
+        if (RE_REPLIES_CNT.test(trimmed)) return raw.replace(RE_REPLIES_CNT, pk.repliesCnt);
+        if (RE_ATTACHED_CNT.test(trimmed)) return raw.replace(RE_ATTACHED_CNT, pk.attachedCnt);
+        if (RE_COMMENTS_CNT.test(trimmed)) return raw.replace(RE_COMMENTS_CNT, pk.commentsCnt);
+        if (RE_AVAILABLE_CNT.test(trimmed)) return raw.replace(RE_AVAILABLE_CNT, pk.availableCnt);
         if (RE_UPDATES_COUNT.test(trimmed)) return raw.replace(RE_UPDATES_COUNT, pk.updatesCnt);
         if (RE_FILES_CHANGED.test(trimmed)) return raw.replace(RE_FILES_CHANGED, pk.filesChanged);
         if (RE_TOOLS.test(trimmed)) return raw.replace(RE_TOOLS, pk.toolsCnt);
@@ -904,10 +1091,44 @@
         if (RE_CALLS_MB.test(trimmed)) return raw.replace(RE_CALLS_MB, pk.callsMb);
         return null;
       }
+      if (c0 === 40) {
+        const mParenTok = trimmed.match(RE_PAREN_TOKENS_PCT);
+        if (mParenTok) {
+          return raw.replace(trimmed, () => pk.parenTokensPct(mParenTok[1], mParenTok[2]));
+        }
+        return null;
+      }
 
       const firstUpper = trimmed[0].toUpperCase();
       if (firstUpper === 'S') {
         if (RE_SEE_ALL.test(trimmed)) return raw.replace(RE_SEE_ALL, pk.seeAll);
+        if (RE_SHOW_ALL_N.test(trimmed)) return raw.replace(RE_SHOW_ALL_N, pk.showAllN);
+        if (RE_SHOW_N_MORE.test(trimmed)) return raw.replace(RE_SHOW_N_MORE, pk.showNMore);
+        if (RE_STILL_THINKING_SEC.test(trimmed)) return raw.replace(RE_STILL_THINKING_SEC, pk.stillThinkingSec);
+        const mSeeN = trimmed.match(RE_SEE_N_MORE);
+        if (mSeeN) {
+          const rawNoun = mSeeN[2] ? mSeeN[2].trim() : '';
+          const nounLoc = !rawNoun
+            ? ''
+            : rawNoun.toLowerCase() === 'skills and rules'
+            ? pk.skillsAndRulesNoun
+            : DICT[rawNoun] || rawNoun;
+          return raw.replace(trimmed, () => pk.seeNMore(mSeeN[1], nounLoc));
+        }
+        const mSeeIn = trimmed.match(RE_SEE_MORE_IN);
+        if (mSeeIn) {
+          const catRaw = mSeeIn[1].trim();
+          return raw.replace(trimmed, () => pk.seeMoreIn(DICT[catRaw] || catRaw));
+        }
+        const mSavedKey = trimmed.match(RE_SAVED_GEMINI_KEY_END);
+        if (mSavedKey) {
+          return raw.replace(trimmed, () => pk.savedGeminiKeyEnd(mSavedKey[1]));
+        }
+        const mSendHk = trimmed.match(RE_SEND_ACTION_HOTKEY);
+        if (mSendHk) {
+          const actLoc = DICT[mSendHk[1]] || mSendHk[1];
+          return raw.replace(trimmed, () => actLoc + ' ' + mSendHk[2] + mSendHk[3] + mSendHk[4]);
+        }
         if (RE_SHOW_BREAKDOWNS.test(trimmed)) return raw.replace(RE_SHOW_BREAKDOWNS, pk.showBreakdowns);
         if (RE_SHOW_MORE_SUBAGENTS.test(trimmed)) return raw.replace(RE_SHOW_MORE_SUBAGENTS, pk.showMoreSubagents);
         if (RE_SEARCH_GOOGLE.test(trimmed)) return raw.replace(RE_SEARCH_GOOGLE, (_, q) => pk.searchGoogle(q));
@@ -920,6 +1141,12 @@
             const out = verb + sep + (noun || mSearch[2]);
             return raw.replace(trimmed, () => out);
           }
+        }
+      } else if (firstUpper === 'Q') {
+        const mQueueHk = trimmed.match(RE_SEND_ACTION_HOTKEY);
+        if (mQueueHk) {
+          const actLoc = DICT[mQueueHk[1]] || mQueueHk[1];
+          return raw.replace(trimmed, () => actLoc + ' ' + mQueueHk[2] + mQueueHk[3] + mQueueHk[4]);
         }
       } else if (firstUpper === 'P') {
         if (RE_PERM_DELETE.test(trimmed)) {
@@ -943,11 +1170,24 @@
         if (RE_DELETE_RECORDINGS_CONFIRM.test(trimmed)) {
           return raw.replace(RE_DELETE_RECORDINGS_CONFIRM, pk.deleteRecConfirm);
         }
+        const mPermAll = trimmed.match(RE_PERM_DEL_ALL_AGENTS);
+        if (mPermAll) {
+          return raw.replace(trimmed, () => pk.permDelAllAgents(mPermAll[1].trim()));
+        }
       } else if (firstUpper === 'E' || firstUpper === 'R' || firstUpper === 'L') {
+        if (firstUpper === 'E') {
+          const mErrArt = trimmed.match(RE_ERR_ARTIFACTS_FROM);
+          if (mErrArt) {
+            return raw.replace(trimmed, () => pk.errArtifactsFrom(mErrArt[1].trim().toLowerCase()));
+          }
+        }
         if (firstUpper === 'R') {
           const mResets = trimmed.match(RE_RESETS_IN);
           if (mResets) {
             return raw.replace(trimmed, () => pk.resetsIn(formatCompactDurationZh(mResets[1])));
+          }
+          if (RE_RESET_CLEARED.test(trimmed)) {
+            return raw.replace(RE_RESET_CLEARED, pk.resetCleared);
           }
         }
         if (RE_EPHEMERAL_SUMMARY.test(trimmed)) {
@@ -990,14 +1230,50 @@
         if (mUpd) {
           return raw.replace(trimmed, () => formatUpdatedAtZh(mUpd[1], mUpd[2]));
         }
+        const mVoiceKnown = trimmed.match(RE_USE_KNOWN_VOICE);
+        if (mVoiceKnown) {
+          return raw.replace(trimmed, () => pk.ctx.useVoice(mVoiceKnown[1]));
+        }
+        const mBankedLeft = trimmed.match(RE_USE_BANKED_RESET_LEFT);
+        if (mBankedLeft) {
+          return raw.replace(trimmed, () => pk.useBankedResetLeft(mBankedLeft[1]));
+        }
       } else if (firstUpper === 'Z') {
         if (RE_ZIPPING_FOLDER.test(trimmed)) {
           return raw.replace(RE_ZIPPING_FOLDER, (_, folder) => pk.zipping(folder));
+        }
+        const mZoomFit = trimmed.match(RE_ZOOM_RESET_FIT);
+        if (mZoomFit) {
+          return raw.replace(trimmed, () => pk.zoomResetFit(mZoomFit[1]));
+        }
+      } else if (firstUpper === 'H') {
+        if (RE_HIDE_NON_ADMIN_N.test(trimmed)) {
+          return raw.replace(RE_HIDE_NON_ADMIN_N, pk.hideNonAdminN);
+        }
+      } else if (firstUpper === 'I') {
+        const mImpCookies = trimmed.match(RE_IMPORT_CHROME_COOKIES_N);
+        if (mImpCookies) {
+          return raw.replace(trimmed, () => pk.importChromeCookiesN(mImpCookies[1].trim()));
+        }
+      } else if (firstUpper === 'N') {
+        const mNoSet = trimmed.match(RE_NO_SETTINGS_MATCH);
+        if (mNoSet) {
+          return raw.replace(trimmed, () => pk.noSettingsMatch(mNoSet[1]));
+        }
+        const mNoMsg = trimmed.match(RE_NO_MESSAGES_MATCHING);
+        if (mNoMsg) {
+          return raw.replace(trimmed, () => pk.noMessagesMatching(mNoMsg[1], Boolean(mNoMsg[2])));
         }
       } else if (firstUpper === 'Y') {
         const mPlan = trimmed.match(RE_YOUR_PLAN);
         if (mPlan) {
           return raw.replace(trimmed, () => pk.yourPlan(mPlan[1].trim()));
+        }
+        const mInCtrl = trimmed.match(RE_YOURE_IN_CONTROL_FINISH);
+        if (mInCtrl) {
+          const appRaw = mInCtrl[1].trim();
+          const appLoc = appRaw === 'the app' ? DICT['the app'] || appRaw : appRaw;
+          return raw.replace(trimmed, () => pk.youreInControlFinish(appLoc));
         }
         const mUsed = trimmed.match(RE_USED_LIMIT);
         if (mUsed) {
@@ -1022,6 +1298,20 @@
         const mCred = trimmed.match(RE_AVAILABLE_AI_CREDITS);
         if (mCred) {
           return raw.replace(trimmed, () => pk.availCredits(mCred[1].trim()));
+        }
+        const mAlwaysNo = trimmed.match(RE_ALWAYS_NOT_OFFERED_APP);
+        if (mAlwaysNo) {
+          return raw.replace(trimmed, () => pk.alwaysNotOfferedApp(mAlwaysNo[1].trim()));
+        }
+        const mSensOpen = trimmed.match(RE_SENSITIVE_WAITING_OPEN);
+        if (mSensOpen) {
+          const appRaw = mSensOpen[1].trim();
+          const appLoc = appRaw === 'the app' ? DICT['the app'] || appRaw : appRaw;
+          return raw.replace(trimmed, () => pk.sensitiveWaitingOpen(appLoc));
+        }
+        const mAlrOn = trimmed.match(RE_ALREADY_TURNED_ON);
+        if (mAlrOn) {
+          return raw.replace(trimmed, () => pk.alreadyTurnedOn(mAlrOn[1].trim()));
         }
       }
 
@@ -1147,6 +1437,19 @@
           return raw.replace(trimmed, () => pk.modelNamedLimit(mModLim[1].trim(), pLoc));
         }
       }
+      if ((lastCh === 115 || lastCh === 83 || lastCh === 110 || lastCh === 78) && trimmed.length < 72) {
+        const mLblTok = trimmed.match(RE_LABEL_TOKENS);
+        if (mLblTok) {
+          const lblRaw = mLblTok[1].trim();
+          return raw.replace(trimmed, () => pk.labelTokens(DICT[lblRaw] || lblRaw, mLblTok[2]));
+        }
+      }
+      if ((lastCh === 109 || lastCh === 77) && trimmed.length < 80) {
+        const mSpawned = trimmed.match(RE_ROLE_SPAWNED_FROM);
+        if (mSpawned) {
+          return raw.replace(trimmed, () => pk.roleSpawnedFrom(mSpawned[1].trim()));
+        }
+      }
 
       return null;
     }
@@ -1157,7 +1460,7 @@
     const COLLECTOR_MAX_SEEN = 2500;
     const COLLECTOR_MAX_ITEMS = 600;
     const COLLECTOR_DYNAMIC_DATA_SELECTOR =
-      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="project-selector-item"], [data-testid="branch-repo-label"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid^="settings-nav-item-"], [data-testid="agent-response"], [data-testid="agent-loading"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [data-testid="side-question-tab-header-name"], [data-testid="side-question-tab-header-title"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .monaco-editor, .xterm, [data-markdown-root]';
+      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="project-selector-item"], [data-testid="branch-repo-label"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid^="settings-nav-item-"], [data-testid="agent-response"], [data-testid="agent-loading"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [data-testid="side-question-tab-header-name"], [data-testid="side-question-tab-header-title"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .sr-only, .monaco-editor, .xterm, [data-markdown-root]';
     const RE_COLLECT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
     const RE_COLLECT_URL_OR_PATH =
       /^(https?:\/\/|mailto:|file:\/\/|vscode-|plugin:|data:|[A-Za-z]:\\|\/[\w.@~-]+\/|~\/|\.\.?\/)/i;
@@ -1170,7 +1473,7 @@
     const RE_COLLECT_VER_OR_UNIT =
       /^(?:v?\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?|\d+(?:\.\d+)?\s*(?:B|KB|MB|GB|TB|ms|s|sec|m|min|h|hr|d|w|mo|y|px|%|tok\/s|t\/s))$/i;
     const RE_COLLECT_SHORTCUT =
-      /^(?:(?:(?:Ctrl|Cmd|Command|Shift|Alt|Option|Meta|Win|Super|⌘|⌃|⌥|⇧)\s*(?:\+|\s)\s*)+[A-Za-z0-9F]+|[⌘⌃⌥⇧]+[A-Za-z0-9]+)$/i;
+      /^(?:(?:(?:Ctrl|Cmd|Command|Shift|Alt|Option|Meta|Win|Super|⌘|⌃|⌥|⇧)\s*(?:\+|\s)\s*)+(?:[A-Za-z0-9F]+|[,.;/\\[\]`'\-=])|[⌘⌃⌥⇧]+(?:[A-Za-z0-9]+|[,.;/\\[\]`'\-=]))$/i;
     const RE_COLLECT_MODEL_PROPER_NAME =
       /^(?:Gemini|Claude|GPT|Llama|Mistral|DeepSeek|Qwen|Gemma|o[134])\s+[A-Za-z0-9 .+-]+(?:\s*\((?:High|Medium|Low|Extra|Thinking|Fast|Preview|Experimental|Alpha|Beta)\))?$/i;
     const RE_COLLECT_TAILWIND_LIST =
@@ -1824,6 +2127,42 @@
       const mVer = atrim.match(RE_ARIA_VERSION);
       if (mVer) {
         return at.version(mVer[1].trim());
+      }
+      const mPlugIn = atrim.match(RE_ATTR_PLUGINS_IN);
+      if (mPlugIn) {
+        const sRaw = mPlugIn[1].trim();
+        return at.pluginsIn(DICT[sRaw] || sRaw);
+      }
+      const mDetFor = atrim.match(RE_ATTR_DETAILS_FOR);
+      if (mDetFor) {
+        return at.detailsFor(mDetFor[1].trim());
+      }
+      const mMoreFor = atrim.match(RE_ATTR_MORE_ACTIONS_FOR);
+      if (mMoreFor) {
+        const nRaw = mMoreFor[1].trim();
+        return at.moreActionsFor(DICT[nRaw] || nRaw);
+      }
+      const mFiltSr = atrim.match(RE_ATTR_FILTER_SKILLS_RULES);
+      if (mFiltSr) {
+        const fRaw = mFiltSr[1].trim();
+        return at.filterSkillsRules(DICT[fRaw] || fRaw);
+      }
+      const mInst = atrim.match(RE_ATTR_INSTALL_ITEM);
+      if (mInst) {
+        const iRaw = mInst[1].trim();
+        return at.installItem(DICT[iRaw] || iRaw);
+      }
+      const mTog = atrim.match(RE_ATTR_TOGGLE_ITEM);
+      if (mTog) {
+        const tRaw = mTog[1].trim();
+        return at.toggleItem(DICT[tRaw] || tRaw);
+      }
+      const mAdd = atrim.match(RE_ATTR_ADD_ITEM);
+      if (mAdd) {
+        const aRaw = mAdd[1].trim();
+        if (SKIP_EXACT.has(aRaw) || (el && el.closest && el.closest('[data-testid="featured-carousel-primary-action"]'))) {
+          return at.addItem(aRaw);
+        }
       }
       return computeTextTranslation(atrim, el);
     }
