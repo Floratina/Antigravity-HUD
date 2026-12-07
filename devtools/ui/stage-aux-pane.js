@@ -19,7 +19,7 @@
       label: '初始检测中',
       tone: 'neutral',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: false,
         attachedTargets: 0,
         launcher: {
@@ -37,7 +37,7 @@
       label: '未启用 · 已自动配置',
       tone: 'warn',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: false,
         attachedTargets: 0,
         launcher: {
@@ -55,7 +55,7 @@
       label: '未启用 · 需管理员权限',
       tone: 'warn',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: false,
         attachedTargets: 0,
         launcher: {
@@ -73,7 +73,7 @@
       label: '未启用 · 无快捷方式',
       tone: 'warn',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: false,
         attachedTargets: 0,
         launcher: {
@@ -91,7 +91,7 @@
       label: '未启用 · macOS 签名受限',
       tone: 'warn',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: false,
         attachedTargets: 0,
         launcher: {
@@ -109,7 +109,7 @@
       label: '已启用 · 正常运行 (2 窗口)',
       tone: 'ok',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: true,
         attachedTargets: 2,
         launcher: {
@@ -127,7 +127,7 @@
       label: '已启用 · 公共快捷方式待授权',
       tone: 'ok',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: true,
         attachedTargets: 1,
         launcher: {
@@ -145,7 +145,7 @@
       label: '已启用 · macOS 正常运行',
       tone: 'ok',
       status: {
-        version: '2.0.2',
+        version: '2.0.3',
         cdpConnected: true,
         attachedTargets: 1,
         launcher: {
