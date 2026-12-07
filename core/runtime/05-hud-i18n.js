@@ -265,7 +265,7 @@
       "aux.toast_check_fail": "检测失败，请稍后重试。",
       "aux.err_not_connected": "主窗口尚未连接，请先重启并启用 HUD",
       "aux.toast_open_settings_first": "请先点击上方按钮重启并启用 HUD。",
-      "aux.toast_open_settings_fail": "未能打开设置页面，请手动前往 自定义 > 插件。"
+      "aux.toast_open_settings_fail": "未能打开设置页面，请手动前往 插件 > 已安装。"
     },
     "zh-HK": {
       "lang.opt_zh_cn": "简体中文",
@@ -524,7 +524,7 @@
       "aux.toast_check_fail": "偵測失敗，請稍後重試。",
       "aux.err_not_connected": "主視窗尚未連線，請先重啟並啟用 HUD",
       "aux.toast_open_settings_first": "請先點擊上方按鈕重啟並啟用 HUD。",
-      "aux.toast_open_settings_fail": "未能開啟設定頁面，請手動前往 自訂 > 插件。"
+      "aux.toast_open_settings_fail": "未能開啟設定頁面，請手動前往 插件 > 已安裝。"
     },
     "ja": {
       "lang.opt_zh_cn": "简体中文",
@@ -783,7 +783,7 @@
       "aux.toast_check_fail": "確認に失敗しました。しばらくしてから再試行してください。",
       "aux.err_not_connected": "メインウィンドウが未接続です。先に再起動して HUD を有効化してください",
       "aux.toast_open_settings_first": "先に上のボタンから再起動して HUD を有効化してください。",
-      "aux.toast_open_settings_fail": "設定を開けませんでした。カスタマイズ > プラグイン から開いてください。"
+      "aux.toast_open_settings_fail": "設定を開けませんでした。プラグイン > インストール済み から開いてください。"
     },
     "en": {
       "lang.opt_zh_cn": "简体中文",
@@ -1042,7 +1042,7 @@
       "aux.toast_check_fail": "Check failed. Please try again.",
       "aux.err_not_connected": "Main window not connected yet. Relaunch first to enable HUD.",
       "aux.toast_open_settings_first": "Click the button above to relaunch and enable HUD first.",
-      "aux.toast_open_settings_fail": "Could not open settings. Navigate to Customizations > Plugins manually."
+      "aux.toast_open_settings_fail": "Could not open settings. Navigate to Plugins > Installed manually."
     }
   };
 

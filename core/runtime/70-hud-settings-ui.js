@@ -1054,7 +1054,7 @@
         String(inp.getAttribute('data-ag-orig-placeholder') || '') +
         ' ' +
         String(inp.getAttribute('aria-label') || '');
-      if (/search\s+customizations|搜索自定义项|搜尋自訂項目|カスタマイズを検索/i.test(combined)) {
+      if (/search\s+(customizations|plugins)|搜索(自定义项|插件)|搜尋(自訂項目|插件)|(カスタマイズ|プラグイン)を検索/i.test(combined)) {
         return true;
       }
     }
@@ -1249,11 +1249,15 @@
       );
 
     if (!inCustomizations()) {
-      const hrefLink = document.querySelector('a[href*="customization"]');
+      const hrefLink = document.querySelector('a[href*="customization"], a[href*="plugin"]');
       if (hrefLink && isHudNodeVisible(hrefLink)) {
         try { hrefLink.click(); } catch (e) {}
       } else {
-        clickVisibleNavTarget(document.body, /^(Customizations|自定义|自訂|カスタマイズ)$/i, { excludeConversation: true });
+        clickVisibleNavTarget(
+          document.body,
+          /^(Plugins|插件|外掛程式|プラグイン|Customizations|自定义|自訂|カスタマイズ)$/i,
+          { excludeConversation: true }
+        );
       }
     }
 

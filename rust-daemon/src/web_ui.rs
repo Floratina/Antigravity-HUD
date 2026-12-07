@@ -1178,7 +1178,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     'aux.toast_no_shortcuts': '未检测到快捷方式。',
     'aux.toast_check_fail': '检测失败，请稍后重试。',
     'aux.toast_open_settings_first': '请先点击上方按钮重启并启用 HUD。',
-    'aux.toast_open_settings_fail': '未能打开设置页面，请手动前往 自定义 > 插件。'
+    'aux.toast_open_settings_fail': '未能打开设置页面，请手动前往 插件 > 已安装。'
   };
 
   var curHudI18n = {};

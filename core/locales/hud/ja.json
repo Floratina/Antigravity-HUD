@@ -255,5 +255,5 @@
   "aux.toast_check_fail": "確認に失敗しました。しばらくしてから再試行してください。",
   "aux.err_not_connected": "メインウィンドウが未接続です。先に再起動して HUD を有効化してください",
   "aux.toast_open_settings_first": "先に上のボタンから再起動して HUD を有効化してください。",
-  "aux.toast_open_settings_fail": "設定を開けませんでした。カスタマイズ > プラグイン から開いてください。"
+  "aux.toast_open_settings_fail": "設定を開けませんでした。プラグイン > インストール済み から開いてください。"
 }

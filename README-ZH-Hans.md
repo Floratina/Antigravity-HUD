@@ -95,7 +95,7 @@ HUD 组件在视觉上遵循宿主原生桌面风格，减少额外装饰带来�
 
 1. 从 Release 下载压缩包（`agy-hud-v*.zip`），解压到 `~/.gemini/config/plugins/`，保持 `agy-hud/` 目录结构（即确认 `~/.gemini/config/plugins/agy-hud/plugin.json` 路径存在）。
    - *覆盖更新*：直接覆盖同名目录即可；如修改过个人样式或词条，更新前可先备份其中的 `user/` 文件夹。
-2. 打开 Antigravity，进入 **Customizations → Installed**（技能与自定义 → 扩展插件），确认开启 **Antigravity HUD**。
+2. 打开 Antigravity，进入 **Plugins → Installed**（插件 → 已安装），确认开启 **Antigravity HUD**。
 3. 首次启用时，Sidecar 会自动为用户级启动快捷方式补齐 `--remote-debugging-port=0` 参数。如果界面尚未切换，请打开右侧边栏中的 **「重启并启用 HUD」** 辅助页面点击一键重启（或从系统托盘完全退出 Antigravity 后重新打开）。
 
 > **从旧版 `antigravity-codex-theme` 迁移的用户：**  

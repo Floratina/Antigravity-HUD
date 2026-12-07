@@ -95,7 +95,7 @@ Antigravity HUD is designed to sit quietly inside the desktop client rather than
 
 1. Download the release archive (`agy-hud-v*.zip`) and extract it into `~/.gemini/config/plugins/`, preserving the `agy-hud/` directory structure (so `plugin.json` is located at `~/.gemini/config/plugins/agy-hud/plugin.json`).
    - *Upgrading*: Overwrite the existing folder, or back up your `user/` folder beforehand to keep custom configurations.
-2. Open Antigravity, go to **Customizations → Installed**, and enable **Antigravity HUD**.
+2. Open Antigravity, go to **Plugins → Installed**, and enable **Antigravity HUD**.
 3. On first launch, the Sidecar automatically adds `--remote-debugging-port=0` to user-level Antigravity launch entries/shortcuts. If the HUD does not appear immediately, open the **Restart & Enable HUD** pane in the right sidebar and click the one-click restart button (or fully quit Antigravity from the system tray and reopen it).
 
 > **Migrating from legacy `antigravity-codex-theme`?**  

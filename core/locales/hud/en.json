@@ -255,5 +255,5 @@
   "aux.toast_check_fail": "Check failed. Please try again.",
   "aux.err_not_connected": "Main window not connected yet. Relaunch first to enable HUD.",
   "aux.toast_open_settings_first": "Click the button above to relaunch and enable HUD first.",
-  "aux.toast_open_settings_fail": "Could not open settings. Navigate to Customizations > Plugins manually."
+  "aux.toast_open_settings_fail": "Could not open settings. Navigate to Plugins > Installed manually."
 }

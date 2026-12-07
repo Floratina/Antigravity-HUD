@@ -255,5 +255,5 @@
   "aux.toast_check_fail": "偵測失敗，請稍後重試。",
   "aux.err_not_connected": "主視窗尚未連線，請先重啟並啟用 HUD",
   "aux.toast_open_settings_first": "請先點擊上方按鈕重啟並啟用 HUD。",
-  "aux.toast_open_settings_fail": "未能開啟設定頁面，請手動前往 自訂 > 插件。"
+  "aux.toast_open_settings_fail": "未能開啟設定頁面，請手動前往 插件 > 已安裝。"
 }
