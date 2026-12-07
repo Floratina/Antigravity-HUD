@@ -12,4 +12,4 @@ Lightweight multi-language localization, live session telemetry, and quota plann
 ## Architecture & Usage
 
 - **Rust Sidecar**: ~13 MB active private memory, no Node.js runtime required, starts and exits with Antigravity (no persistent background tasks or console windows), and reverts cleanly on ~3.2s heartbeat loss.
-- **Setup & Hot-Reload**: Automatically provisions `--remote-debugging-port=0` (use the **Restart & Enable HUD** sidebar pane on first enable if needed). Edits to `user/config.json`, `custom.css`, `i18n.override.json`, and `custom.js` hot-reload in ~1s.
+- **Setup & Hot-Reload**: Automatically provisions `--remote-debugging-port=0` and defaults to your OS language (use the **Antigravity HUD** sidebar pane on first enable if needed). Edits to `user/config.json`, `custom.css`, `i18n.override.json`, and `custom.js` hot-reload in ~1s.

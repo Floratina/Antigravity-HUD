@@ -96,7 +96,7 @@ HUD 组件在视觉上遵循宿主原生桌面风格，减少额外装饰带来�
 1. 从 Release 下载压缩包（`agy-hud-v*.zip`），解压到 `~/.gemini/config/plugins/`，保持 `agy-hud/` 目录结构（即确认 `~/.gemini/config/plugins/agy-hud/plugin.json` 路径存在）。
    - *覆盖更新*：直接覆盖同名目录即可；如修改过个人样式或词条，更新前可先备份其中的 `user/` 文件夹。
 2. 打开 Antigravity，进入 **Plugins → Installed**（插件 → 已安装），确认开启 **Antigravity HUD**。
-3. 首次启用时，Sidecar 会自动为用户级启动快捷方式补齐 `--remote-debugging-port=0` 参数。如果界面尚未切换，请打开右侧边栏中的 **「重启并启用 HUD」** 辅助页面点击一键重启（或从系统托盘完全退出 Antigravity 后重新打开）。
+3. 首次启用时，Sidecar 会自动为用户级启动快捷方式补齐 `--remote-debugging-port=0` 参数，默认语言将自动跟随系统语言。如果界面尚未切换，请打开右侧边栏中的 **Antigravity HUD** 辅助页面点击一键重启（或从系统托盘完全退出 Antigravity 后重新打开）。
 
 > **从旧版 `antigravity-codex-theme` 迁移的用户：**  
 > 如果此前安装过旧版 Node.js 常驻守护服务或 Windows 计划任务，建议先清理旧版后台（或在本仓库运行 `npm run legacy:retire`）再启用新插件。
@@ -149,7 +149,7 @@ npm run plugin:status
 
 安装后，个人配置文件位于 `~/.gemini/config/plugins/agy-hud/user/`，直接编辑保存约 `1s` 热重载生效（常用开关也可直接在 Antigravity 插件设置页操作）：
 
-- `config.json`：控制界面语言（`zh-CN` / `zh-HK` / `ja` / `en`）、仪表盘位置（`bottom` / `top-right`）、缓存统计口径（`session` / `step`）、字号设置、周额度每日权重、模块开关及 `sshHosts` 列表。
+- `config.json`：控制界面语言（`auto` / `zh-CN` / `zh-HK` / `ja` / `en`）、仪表盘位置（`bottom` / `top-right`）、缓存统计口径（`session` / `step`）、字号设置、周额度每日权重、模块开关及 `sshHosts` 列表。
 - `i18n.override.json`：补充或覆盖界面翻译词条。
 - `custom.css`：自定义界面与面板样式覆写。
 - `custom.js`：可选前端扩展脚本钩子（支持通过 `ctx.onCleanup(fn)` 注册热重载清理回调）。

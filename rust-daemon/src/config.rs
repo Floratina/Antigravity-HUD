@@ -8,6 +8,7 @@ use std::env;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -27,6 +28,9 @@ unsafe extern "system" {
         lp_new_file_name: *const u16,
         dw_flags: u32,
     ) -> i32;
+    fn GetUserDefaultUILanguage() -> u16;
+    fn LCIDToLocaleName(locale: u32, name: *mut u16, len: i32, flags: u32) -> i32;
+    fn GetUserDefaultLocaleName(name: *mut u16, len: i32) -> i32;
 }
 
 pub fn atomic_replace_file(src: &Path, dst: &Path) -> std::io::Result<()> {
@@ -152,22 +156,137 @@ pub fn read_json_object_resilient(path: &Path) -> Result<Value, String> {
 
 pub const BASE_VERSION: &str = "2.0.3";
 
-pub fn normalize_language(raw: Option<&str>, legacy_i18n_mod: Option<bool>) -> String {
-    if let Some(s) = raw {
-        let low = s.trim().to_ascii_lowercase();
-        match low.as_str() {
-            "zh-cn" | "zh" | "zh-hans" | "zh_cn" => return "zh-CN".to_string(),
-            "zh-hk" | "zh-hant" | "zh-tw" | "zh_hk" | "zh_tw" => return "zh-HK".to_string(),
-            "ja" | "ja-jp" | "ja_jp" | "jp" => return "ja".to_string(),
-            "en" | "en-us" | "en-gb" | "en_us" | "en_gb" => return "en".to_string(),
-            _ => {}
-        }
-    }
-    if legacy_i18n_mod == Some(false) {
-        "en".to_string()
+pub fn map_locale_tag_to_language(tag: &str) -> Option<&'static str> {
+    let tag = tag.trim().split(['.', '@']).next()?;
+    let mut subtags = tag.split(['-', '_']);
+    let primary = subtags.next()?;
+    if primary.eq_ignore_ascii_case("zh") {
+        let traditional = subtags.next().is_some_and(|subtag| {
+            ["hk", "tw", "mo", "hant"]
+                .iter()
+                .any(|region| subtag.eq_ignore_ascii_case(region))
+        });
+        Some(if traditional { "zh-HK" } else { "zh-CN" })
+    } else if primary.eq_ignore_ascii_case("ja") || tag.eq_ignore_ascii_case("jp") {
+        Some("ja")
+    } else if primary.eq_ignore_ascii_case("en") {
+        Some("en")
     } else {
-        "zh-CN".to_string()
+        None
     }
+}
+
+fn language_from_locale_env(mut read: impl FnMut(&str) -> Option<String>) -> Option<&'static str> {
+    ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"]
+        .into_iter()
+        .filter_map(|key| read(key))
+        .find_map(|value| value.split(':').find_map(map_locale_tag_to_language))
+}
+
+#[cfg(windows)]
+fn windows_language() -> Option<&'static str> {
+    fn read_language(read_name: impl FnOnce(*mut u16, i32) -> i32) -> Option<&'static str> {
+        // LOCALE_NAME_MAX_LENGTH includes the terminating null.
+        let mut name = [0u16; 85];
+        let len = read_name(name.as_mut_ptr(), name.len() as i32);
+        let name = name.get(..usize::try_from(len).ok()?.checked_sub(1)?)?;
+        map_locale_tag_to_language(&String::from_utf16(name).ok()?)
+    }
+
+    // A LANGID is the LCID's low word; a zero high word selects the default sort.
+    const LOCALE_ALLOW_NEUTRAL_NAMES: u32 = 0x0800_0000;
+    read_language(|name, len| unsafe {
+        LCIDToLocaleName(
+            GetUserDefaultUILanguage().into(),
+            name,
+            len,
+            LOCALE_ALLOW_NEUTRAL_NAMES,
+        )
+    })
+    .or_else(|| read_language(|name, len| unsafe { GetUserDefaultLocaleName(name, len) }))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn first_apple_language(raw: &str) -> Option<&str> {
+    let raw = raw.trim_start();
+    let first = if let Some(list) = raw.strip_prefix('(') {
+        let item = list.trim_start();
+        if let Some(quoted) = item.strip_prefix('"') {
+            quoted.split_once('"')?.0
+        } else {
+            item.split(|c: char| c.is_whitespace() || matches!(c, ',' | ')'))
+                .next()?
+        }
+    } else {
+        // Also accept XML plist output, without scanning beyond the first array item.
+        let (_, array) = raw.split_once("<array>")?;
+        array
+            .trim_start()
+            .strip_prefix("<string>")?
+            .split_once("</string>")?
+            .0
+    };
+    let first = first.trim();
+    (!first.is_empty()).then_some(first)
+}
+
+#[cfg(target_os = "macos")]
+fn macos_language() -> Option<&'static str> {
+    fn read_default(key: &str) -> Option<String> {
+        let out = std::process::Command::new("/usr/bin/defaults")
+            .args(["read", "-g", key])
+            .output()
+            .ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        String::from_utf8(out.stdout).ok()
+    }
+
+    read_default("AppleLanguages")
+        .as_deref()
+        .and_then(first_apple_language)
+        .and_then(map_locale_tag_to_language)
+        .or_else(|| {
+            let locale = read_default("AppleLocale")?;
+            map_locale_tag_to_language(locale.trim().trim_matches('"'))
+        })
+}
+
+pub fn detect_system_language() -> &'static str {
+    static SYSTEM_LANGUAGE: OnceLock<&'static str> = OnceLock::new();
+    SYSTEM_LANGUAGE.get_or_init(|| {
+        #[cfg(windows)]
+        if let Some(language) = windows_language() {
+            return language;
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(language) = macos_language() {
+            return language;
+        }
+        language_from_locale_env(|key| env::var(key).ok()).unwrap_or("en")
+    })
+}
+
+pub fn normalize_language_with_fallback(
+    raw: Option<&str>,
+    legacy_i18n_mod: Option<bool>,
+    fallback_lang: &str,
+) -> String {
+    raw.and_then(map_locale_tag_to_language)
+        .or_else(|| {
+            if legacy_i18n_mod == Some(false) {
+                None
+            } else {
+                map_locale_tag_to_language(fallback_lang)
+            }
+        })
+        .unwrap_or("en")
+        .to_string()
+}
+
+pub fn normalize_language(raw: Option<&str>, legacy_i18n_mod: Option<bool>) -> String {
+    normalize_language_with_fallback(raw, legacy_i18n_mod, detect_system_language())
 }
 
 pub const DEFAULT_ALLOWED_ORIGINS: &[&str] = &[
@@ -630,15 +749,19 @@ pub struct ActiveConfig {
 
 impl Default for ActiveConfig {
     fn default() -> Self {
+        let language = detect_system_language();
         Self {
             enabled: true,
-            language: "zh-CN".to_string(),
+            language: language.to_string(),
             channel: "auto".to_string(),
             telemetry_cache_mode: "session".to_string(),
             telemetry_position: "bottom".to_string(),
             manual_context_limit: 0,
             fallback_context_limit: 256_000,
-            modules: ModulesConfig::default(),
+            modules: ModulesConfig {
+                i18n: language != "en",
+                ..ModulesConfig::default()
+            },
             typography: TypographyConfig::default(),
             quota: QuotaConfig::default(),
             ssh_hosts: Vec::new(),
@@ -1019,30 +1142,36 @@ impl BundleController {
             .and_then(|m| m.get("i18n"))
             .and_then(|v| v.as_bool());
 
-        let mut next_lang_opt: Option<String> = None;
-        if let Some(lang_str) = explicit_lang {
-            next_lang_opt = Some(normalize_language(Some(lang_str), None));
-        } else if let Some(b) = legacy_i18n_patch {
-            if !b {
-                next_lang_opt = Some("en".to_string());
+        let language_update = if let Some(raw) = explicit_lang {
+            let resolved = normalize_language(Some(raw), None);
+            let i18n = resolved != "en";
+            let stored = if raw.trim().eq_ignore_ascii_case("auto") {
+                "auto".to_string()
             } else {
-                let prev_lang = cur_obj
-                    .get("language")
-                    .and_then(|v| v.as_str())
-                    .map(|s| normalize_language(Some(s), None))
-                    .unwrap_or_else(|| "zh-CN".to_string());
-                next_lang_opt = Some(if prev_lang == "en" {
-                    "zh-CN".to_string()
+                resolved
+            };
+            Some((stored, i18n))
+        } else {
+            legacy_i18n_patch.map(|enable| {
+                let stored = if enable {
+                    cur_obj
+                        .get("language")
+                        .and_then(Value::as_str)
+                        .map(|raw| normalize_language(Some(raw), None))
+                        .filter(|language| language != "en")
+                        .unwrap_or_else(|| "zh-CN".to_string())
                 } else {
-                    prev_lang
-                });
-            }
-        }
-        if let Some(ref lang_clean) = next_lang_opt {
-            cur_obj.insert("language".to_string(), Value::String(lang_clean.clone()));
-        }
+                    "en".to_string()
+                };
+                (stored, enable)
+            })
+        };
+        let language_i18n = language_update.map(|(stored, i18n)| {
+            cur_obj.insert("language".to_string(), Value::String(stored));
+            i18n
+        });
 
-        if patch_obj.get("modules").and_then(|v| v.as_object()).is_some() || next_lang_opt.is_some() {
+        if patch_obj.get("modules").and_then(|v| v.as_object()).is_some() || language_i18n.is_some() {
             let entry = cur_obj
                 .entry("modules".to_string())
                 .or_insert_with(|| Value::Object(Map::new()));
@@ -1067,8 +1196,8 @@ impl BundleController {
                     }
                 }
             }
-            if let Some(ref lang_clean) = next_lang_opt {
-                mods_obj.insert("i18n".to_string(), Value::Bool(lang_clean != "en"));
+            if let Some(i18n) = language_i18n {
+                mods_obj.insert("i18n".to_string(), Value::Bool(i18n));
             }
             // Enforce dropped legacy modules off
             mods_obj.insert("theme".to_string(), Value::Bool(false));
@@ -1261,14 +1390,10 @@ impl BundleController {
                 .unwrap_or(def)
         };
         let legacy_i18n_opt = raw_mods.and_then(|m| m.get("i18n")).and_then(|v| v.as_bool());
-        let language = if self.cli.safe_mode {
-            "zh-CN".to_string()
-        } else {
-            normalize_language(
-                user_cfg.get("language").and_then(|v| v.as_str()),
-                legacy_i18n_opt,
-            )
-        };
+        let language = normalize_language(
+            user_cfg.get("language").and_then(Value::as_str),
+            legacy_i18n_opt,
+        );
 
         let app_locale_path = self
             .core_dir
@@ -1549,6 +1674,97 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_map_locale_tag_to_language() {
+        for (tag, expected) in [
+            (" ZH_hk.UTF-8@euro ", "zh-HK"),
+            ("zh-tw", "zh-HK"),
+            ("zh-mo", "zh-HK"),
+            ("zh-Hant", "zh-HK"),
+            ("zh-Hant-TW", "zh-HK"),
+            ("zh-hant-hk", "zh-HK"),
+            ("zh-HK-x-test", "zh-HK"),
+            ("zh-TW-x-test", "zh-HK"),
+            ("zh-MO-x-test", "zh-HK"),
+            ("zh-cn", "zh-CN"),
+            ("zh-sg", "zh-CN"),
+            ("zh-hans", "zh-CN"),
+            ("zh", "zh-CN"),
+            ("zh-Hans-CN", "zh-CN"),
+            ("zh-CN-x-test", "zh-CN"),
+            ("zh-SG-x-test", "zh-CN"),
+            ("ja", "ja"),
+            ("ja_JP@calendar", "ja"),
+            ("jp", "ja"),
+            ("en", "en"),
+            ("EN_GB.UTF-8", "en"),
+        ] {
+            assert_eq!(map_locale_tag_to_language(tag), Some(expected), "{tag:?}");
+        }
+        for tag in ["fr-FR", "ko-KR", "de-DE", "C.UTF-8", "POSIX", "", " ", "jafoo", "enough"] {
+            assert_eq!(map_locale_tag_to_language(tag), None, "{tag:?}");
+        }
+    }
+
+    #[test]
+    fn test_normalize_language_with_fallback() {
+        for (raw, expected) in [
+            ("zh_cn", "zh-CN"),
+            ("zh", "zh-CN"),
+            ("zh-hans", "zh-CN"),
+            ("zh_hk", "zh-HK"),
+            ("zh_tw", "zh-HK"),
+            ("zh-hant", "zh-HK"),
+            (" JA ", "ja"),
+            ("ja_jp", "ja"),
+            ("jp", "ja"),
+            ("en-US", "en"),
+            ("en_gb", "en"),
+        ] {
+            assert_eq!(normalize_language_with_fallback(Some(raw), Some(false), "en"), expected);
+        }
+        for raw in [Some("auto"), Some(" AuTo "), Some(""), Some("fr-FR"), None] {
+            assert_eq!(normalize_language_with_fallback(raw, None, "zh_Hant_HK"), "zh-HK");
+            assert_eq!(normalize_language_with_fallback(raw, Some(true), "ja-JP"), "ja");
+            assert_eq!(normalize_language_with_fallback(raw, Some(false), "ja-JP"), "en");
+            assert_eq!(normalize_language_with_fallback(raw, None, "fr-FR"), "en");
+        }
+    }
+
+    #[test]
+    fn test_locale_environment_priority() {
+        let detect = |values: &[(&str, &str)]| {
+            language_from_locale_env(|key| {
+                values.iter().find(|(name, _)| *name == key).map(|(_, value)| value.to_string())
+            })
+        };
+        let values = [
+            ("LC_ALL", "ja_JP.UTF-8"),
+            ("LC_MESSAGES", "zh_TW.UTF-8"),
+            ("LANG", "en_US.UTF-8"),
+            ("LANGUAGE", "C:POSIX:fr:zh_CN:ja"),
+        ];
+        assert_eq!(detect(&values), Some("ja"));
+        assert_eq!(detect(&values[1..]), Some("zh-HK"));
+        assert_eq!(detect(&values[2..]), Some("en"));
+        assert_eq!(detect(&values[3..]), Some("zh-CN"));
+        assert_eq!(detect(&[("LC_ALL", "C.UTF-8"), ("LANG", "POSIX")]), None);
+    }
+
+    #[test]
+    fn test_first_apple_language() {
+        assert_eq!(first_apple_language("(\n    \"zh-Hant-HK\",\n    \"en-US\"\n)\n"), Some("zh-Hant-HK"));
+        assert_eq!(first_apple_language("(ja_JP, en_US)"), Some("ja_JP"));
+        assert_eq!(
+            first_apple_language("<?xml version=\"1.0\"?><plist version=\"1.0\"><array>\n<string>zh-Hans-CN</string><string>en</string></array></plist>"),
+            Some("zh-Hans-CN")
+        );
+        assert_eq!(first_apple_language("(\"fr-FR\", \"ja-JP\")"), Some("fr-FR"));
+        for raw in ["", "()", "(\"\", en)", "(\"en", "<array><string/><string>ja</string></array>"] {
+            assert_eq!(first_apple_language(raw), None, "{raw:?}");
+        }
+    }
+
+    #[test]
     fn test_extract_jsonc_port() {
         let raw = r#"{
             // Antigravity startup arguments
@@ -1762,12 +1978,6 @@ mod tests {
 
     #[test]
     fn test_multilang_config_and_per_locale_dictionaries() {
-        assert_eq!(normalize_language(None, None), "zh-CN");
-        assert_eq!(normalize_language(None, Some(false)), "en");
-        assert_eq!(normalize_language(Some("zh-hk"), Some(false)), "zh-HK");
-        assert_eq!(normalize_language(Some("JA"), None), "ja");
-        assert_eq!(normalize_language(Some("en-US"), None), "en");
-
         let tmp_root = env::temp_dir().join(format!(
             "agy_hud_multilang_test_{}",
             std::process::id()
@@ -1810,6 +2020,8 @@ mod tests {
         );
 
         let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        ctrl.apply_user_config_patch(r#"{"language":"zh-CN"}"#)
+            .expect("zh-CN patch should succeed");
         assert!(ctrl.rebuild_if_needed());
         assert_eq!(ctrl.active_config.language, "zh-CN");
         assert!(ctrl.active_config.modules.i18n);
@@ -1844,5 +2056,52 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&tmp_root);
+    }
+
+    #[test]
+    fn test_auto_language_config_round_trip() {
+        let tmp_root = env::temp_dir().join(format!("agy_hud_auto_lang_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&tmp_root);
+        let runtime_dir = tmp_root.join("core/runtime");
+        let app_dir = tmp_root.join("core/locales/app");
+        fs::create_dir_all(&runtime_dir).unwrap();
+        fs::create_dir_all(&app_dir).unwrap();
+        fs::write(runtime_dir.join("60-i18n-engine.js"), "// i18n stub").unwrap();
+        for language in ["zh-CN", "zh-HK", "ja"] {
+            fs::write(app_dir.join(format!("{language}.json")), "{}").unwrap();
+        }
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        let cfg_path = ctrl.user_dir().join("config.json");
+        let system_language = detect_system_language();
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, system_language);
+        assert_eq!(ctrl.active_config.modules.i18n, system_language != "en");
+
+        fs::create_dir_all(ctrl.user_dir()).unwrap();
+        fs::write(&cfg_path, r#"{"language":"auto","modules":{"i18n":false}}"#).unwrap();
+        // Read a fresh config independently of file timestamps.
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, "en");
+        assert!(!ctrl.active_config.modules.i18n);
+
+        for (patch, stored, active, i18n) in [
+            (r#"{"language":" AuTo "}"#, "auto", system_language, system_language != "en"),
+            (r#"{"language":"ja","modules":{"i18n":false}}"#, "ja", "ja", true),
+            (r#"{"modules":{"i18n":true}}"#, "ja", "ja", true),
+            (r#"{"modules":{"i18n":false}}"#, "en", "en", false),
+            (r#"{"modules":{"i18n":true}}"#, "zh-CN", "zh-CN", true),
+            (r#"{"language":"auto"}"#, "auto", system_language, system_language != "en"),
+            (r#"{"language":"en"}"#, "en", "en", false),
+        ] {
+            ctrl.apply_user_config_patch(patch).unwrap();
+            let saved = read_json_safe(&cfg_path);
+            assert_eq!(saved["language"], stored, "{patch}");
+            assert_eq!(saved["modules"]["i18n"], i18n, "{patch}");
+            assert!(ctrl.rebuild_if_needed());
+            assert_eq!(ctrl.active_config.language, active, "{patch}");
+            assert_eq!(ctrl.active_config.modules.i18n, i18n, "{patch}");
+        }
+        fs::remove_dir_all(&tmp_root).unwrap();
     }
 }

@@ -6,7 +6,7 @@
 //! Antigravity was launched without `--remote-debugging-port=0`.
 
 use crate::cdp::DaemonEvent;
-use crate::config::BASE_VERSION;
+use crate::config::{BASE_VERSION, detect_system_language};
 use crate::launcher::{self, LauncherStatus};
 use serde::Serialize;
 use serde_json::json;
@@ -70,15 +70,16 @@ pub struct HudLiveStatus {
 
 impl Default for HudLiveStatus {
     fn default() -> Self {
+        let language = detect_system_language();
         Self {
             version: BASE_VERSION.to_string(),
             patch_version: BASE_VERSION.to_string(),
             enabled: true,
-            language: "zh-CN".to_string(),
+            language: language.to_string(),
             cdp_connected: false,
             attached_targets: 0,
             active_channel: "auto".to_string(),
-            i18n_enabled: true,
+            i18n_enabled: language != "en",
             metrics_enabled: true,
             hud_i18n: BTreeMap::new(),
             launcher: LauncherStatus {
@@ -91,6 +92,50 @@ impl Default for HudLiveStatus {
 }
 
 pub type SharedHudState = Arc<Mutex<HudLiveStatus>>;
+
+fn push_script_json(html: &mut String, json: &str) {
+    let mut start = 0;
+    for (i, ch) in json.char_indices() {
+        let escaped = match ch {
+            '<' => r"\u003c",
+            '>' => r"\u003e",
+            '&' => r"\u0026",
+            '\u{2028}' => r"\u2028",
+            '\u{2029}' => r"\u2029",
+            _ => continue,
+        };
+        html.push_str(&json[start..i]);
+        html.push_str(escaped);
+        start = i + ch.len_utf8();
+    }
+    html.push_str(&json[start..]);
+}
+
+fn render_aux_pane_html(status: &HudLiveStatus) -> String {
+    const OPEN_SCRIPT: &str = "<script>window.__AG_AUX_INIT_STATUS__=";
+    const CLOSE_SCRIPT: &str = ";</script>\n";
+    let (head, rest) = AUX_PANE_HTML.split_once("</head>").expect("aux pane has a head");
+    let json = serde_json::to_string(status).expect("HUD status is JSON-serializable");
+    let mut html = String::with_capacity(
+        AUX_PANE_HTML.len() + OPEN_SCRIPT.len() + CLOSE_SCRIPT.len() + json.len(),
+    );
+    html.push_str(head);
+    html.push_str(OPEN_SCRIPT);
+    push_script_json(&mut html, &json);
+    html.push_str(CLOSE_SCRIPT);
+    html.push_str("</head>");
+    html.push_str(rest);
+    html
+}
+
+fn default_not_connected_message(language: &str) -> &'static str {
+    match language {
+        "zh-CN" => "主窗口尚未连接，请先重启并启用 HUD",
+        "zh-HK" => "主視窗尚未連線，請先重啟並啟用 HUD",
+        "ja" => "メインウィンドウが未接続です。先に再起動して HUD を有効化してください",
+        _ => "Main window not connected yet. Relaunch first to enable HUD.",
+    }
+}
 
 struct HttpRequest {
     method: String,
@@ -310,12 +355,16 @@ fn handle_connection(
 
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/") | ("GET", "/index.html") => {
+            let html = state
+                .lock()
+                .map(|snap| render_aux_pane_html(&snap))
+                .unwrap_or_else(|_| render_aux_pane_html(&HudLiveStatus::default()));
             write_http_response(
                 &mut stream,
                 200,
                 "OK",
                 "text/html; charset=utf-8",
-                AUX_PANE_HTML.as_bytes(),
+                html.as_bytes(),
             );
         }
         ("GET", "/preload.js") => {
@@ -378,27 +427,21 @@ fn handle_connection(
             );
         }
         ("POST", "/api/open-settings") => {
-            let (connected, not_conn_msg) = state
+            let not_conn_msg = state
                 .lock()
                 .map(|g| {
-                    let msg = g
-                        .hud_i18n
-                        .get("aux.err_not_connected")
-                        .cloned()
-                        .unwrap_or_else(|| "主窗口尚未连接，请先重启并启用 HUD".to_string());
-                    (g.cdp_connected, msg)
+                    (!g.cdp_connected).then(|| {
+                        g.hud_i18n
+                            .get("aux.err_not_connected")
+                            .map(String::as_str)
+                            .unwrap_or_else(|| default_not_connected_message(&g.language))
+                            .to_owned()
+                    })
                 })
-                .unwrap_or_else(|_| (false, "主窗口尚未连接，请先重启并启用 HUD".to_string()));
-            if connected {
-                let _ = event_tx.send(DaemonEvent::OpenSettings);
-                write_http_response(
-                    &mut stream,
-                    200,
-                    "OK",
-                    "application/json; charset=utf-8",
-                    br#"{"ok":true}"#,
-                );
-            } else {
+                .unwrap_or_else(|_| {
+                    Some(default_not_connected_message(detect_system_language()).to_owned())
+                });
+            if let Some(not_conn_msg) = not_conn_msg {
                 let body = serde_json::to_vec(&json!({
                     "ok": false,
                     "error": not_conn_msg,
@@ -410,6 +453,15 @@ fn handle_connection(
                     "OK",
                     "application/json; charset=utf-8",
                     &body,
+                );
+            } else {
+                let _ = event_tx.send(DaemonEvent::OpenSettings);
+                write_http_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    "application/json; charset=utf-8",
+                    br#"{"ok":true}"#,
                 );
             }
         }
@@ -557,7 +609,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>重启并启用 HUD</title>
+<title>Antigravity HUD</title>
 <script src="/preload.js"></script>
 <style>
   :root {
@@ -1446,10 +1498,18 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     });
   }
 
+  if (window.__AG_AUX_INIT_STATUS__ && typeof window.__AG_AUX_INIT_STATUS__ === 'object') {
+    render(window.__AG_AUX_INIT_STATUS__);
+  }
+
   refreshStatus();
   setInterval(function () {
     if (!document.hidden && !relaunching) {
-      refreshStatus();
+      if (window.__AG_AUX_INIT_STATUS__ && typeof window.__AG_AUX_INIT_STATUS__ === 'object') {
+    render(window.__AG_AUX_INIT_STATUS__);
+  }
+
+  refreshStatus();
     }
   }, 2200);
 })();
@@ -1461,6 +1521,91 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn request(state: &SharedHudState, method: &str, path: &str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let mut client = TcpStream::connect(addr).unwrap();
+        client.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
+        write!(client, "{method} {path} HTTP/1.1\r\nHost: {addr}\r\n\r\n").unwrap();
+        let (event_tx, _event_rx) = std::sync::mpsc::channel();
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let (stream, _) = listener.accept().unwrap();
+                handle_connection(stream, state, &event_tx, None);
+            });
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            assert!(response.starts_with("HTTP/1.1 200 OK\r\n"));
+            response.split_once("\r\n\r\n").unwrap().1.to_owned()
+        })
+    }
+
+    #[test]
+    fn test_aux_page_routes_include_current_status() {
+        let state = Arc::new(Mutex::new(HudLiveStatus::default()));
+        for (path, language) in [("/", "ja"), ("/index.html", "zh-HK")] {
+            state.lock().unwrap().language = language.to_owned();
+            let body = request(&state, "GET", path);
+            let (_, init) = body.split_once("window.__AG_AUX_INIT_STATUS__=").unwrap();
+            let payload: serde_json::Value = serde_json::from_str(init.split_once(";</script>").unwrap().0).unwrap();
+            assert_eq!(payload["language"], language);
+        }
+    }
+
+    #[test]
+    fn test_open_settings_not_connected_prefers_dictionary_then_language() {
+        let state = Arc::new(Mutex::new(HudLiveStatus::default()));
+        let error = || {
+            let body = request(&state, "POST", "/api/open-settings");
+            let reply: serde_json::Value = serde_json::from_str(&body).unwrap();
+            assert_eq!(reply["ok"], false);
+            reply["error"].as_str().unwrap().to_owned()
+        };
+        for (language, expected) in [
+            ("en", "Main window not connected yet. Relaunch first to enable HUD."),
+            ("zh-CN", "主窗口尚未连接，请先重启并启用 HUD"),
+            ("zh-HK", "主視窗尚未連線，請先重啟並啟用 HUD"),
+            ("ja", "メインウィンドウが未接続です。先に再起動して HUD を有効化してください"),
+        ] {
+            state.lock().unwrap().language = language.to_owned();
+            assert_eq!(error(), expected);
+        }
+        state.lock().unwrap().hud_i18n.insert(
+            "aux.err_not_connected".to_owned(),
+            "Dictionary override".to_owned(),
+        );
+        assert_eq!(error(), "Dictionary override");
+    }
+
+    #[test]
+    fn test_render_aux_pane_html_injects_status_before_head_close() {
+        let status = HudLiveStatus {
+            language: "ja".to_owned(),
+            hud_i18n: BTreeMap::from([("aux.title".to_owned(), "再起動</head>".to_owned())]),
+            port_files: vec![PathBuf::from("not-for-the-page")],
+            ..HudLiveStatus::default()
+        };
+        let html = render_aux_pane_html(&status);
+        let (head, rest) = html.split_once("</head>").unwrap();
+        let (template, script) = head.rsplit_once("<script>window.__AG_AUX_INIT_STATUS__=").unwrap();
+        assert_eq!((template, rest), AUX_PANE_HTML.split_once("</head>").unwrap());
+        let packed = script.strip_suffix(";</script>\n").unwrap();
+        let payload: serde_json::Value = serde_json::from_str(packed).unwrap();
+        assert_eq!(payload["language"], "ja");
+        assert_eq!(payload["hudI18n"]["aux.title"], "再起動</head>");
+        assert!(payload.get("portFiles").is_none());
+    }
+
+    #[test]
+    fn test_script_json_escapes_html_and_line_separators_without_changing_data() {
+        let text = "日本語</ScRiPt><script>&\u{2028}\u{2029} \\\"終わり";
+        let json = serde_json::to_string(text).unwrap();
+        let mut escaped = String::new();
+        push_script_json(&mut escaped, &json);
+        assert_eq!(escaped, r#""日本語\u003c/ScRiPt\u003e\u003cscript\u003e\u0026\u2028\u2029 \\\"終わり""#);
+        assert_eq!(serde_json::from_str::<String>(&escaped).unwrap(), text);
+    }
 
     #[test]
     fn test_decode_query_component() {

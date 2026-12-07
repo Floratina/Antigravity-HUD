@@ -12,7 +12,7 @@
 - **多语言界面本地化（`i18n`）**：支持简体中文（`zh-CN`）、繁體中文（香港）（`zh-HK`）、日本語（`ja`）与原生英文（`en`），基于 `WeakMap` 原地替换界面文本节点与属性，不破坏原有事件绑定，HUD 四套面板亦跟随界面语言联动切换，支持 `user/i18n.override.json` 覆盖。
 - **原生融合的实时仪表盘（`metrics`）**：在输入框底部工具栏提供紧凑的状态与 Token 摘要（生成速度 `t/s`、上下文占比、缓存命中率），悬停/点击可展开两级详情浮窗，并在每轮助手回复底部附带单轮统计与悬浮详情卡。
 - **工作方式**：不修改 Antigravity 安装包本体，运行期不依赖 Node.js。由封装在插件目录下的 **Rust Sidecar**（`agy-hud-sidecar.exe`，随 Antigravity 启动由 `language_server` 自动拉起，关闭软件或禁用插件立即退出）通过本地 CDP 调试端口（`--remote-debugging-port=0`）只读增量解析本地对话数据库并实时注入界面脚本。前端在连续约 `3.2s` 收不到 Sidecar 心跳时自动清理并原地还原英文界面。
-- **分发形态说明**：项目采用**纯插件 ZIP 分发**（无需独立安装器 `.exe`）。用户解压到 `~/.gemini/config/plugins/agy-hud/` 并在插件页启用后，Rust Sidecar 自动补齐快捷方式的 `--remote-debugging-port=0` 参数，并提供右侧辅助状态页 **「重启并启用 HUD」** 支持一键带参重启生效。开发期通过 `npm run plugin:pack` 生成可分发的纯 ZIP 压缩包。
+- **分发形态说明**：项目采用**纯插件 ZIP 分发**（无需独立安装器 `.exe`）。用户解压到 `~/.gemini/config/plugins/agy-hud/` 并在插件页启用后，Rust Sidecar 自动补齐快捷方式的 `--remote-debugging-port=0` 参数，并提供右侧辅助状态页 **Antigravity HUD** 支持一键带参重启生效。开发期通过 `npm run plugin:pack` 生成可分发的纯 ZIP 压缩包。
 
 ### 工作目录分工
 
@@ -30,7 +30,7 @@ Antigravity-HUD-dev/
 │       ├── config.rs              # 频道路径探测、JSONC 解析、config.json 原子写回与前端 Bundle 打包
 │       ├── cdp.rs                 # CDP 靶标发现、单目标 WebSocket 线程、1s 心跳与双向 Binding
 │       ├── launcher.rs            # 启动快捷方式自动补齐 `--remote-debugging-port=0` 与安全一键重拉
-│       ├── web_ui.rs              # 原生 Loopback HTTP 服务与右侧辅助状态页「重启并启用 HUD」
+│       ├── web_ui.rs              # 原生 Loopback HTTP 服务与右侧辅助状态页（Antigravity HUD）
 │       ├── sqlite_metrics.rs      # SQLite 只读增量会话指标计算与每轮统计切分
 │       ├── protobuf.rs            # 零外部依赖的 Wire Protobuf 与步骤元数据解码
 │       ├── ls_log.rs              # language_server.log 尾部重试状态解析

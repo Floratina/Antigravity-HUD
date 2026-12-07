@@ -96,7 +96,7 @@ Antigravity HUD is designed to sit quietly inside the desktop client rather than
 1. Download the release archive (`agy-hud-v*.zip`) and extract it into `~/.gemini/config/plugins/`, preserving the `agy-hud/` directory structure (so `plugin.json` is located at `~/.gemini/config/plugins/agy-hud/plugin.json`).
    - *Upgrading*: Overwrite the existing folder, or back up your `user/` folder beforehand to keep custom configurations.
 2. Open Antigravity, go to **Plugins → Installed**, and enable **Antigravity HUD**.
-3. On first launch, the Sidecar automatically adds `--remote-debugging-port=0` to user-level Antigravity launch entries/shortcuts. If the HUD does not appear immediately, open the **Restart & Enable HUD** pane in the right sidebar and click the one-click restart button (or fully quit Antigravity from the system tray and reopen it).
+3. On first launch, the Sidecar automatically adds `--remote-debugging-port=0` to user-level Antigravity launch entries/shortcuts and defaults to your OS language. If the HUD does not appear immediately, open the **Antigravity HUD** pane in the right sidebar and click the one-click restart button (or fully quit Antigravity from the system tray and reopen it).
 
 > **Migrating from legacy `antigravity-codex-theme`?**  
 > If you previously installed the old Node.js daemon or scheduled task, remove the old service (or run `npm run legacy:retire` from this repository) before enabling the plugin.
@@ -149,7 +149,7 @@ npm run plugin:status
 
 After installation, personal settings live at `~/.gemini/config/plugins/agy-hud/user/` and hot-reload within ~`1s` on save (most options can also be toggled directly from the Antigravity plugin settings page):
 
-- `config.json`: Feature toggles, language (`zh-CN` / `zh-HK` / `ja` / `en`), bar placement (`bottom` / `top-right`), cache mode (`session` / `step`), typography sizes, weekly quota daily budget weights, and SSH host list.
+- `config.json`: Feature toggles, language (`auto` / `zh-CN` / `zh-HK` / `ja` / `en`), bar placement (`bottom` / `top-right`), cache mode (`session` / `step`), typography sizes, weekly quota daily budget weights, and SSH host list.
 - `i18n.override.json`: Custom translation overrides or additional UI entries.
 - `custom.css`: Custom CSS overrides.
 - `custom.js`: Optional frontend extension hook (supports `ctx.onCleanup(fn)` for clean hot-reloads).
