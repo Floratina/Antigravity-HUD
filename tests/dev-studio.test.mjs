@@ -538,11 +538,12 @@ test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, ind
   assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'bottom');
   assert.equal(rerenderArg, true);
 
-  // Quota settings exist in plugin detail card (global settings)
+  // Quota settings exist in plugin detail card (global settings), without removed family-group attribution toggle
   assert.ok(html.includes('界面语言'));
   assert.ok(html.includes('模型额度监控'));
   assert.ok(html.includes('周额度每日分配参考线'));
-  assert.ok(html.includes('估算账号在家人群组中的使用额度'));
+  assert.ok(!html.includes('估算账号在家人群组中的使用额度'));
+  assert.ok(!html.includes('data-ag-quota-track-toggle'));
 
   // 4-language switching updates HUD card strings & syncs MODULES.i18n
   win.__ag_update_hud_config({ language: 'zh-HK' });
@@ -565,7 +566,7 @@ test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, ind
   assert.equal(nodesById.get('ag-hud-typography-vars'), undefined);
 });
 
-test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adaptive windows, daily dividers, account tracking, and 4 languages', () => {
+test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adaptive windows, daily dividers, and 4 languages', () => {
   const part05 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '05-hud-i18n.js'), 'utf8');
   const part45 = fs.readFileSync(path.join(ROOT_DIR, 'core', 'runtime', '45-telemetry-renderer.js'), 'utf8');
   const win = {};
@@ -582,10 +583,9 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
     sandbox
   );
 
-  // Quick preferences drawer in popover must NOT expose daily budget or account tracking controls
+  // Quick preferences drawer in popover must NOT expose daily budget controls
   const quickPrefsHtml = win.__test_buildPrefs();
   assert.ok(!quickPrefsHtml.includes('周额度每日分配'));
-  assert.ok(!quickPrefsHtml.includes('追踪当前账号'));
 
   const nowMs = Date.parse('2026-11-28T10:00:00Z');
   const wkReset = '2026-12-03T07:00:00Z';
@@ -606,8 +606,7 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
           periodDays: 7,
           remainingPct: 74,
           usedPct: 26,
-          resetTime: wkReset,
-          accountUsage: { selfUsedPct: 12, externalUsedPct: 14, baselineUsedPct: 0, localTokens: 150000, localCalls: 8, externalDetected: true }
+          resetTime: wkReset
         },
         shortWindow: { windowKind: '5h', remainingPct: 95, usedPct: 5, resetTime: h5Reset }
       },
@@ -631,14 +630,13 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
     ]
   };
 
-  // Pro tier with custom Monday-Sunday daily budget + account usage tracking
+  // Pro tier with custom Monday-Sunday daily budget renders clean single-segment official bars
   const htmlPro = win.__test_renderQuota(
     proQuota,
     {
       modules: { quota: true },
       quota: {
-        dailyBudget: { enabled: true, mode: 'custom', weights: [10, 10, 10, 10, 10, 25, 25] },
-        trackAccountUsage: true
+        dailyBudget: { enabled: true, mode: 'custom', weights: [10, 10, 10, 10, 10, 25, 25] }
       }
     },
     nowMs
@@ -650,38 +648,10 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
   assert.ok(htmlPro.includes('74% 剩余'));
   assert.ok(htmlPro.includes('95% 剩余'));
   assert.ok(htmlPro.includes('ag-tt-quota-tick'), 'Weekly bars must render daily budget ticks when enabled');
-  assert.ok(htmlPro.includes('ag-tt-quota-fill-self'), 'Account tracking renders dual self/other segments');
-  assert.ok(htmlPro.includes('本机约 12%'));
-  assert.ok(htmlPro.includes('其他约 14%'));
-
-  // Baseline-only (pre-tracking) usage must also render under group/others label across all locales
-  const preTrackQuota = {
-    available: true,
-    isStale: false,
-    pools: [
-      {
-        poolKey: 'Gemini',
-        poolLabel: 'Gemini 模型',
-        isAvailable: true,
-        has5h: false,
-        hasLong: true,
-        longWindow: {
-          windowKind: 'weekly',
-          periodDays: 7,
-          remainingPct: 66.3,
-          usedPct: 33.7,
-          resetTime: wkReset,
-          accountUsage: { selfUsedPct: 0, externalUsedPct: 0, baselineUsedPct: 33.7, localTokens: 120, localCalls: 1, externalDetected: false }
-        }
-      }
-    ]
-  };
-  const htmlPreEn = win.__test_renderQuota(preTrackQuota, { language: 'en', modules: { quota: true }, quota: { trackAccountUsage: true } }, nowMs);
-  assert.ok(htmlPreEn.includes('Local ~0% · Others ~33.7%'));
-  const htmlPreJa = win.__test_renderQuota(preTrackQuota, { language: 'ja', modules: { quota: true }, quota: { trackAccountUsage: true } }, nowMs);
-  assert.ok(htmlPreJa.includes('自分 約0% · その他 約33.7%'));
-  const htmlPreHk = win.__test_renderQuota(preTrackQuota, { language: 'zh-HK', modules: { quota: true }, quota: { trackAccountUsage: true } }, nowMs);
-  assert.ok(htmlPreHk.includes('本機約 0% · 其他約 33.7%'));
+  assert.ok(htmlPro.includes('ag-tt-quota-fill'), 'Official quota renders single-segment fill');
+  assert.ok(!htmlPro.includes('ag-tt-quota-fill-other'));
+  assert.ok(!htmlPro.includes('ag-tt-quota-acct'));
+  assert.ok(!htmlPro.includes('is-dual'));
 
   // Verify custom weights Monday..Sunday sum ticks accurately (6 internal dividers)
   const marks = win.__test_budgetMarks(
@@ -721,7 +691,7 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
   };
   const htmlFree = win.__test_renderQuota(
     freeQuota,
-    { modules: { quota: true }, quota: { dailyBudget: { enabled: true, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false } },
+    { modules: { quota: true }, quota: { dailyBudget: { enabled: true, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] } } },
     nowMs
   );
   assert.ok(!htmlFree.includes('5 小时限额'), 'Tiers without 5h bucket must not show 5h limit');
@@ -750,7 +720,7 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
       userStepsCount: 2,
       validCount: 3
     },
-    { modules: { quota: true }, quota: { dailyBudget: { enabled: true, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: true } },
+    { modules: { quota: true }, quota: { dailyBudget: { enabled: true, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] } } },
     proQuota,
     nowMs
   );

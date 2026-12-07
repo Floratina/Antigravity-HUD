@@ -3,7 +3,7 @@
  * Popover Full State Lab
  * Covers all 4-state status machine branches, top-right & bottom placements,
  * 10-channel context breakdown + realistic randomizer, legacy bar fallback,
- * full model quota presets/tones/daily ticks/family tracking, odometer rolling,
+ * full model quota presets/tones/daily ticks, odometer rolling,
  * and SVG status icon morphing.
  * ============================================================================ */
 (function () {
@@ -77,7 +77,6 @@
     quotaStale: false,
     quotaResetTimeFormat: 'countdown', // countdown | timestamp
     quotaDailyMode: 'even',      // off | even | custom
-    quotaTrackAcct: false,
     tps: 68,
     ctxPct: 52,
     cachePct: 89.5,
@@ -282,53 +281,6 @@
     return out;
   }
 
-  function makeAcctUsage(usedPct, kind) {
-    if (!cfg.quotaTrackAcct) return null;
-    var u = Math.max(0, Math.min(100, Number(usedPct) || 0));
-    if (u < 0.1) {
-      return {
-        selfUsedPct: 0,
-        externalUsedPct: 0,
-        baselineUsedPct: 0,
-        localTokens: 0,
-        localCalls: 0,
-        externalDetected: false
-      };
-    }
-    if (kind === 'self-only') {
-      return {
-        selfUsedPct: Number(u.toFixed(1)),
-        externalUsedPct: 0,
-        baselineUsedPct: 0,
-        localTokens: Math.round(u * 8200),
-        localCalls: Math.max(1, Math.round(u * 0.6)),
-        externalDetected: false
-      };
-    }
-    if (kind === 'baseline') {
-      var selfB = Number((u * 0.42).toFixed(1));
-      var baseB = Number(Math.max(0, u - selfB).toFixed(1));
-      return {
-        selfUsedPct: selfB,
-        externalUsedPct: 0,
-        baselineUsedPct: baseB,
-        localTokens: Math.round(selfB * 9400),
-        localCalls: Math.max(1, Math.round(selfB * 0.7)),
-        externalDetected: false
-      };
-    }
-    var selfP = Number((u * 0.48).toFixed(1));
-    var extP = Number(Math.max(0, u - selfP).toFixed(1));
-    return {
-      selfUsedPct: selfP,
-      externalUsedPct: extP,
-      baselineUsedPct: 0,
-      localTokens: Math.round(selfP * 11200),
-      localCalls: Math.max(1, Math.round(selfP * 0.85)),
-      externalDetected: extP >= 0.1
-    };
-  }
-
   function buildMockQuotaPayload() {
     if (cfg.quotaPreset === 'off') return null;
     var now = Date.now();
@@ -391,7 +343,7 @@
       };
     }
 
-    var makeBucket = function (kind, periodDays, remPct, resetIso, acctKind) {
+    var makeBucket = function (kind, periodDays, remPct, resetIso) {
       var used = Number(Math.max(0, Math.min(100, 100 - remPct)).toFixed(1));
       var effectiveReset = remPct >= 99.9 ? null : (cfg.quotaHealth === 'exhausted' && kind === '5h' ? soonReset : resetIso);
       return {
@@ -399,8 +351,7 @@
         periodDays: periodDays || undefined,
         remainingPct: remPct,
         usedPct: used,
-        resetTime: effectiveReset,
-        accountUsage: makeAcctUsage(used, acctKind)
+        resetTime: effectiveReset
       };
     };
 
@@ -428,11 +379,10 @@
         available: true,
         isStale: cfg.quotaStale,
         fetchedAtMs: now,
-        trackAccountUsage: cfg.quotaTrackAcct,
         account: { tierBadge: 'Google AI Free', emailMasked: 'al***ra@example.com' },
         pools: [
-          makePool('Gemini', 'Gemini 模型', [makeBucket('monthly', 30, levels.freeMo, moReset, 'family')]),
-          makePool('Claude & GPT', 'Claude 与 GPT 模型', [makeBucket('weekly', 7, levels.freeWk, wkReset, 'baseline')])
+          makePool('Gemini', 'Gemini 模型', [makeBucket('monthly', 30, levels.freeMo, moReset)]),
+          makePool('Claude & GPT', 'Claude 与 GPT 模型', [makeBucket('weekly', 7, levels.freeWk, wkReset)])
         ]
       };
     }
@@ -442,12 +392,11 @@
         available: true,
         isStale: cfg.quotaStale,
         fetchedAtMs: now,
-        trackAccountUsage: cfg.quotaTrackAcct,
         account: { tierBadge: 'Google AI Free', emailMasked: 'al***ra@example.com' },
         pools: [
           makePool('Gemini', 'Gemini 模型', [
-            makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
-            makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+            makeBucket('weekly', 7, levels.gemLong, wkReset),
+            makeBucket('5h', null, levels.gem5h, h5Reset)
           ])
         ]
       };
@@ -455,34 +404,34 @@
 
     var pools = [
       makePool('Gemini', 'Gemini 模型', [
-        makeBucket('weekly', 7, levels.gemLong, wkReset, 'family'),
-        makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+        makeBucket('weekly', 7, levels.gemLong, wkReset),
+        makeBucket('5h', null, levels.gem5h, h5Reset)
       ]),
       makePool('Claude & GPT', 'Claude 与 GPT 模型', [
-        makeBucket('weekly', 7, levels.tpLong, wkReset, 'baseline'),
-        makeBucket('5h', null, levels.tp5h, h5Reset, 'self-only')
+        makeBucket('weekly', 7, levels.tpLong, wkReset),
+        makeBucket('5h', null, levels.tp5h, h5Reset)
       ])
     ];
 
     if (cfg.quotaPreset === 'pro') {
       pools.push(
         makePool('Gemini 4 Argon', 'Gemini 4 Argon', [
-          makeBucket('weekly', 7, levels.argonLong, argonReset, 'family')
+          makeBucket('weekly', 7, levels.argonLong, argonReset)
         ])
       );
     } else if (cfg.quotaPreset === 'pro-extra-2') {
       pools.push(
         makePool('Gemini 4 Carbon', 'Gemini 4 Carbon', [
-          makeBucket('weekly', 7, levels.argonLong, argonReset, 'family'),
-          makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+          makeBucket('weekly', 7, levels.argonLong, argonReset),
+          makeBucket('5h', null, levels.gem5h, h5Reset)
         ])
       );
     } else if (cfg.quotaPreset === 'pro-extra-3') {
       pools.push(
         makePool('Gemini 4 Carbon', 'Gemini 4 Carbon', [
-          makeBucket('monthly', 30, levels.freeMo, moReset, 'baseline'),
-          makeBucket('weekly', 7, levels.argonLong, argonReset, 'family'),
-          makeBucket('5h', null, levels.gem5h, h5Reset, 'self-only')
+          makeBucket('monthly', 30, levels.freeMo, moReset),
+          makeBucket('weekly', 7, levels.argonLong, argonReset),
+          makeBucket('5h', null, levels.gem5h, h5Reset)
         ])
       );
     }
@@ -498,7 +447,6 @@
       available: true,
       isStale: cfg.quotaStale,
       fetchedAtMs: now,
-      trackAccountUsage: cfg.quotaTrackAcct,
       account: {
         tierBadge: tierBadge,
         emailMasked: 'al***ra@example.com'
@@ -719,8 +667,7 @@
           enabled: cfg.quotaDailyMode !== 'off',
           mode: cfg.quotaDailyMode === 'custom' ? 'custom' : 'even',
           weights: [10, 10, 10, 10, 10, 25, 25]
-        },
-        trackAccountUsage: cfg.quotaTrackAcct
+        }
       },
       quotaPayload: buildMockQuotaPayload(),
       popoverMode: cfg.popoverMode,
@@ -836,10 +783,6 @@
             '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'even' ? ' is-active' : '') + '" data-quota-daily="even">均分</button>' +
             '<button type="button" class="seg-btn' + (cfg.quotaDailyMode === 'custom' ? ' is-active' : '') + '" data-quota-daily="custom">自定义</button>' +
           '</div>' +
-        '</div>' +
-        '<div class="ctrl-row">' +
-          '<span class="ctrl-row-label">追踪当前账号（家人群组）</span>' +
-          '<button type="button" class="switch" role="switch" aria-checked="' + (cfg.quotaTrackAcct ? 'true' : 'false') + '" data-toggle="quotaTrackAcct"><span class="switch-thumb"></span></button>' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">重置时间显示</span>' +

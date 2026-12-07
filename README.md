@@ -49,7 +49,6 @@ Compared with `antigravity-codex-theme`, this project introduces a new backend a
 
 - **Dynamic Pool Discovery**: Reads official quota summaries from the local Language Server (`GetUserStatus` / `RetrieveUserQuotaSummary`) and adapts dynamically to active subscription tiers (e.g., `Google AI Ultra · 5x`) and model pools (`Gemini Models`, `Claude & GPT Models`, or custom pools), showing remaining percentages and reset countdowns for weekly, 5-hour, and other cycle windows.
 - **Weekly Daily Budget Reference Line (Quota Planning)**: Displays daily reference ticks and today's target marker directly on the weekly limit progress bar. Supports both **Even** (7-day equal split) and **Custom** (Monday–Sunday daily weights) allocation modes in plugin settings, with hover tooltips comparing suggested cumulative usage against actual usage.
-- **Account Usage Attribution (`trackAccountUsage`)**: Designed for shared or family-group quota pools. Incrementally compares local SQLite conversation activity against official pool usage deltas to estimate local-account consumption versus external/group usage and pre-tracking baseline.
 
 ### 3. Multi-Language Localization (`i18n`)
 
@@ -57,7 +56,7 @@ Compared with `antigravity-codex-theme`, this project introduces a new backend a
   <img src="readme-assets/consolidate/main-hud-multilang.jpg" alt="Antigravity HUD Multi-Language Showcase" width="760" />
 </p>
 
-- **95%+ Estimated UI Coverage**: Ships with **2,900+ host UI entries** per language plus **255 HUD-specific strings**, covering settings, menus, sidebars, permission dialogs, subagent panels, and the Side Question pane.
+- **95%+ Estimated UI Coverage**: Ships with **2,900+ host UI entries** per language plus **257 HUD-specific strings**, covering settings, menus, sidebars, permission dialogs, subagent panels, and the Side Question pane.
 - **Four Languages Supported**: Native **English (`en`)**, **Simplified Chinese (`zh-CN`)**, **Traditional Chinese (Hong Kong) (`zh-HK`)**, and **Japanese (`ja`)**. Both Antigravity's interface and all HUD panels switch in sync.
 - **Non-Destructive Replacement**: Uses `WeakMap`-based in-place replacement on text nodes and attributes (`title`, `placeholder`, `aria-label`) without cloning DOM nodes or disrupting React event listeners. Switching back to English or disabling the plugin restores the original UI cleanly.
 - **Custom Overrides**: Supports user-defined additions and overrides via `user/i18n.override.json`.

@@ -36,8 +36,7 @@
         enabled: Boolean(db.enabled),
         mode: db.mode === 'custom' ? 'custom' : 'even',
         weights
-      },
-      trackAccountUsage: Boolean(src.trackAccountUsage)
+      }
     };
   }
 
@@ -150,10 +149,6 @@
           typeof patch.quota.resetTimeFormat === 'string'
             ? patch.quota.resetTimeFormat
             : curQuota.resetTimeFormat,
-        trackAccountUsage:
-          typeof patch.quota.trackAccountUsage === 'boolean'
-            ? patch.quota.trackAccountUsage
-            : curQuota.trackAccountUsage,
         dailyBudget: Object.assign(
           {},
           curQuota.dailyBudget,
@@ -475,17 +470,6 @@
       return true;
     }
 
-    const quotaTrackToggle = target.closest('[data-ag-quota-track-toggle]');
-    if (quotaTrackToggle) {
-      e.preventDefault();
-      e.stopPropagation();
-      const curQ = getHudQuotaConfig();
-      sendHudConfigPatch({
-        quota: { trackAccountUsage: !curQ.trackAccountUsage }
-      });
-      return true;
-    }
-
     return false;
   }
 
@@ -788,20 +772,6 @@
       '</div>' +
       '</div>' +
       '</div>' +
-      '<div class="ag-hud-sub-row">' +
-      '<div class="ag-hud-row-text">' +
-      '<div class="ag-hud-row-name">' +
-      escapeStatusHtml(hudT('settings.track_name')) +
-      '</div>' +
-      '<div class="ag-hud-row-desc">' +
-      escapeStatusHtml(hudT('settings.track_desc')) +
-      '</div>' +
-      '</div>' +
-      '<button type="button" class="ag-hud-switch" role="switch" aria-checked="' +
-      (quota.trackAccountUsage ? 'true' : 'false') +
-      '" data-ag-quota-track-toggle="1"><span class="ag-hud-switch-thumb"></span></button>' +
-      '</div>' +
-      '</div>' +
       '</div>' +
       '</div>' +
       '</div>' +
@@ -1044,10 +1014,6 @@
       for (let i = 0; i < modeBtns.length; i++) {
         const mv = modeBtns[i].getAttribute('data-ag-quota-mode');
         modeBtns[i].classList.toggle('is-active', mv === db.mode);
-      }
-      const trackToggles = root.querySelectorAll('[data-ag-quota-track-toggle]');
-      for (let i = 0; i < trackToggles.length; i++) {
-        trackToggles[i].setAttribute('aria-checked', quota.trackAccountUsage ? 'true' : 'false');
       }
       const dayInputs = root.querySelectorAll('[data-ag-quota-day]');
       for (let i = 0; i < dayInputs.length; i++) {

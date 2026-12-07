@@ -63,8 +63,7 @@
         enabled: Boolean(db.enabled),
         mode: db.mode === 'custom' ? 'custom' : 'even',
         weights
-      },
-      trackAccountUsage: Boolean(src.trackAccountUsage)
+      }
     };
   }
 

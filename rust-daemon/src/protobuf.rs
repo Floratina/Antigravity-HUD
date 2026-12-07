@@ -669,10 +669,6 @@ pub fn extract_context_breakdown_and_static(
     (breakdown, static_scaled)
 }
 
-pub fn extract_static_context_tokens(ctx_meta_bytes: &[u8], prompt_tokens: u64) -> u64 {
-    extract_context_breakdown_and_static(ctx_meta_bytes, prompt_tokens).1
-}
-
 pub fn parse_proto_timestamp_ns(ts_bytes: &[u8]) -> Option<i128> {
     let ts = parse_proto(ts_bytes);
     let sec = get_u64(&ts, 1) as i64;

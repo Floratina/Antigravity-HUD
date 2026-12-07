@@ -7,9 +7,6 @@
 //! without hardcoding specific flagship model names.
 
 use crate::config::home_dir;
-use crate::quota_ledger::{
-    AccountQuotaLedger, LocalCycleTotals, PoolMatchRule, WindowAccountAttribution,
-};
 use crate::sqlite_metrics::now_epoch_ms;
 use chrono::DateTime;
 use serde::Serialize;
@@ -59,8 +56,6 @@ pub struct QuotaWindowBucket {
     pub used_pct: f64,
     pub reset_time: Option<String>,
     pub reset_ms: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub account_usage: Option<WindowAccountAttribution>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -78,8 +73,6 @@ pub struct QuotaPoolPayload {
     pub windows: Vec<QuotaWindowBucket>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub models: Vec<String>,
-    #[serde(skip)]
-    pub match_keywords: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -88,7 +81,6 @@ pub struct QuotaPayload {
     pub available: bool,
     pub is_stale: bool,
     pub fetched_at_ms: u64,
-    pub track_account_usage: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub account: Option<AccountQuotaInfo>,
     pub pools: Vec<QuotaPoolPayload>,
@@ -99,11 +91,7 @@ pub struct QuotaPayload {
 #[derive(Debug)]
 pub enum QuotaWorkerCmd {
     RefreshNow,
-    UpdateSettings {
-        enabled: bool,
-        track_account_usage: bool,
-        conversations_dirs: Vec<PathBuf>,
-    },
+    SetEnabled(bool),
     Shutdown,
 }
 
@@ -116,17 +104,8 @@ impl QuotaWorkerHandle {
         let _ = self.cmd_tx.send(QuotaWorkerCmd::RefreshNow);
     }
 
-    pub fn update_settings(
-        &self,
-        enabled: bool,
-        track_account_usage: bool,
-        conversations_dirs: Vec<PathBuf>,
-    ) {
-        let _ = self.cmd_tx.send(QuotaWorkerCmd::UpdateSettings {
-            enabled,
-            track_account_usage,
-            conversations_dirs,
-        });
+    pub fn set_enabled(&self, enabled: bool) {
+        let _ = self.cmd_tx.send(QuotaWorkerCmd::SetEnabled(enabled));
     }
 
     #[allow(dead_code)]
@@ -420,117 +399,6 @@ fn normalize_family_label_from_model(label: &str, model_id: &str, raw_key: &str)
     }
 }
 
-fn extract_pool_match_keywords(texts: &[&str]) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut seen = HashSet::new();
-    for text in texts {
-        for tok in text.split(|c: char| !c.is_ascii_alphanumeric()) {
-            let l = tok.to_ascii_lowercase();
-            if l.len() < 3 || l.chars().all(|c| c.is_ascii_digit()) {
-                continue;
-            }
-            let is_stop = matches!(
-                l.as_str(),
-                "gemini"
-                    | "google"
-                    | "claude"
-                    | "gpt"
-                    | "openai"
-                    | "anthropic"
-                    | "third"
-                    | "party"
-                    | "partner"
-                    | "model"
-                    | "models"
-                    | "within"
-                    | "this"
-                    | "group"
-                    | "the"
-                    | "and"
-                    | "for"
-                    | "with"
-                    | "weekly"
-                    | "monthly"
-                    | "daily"
-                    | "hour"
-                    | "hours"
-                    | "limit"
-                    | "quota"
-                    | "pool"
-                    | "bucket"
-                    | "wtu"
-                    | "high"
-                    | "xhigh"
-                    | "low"
-                    | "medium"
-                    | "max"
-                    | "fast"
-                    | "thinking"
-                    | "preview"
-                    | "latest"
-                    | "pro"
-                    | "ultra"
-                    | "free"
-                    | "tier"
-                    | "placeholder"
-                    | "dedicated"
-                    | "shared"
-                    | "special"
-            );
-            if is_stop {
-                continue;
-            }
-            if seen.insert(l.clone()) {
-                out.push(l);
-            }
-        }
-    }
-    out
-}
-
-fn build_model_alias_map(client_configs: &[Value]) -> HashMap<String, String> {
-    let mut alias_map: HashMap<String, String> = HashMap::new();
-    for cfg in client_configs {
-        let raw_key = cfg
-            .pointer("/modelOrAlias/model")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .trim();
-        let raw_alias = cfg
-            .pointer("/modelOrAlias/alias")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .trim();
-        let model_id = cfg
-            .get("modelId")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .trim();
-        let label = cfg
-            .get("label")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .trim();
-
-        let resolved = match (label.is_empty(), model_id.is_empty()) {
-            (false, false) if !label.eq_ignore_ascii_case(model_id) => {
-                format!("{} {}", label, model_id)
-            }
-            (false, _) => label.to_string(),
-            (true, false) => model_id.to_string(),
-            (true, true) => continue,
-        };
-
-        for key in [raw_key, raw_alias, model_id, label] {
-            let norm_key = key.to_ascii_lowercase();
-            if !norm_key.is_empty() {
-                alias_map.insert(norm_key, resolved.clone());
-            }
-        }
-    }
-    alias_map
-}
-
 #[derive(Clone, Debug)]
 struct NormalizedFraction {
     remaining_fraction: f64,
@@ -671,34 +539,27 @@ fn classify_pool_identity(
     bucket_name: &str,
     has_explicit_generic_3p: bool,
     has_claimed_3p_slot: bool,
-) -> (String, String, bool) {
+) -> (String, String) {
     let g_name = group_name.trim();
     let b_id = bucket_id.trim();
     let b_name = bucket_name.trim();
 
     if !g_name.is_empty() {
         if is_generic_gemini_group_name(g_name) {
-            return ("Gemini".to_string(), "Gemini 模型".to_string(), false);
+            return ("Gemini".to_string(), "Gemini 模型".to_string());
         }
         if is_generic_third_party_group_name(g_name) {
-            return (
-                "Claude & GPT".to_string(),
-                "Claude 与 GPT 模型".to_string(),
-                true,
-            );
+            return ("Claude & GPT".to_string(), "Claude 与 GPT 模型".to_string());
         }
-        if is_third_party_text(g_name) {
+        if !has_explicit_generic_3p && !has_claimed_3p_slot && is_third_party_text(g_name) {
             // If the tier only exposes a single third-party group (e.g. "Claude Models") and no
             // generic "Claude and GPT models" group exists, place it in the right column while
             // preserving its exact official display name.
-            if !has_explicit_generic_3p && !has_claimed_3p_slot {
-                return ("Claude & GPT".to_string(), g_name.to_string(), true);
-            }
-            return (g_name.to_string(), g_name.to_string(), true);
+            return ("Claude & GPT".to_string(), g_name.to_string());
         }
         // Any other named group (e.g. "Gemini 4 Argon", "Gemini 4 Carbon", future flagship pools)
         // becomes a dynamically discovered pool using its official displayName.
-        return (g_name.to_string(), g_name.to_string(), false);
+        return (g_name.to_string(), g_name.to_string());
     }
 
     // Flat top-level buckets without group displayName
@@ -711,25 +572,17 @@ fn classify_pool_identity(
         "" | "gemini" | "google" | "1p" | "default"
     ) && !is_third_party_text(&primary)
     {
-        return ("Gemini".to_string(), "Gemini 模型".to_string(), false);
+        return ("Gemini".to_string(), "Gemini 模型".to_string());
     }
     if matches!(
         stripped_l.as_str(),
         "3p" | "third-party" | "thirdparty" | "claude-gpt" | "claudegpt" | "partner"
     ) || is_generic_third_party_group_name(b_name)
     {
-        return (
-            "Claude & GPT".to_string(),
-            "Claude 与 GPT 模型".to_string(),
-            true,
-        );
+        return ("Claude & GPT".to_string(), "Claude 与 GPT 模型".to_string());
     }
     if is_third_party_text(&primary) && !has_explicit_generic_3p && !has_claimed_3p_slot {
-        return (
-            "Claude & GPT".to_string(),
-            "Claude 与 GPT 模型".to_string(),
-            true,
-        );
+        return ("Claude & GPT".to_string(), "Claude 与 GPT 模型".to_string());
     }
 
     let dynamic_label = if !b_name.is_empty() {
@@ -742,10 +595,9 @@ fn classify_pool_identity(
         "Gemini 模型".to_string()
     };
     if is_generic_gemini_group_name(&dynamic_label) {
-        return ("Gemini".to_string(), "Gemini 模型".to_string(), false);
+        return ("Gemini".to_string(), "Gemini 模型".to_string());
     }
-    let is_3p = is_third_party_text(&dynamic_label) || is_third_party_text(b_id);
-    (dynamic_label.clone(), dynamic_label, is_3p)
+    (dynamic_label.clone(), dynamic_label)
 }
 
 /// Matches two quota fractions from the same `GetUserStatus` fallback snapshot, absorbing only
@@ -795,7 +647,6 @@ fn make_window_bucket(
         used_pct: norm.used_pct,
         reset_time: norm.reset_time.clone(),
         reset_ms: norm.reset_ms,
-        account_usage: None,
     }
 }
 
@@ -804,18 +655,9 @@ struct PoolBuilder {
     pool_label: String,
     windows: Vec<QuotaWindowBucket>,
     models: Vec<String>,
-    match_keywords: Vec<String>,
 }
 
 impl PoolBuilder {
-    fn add_keywords(&mut self, kws: Vec<String>) {
-        for kw in kws {
-            if !self.match_keywords.contains(&kw) {
-                self.match_keywords.push(kw);
-            }
-        }
-    }
-
     fn add_models(&mut self, labels: &[String]) {
         for lbl in labels {
             let trimmed = lbl.trim();
@@ -908,7 +750,6 @@ impl PoolBuilder {
             long_window: long_w,
             windows: self.windows,
             models: self.models,
-            match_keywords: self.match_keywords,
         }
     }
 }
@@ -934,7 +775,6 @@ pub fn build_quota_pools(
                     pool_label: label.to_string(),
                     windows: Vec::new(),
                     models: Vec::new(),
-                    match_keywords: Vec::new(),
                 },
             );
         }
@@ -1002,7 +842,7 @@ pub fn build_quota_pools(
             let b_id = b.get("bucketId").and_then(|v| v.as_str()).unwrap_or("");
             let b_name = b.get("displayName").and_then(|v| v.as_str()).unwrap_or("");
             let has_claimed_3p = builders.contains_key("Claude & GPT");
-            let (pool_key, pool_label, _is_3p) = classify_pool_identity(
+            let (pool_key, pool_label) = classify_pool_identity(
                 g_name,
                 g_desc,
                 b_id,
@@ -1019,10 +859,6 @@ pub fn build_quota_pools(
 
             ensure_pool(&mut builders, &mut insertion_order, &pool_key, &pool_label);
             let builder = builders.get_mut(&pool_key).unwrap();
-            if pool_key != "Gemini" && pool_key != "Claude & GPT" {
-                let kws = extract_pool_match_keywords(&[&pool_key, &pool_label, g_desc, b_id]);
-                builder.add_keywords(kws);
-            }
             builder.push_window(make_window_bucket(&norm, win_kind, win_id, win_label));
         }
     }
@@ -1036,7 +872,6 @@ pub fn build_quota_pools(
     if !has_summary_pools {
         struct ModelQuotaSample {
             family_label: String,
-            raw_texts: Vec<String>,
             is_third_party: bool,
             norm: NormalizedFraction,
         }
@@ -1060,7 +895,6 @@ pub fn build_quota_pools(
             let family_label = normalize_family_label_from_model(label, model_id, raw_key);
             samples.push(ModelQuotaSample {
                 family_label,
-                raw_texts: vec![label.to_string(), model_id.to_string(), raw_key.to_string()],
                 is_third_party: is_3p,
                 norm,
             });
@@ -1085,7 +919,6 @@ pub fn build_quota_pools(
             is_third_party: bool,
             rep: NormalizedFraction,
             labels: Vec<String>,
-            raw_texts: Vec<String>,
             count: usize,
         }
 
@@ -1098,13 +931,11 @@ pub fn build_quota_pools(
                 if !c.labels.contains(&s.family_label) {
                     c.labels.push(s.family_label);
                 }
-                c.raw_texts.extend(s.raw_texts);
             } else {
                 clusters.push(SampleCluster {
                     is_third_party: s.is_third_party,
                     rep: s.norm,
                     labels: vec![s.family_label],
-                    raw_texts: s.raw_texts,
                     count: 1,
                 });
             }
@@ -1206,8 +1037,6 @@ pub fn build_quota_pools(
                 if attach_models {
                     builder.add_models(&c.labels);
                 }
-                let text_refs: Vec<&str> = c.raw_texts.iter().map(|s| s.as_str()).collect();
-                builder.add_keywords(extract_pool_match_keywords(&text_refs));
                 builder.push_window(make_window_bucket(&c.rep, wk, wk.to_string(), None));
             }
         }
@@ -1476,12 +1305,9 @@ fn discover_ls_endpoint() -> Option<(LsEndpoint, Value)> {
 
 struct QuotaWorkerState {
     enabled: bool,
-    track_account_usage: bool,
-    conversations_dirs: Vec<PathBuf>,
     endpoint: Option<LsEndpoint>,
     last_email: String,
     last_good_payload: Option<QuotaPayload>,
-    ledger: AccountQuotaLedger,
 }
 
 impl QuotaWorkerState {
@@ -1523,11 +1349,10 @@ impl QuotaWorkerState {
             .and_then(|v| v.as_str())
             .or_else(|| user_status.get("name").and_then(|v| v.as_str()))
             .unwrap_or("")
-            .trim()
-            .to_string();
+            .trim();
 
         if email != self.last_email {
-            self.last_email = email.clone();
+            email.clone_into(&mut self.last_email);
             self.last_good_payload = None;
         }
 
@@ -1535,106 +1360,25 @@ impl QuotaWorkerState {
         let client_configs = user_status
             .pointer("/cascadeModelConfigData/clientModelConfigs")
             .and_then(|v| v.as_array())
-            .cloned()
+            .map(Vec::as_slice)
             .unwrap_or_default();
 
         // 2. RetrieveUserQuotaSummary
-        let ep_clone = self.endpoint.clone();
-        let summary_res = ep_clone.as_ref().map(|ep| {
-            post_loopback_rpc(ep, "RetrieveUserQuotaSummary", r#"{"forceRefresh":true}"#, 5500)
+        let summary = self.endpoint.as_ref().and_then(|ep| {
+            post_loopback_rpc(ep, "RetrieveUserQuotaSummary", r#"{"forceRefresh":true}"#, 5500).ok()
         });
-
-        let official_quota_val = match summary_res {
-            Some(Ok(resp)) => {
-                let inner = resp.get("response").unwrap_or(&resp);
-                Some(inner.clone())
-            }
-            _ => None,
-        };
-
-        let mut pools = build_quota_pools(official_quota_val.as_ref(), &client_configs, now_ms);
+        let official_quota = summary.as_ref().map(|resp| resp.get("response").unwrap_or(resp));
+        let pools = build_quota_pools(official_quota, client_configs, now_ms);
         let any_available = pools.iter().any(|p| p.is_available);
 
         if !any_available {
             return self.make_stale_or_error("官方额度暂不可用", now_ms_u64);
         }
 
-        // 3. Optional account-scoped family-group usage tracking (dynamic across all pools & windows)
-        if self.track_account_usage {
-            let extra_rules: Vec<PoolMatchRule> = pools
-                .iter()
-                .filter(|p| {
-                    p.is_available
-                        && p.pool_key != "Gemini"
-                        && p.pool_key != "Claude & GPT"
-                        && !p.match_keywords.is_empty()
-                })
-                .map(|p| PoolMatchRule {
-                    pool_key: p.pool_key.clone(),
-                    keywords: p.match_keywords.clone(),
-                })
-                .collect();
-
-            let mut win_starts: HashMap<String, i64> = HashMap::new();
-            for p in &pools {
-                for w in &p.windows {
-                    let span_ms = if w.window_kind == "5h" {
-                        5 * 3600 * 1000
-                    } else {
-                        i64::from(w.period_days.unwrap_or(7)) * 86_400_000
-                    };
-                    let start = w.reset_ms.map(|r| r - span_ms).unwrap_or(now_ms - span_ms);
-                    win_starts.insert(format!("{}|{}", p.pool_key, w.window_id), start);
-                }
-            }
-            // Resolve internal model IDs (e.g. MODEL_PLACEHOLDER_M*) to readable display labels
-            // and modelIds from clientModelConfigs so all pools (3P and dedicated Gemini) match.
-            let model_aliases = build_model_alias_map(&client_configs);
-            let local_map = self.ledger.scan_local_cycle_usage(
-                &self.conversations_dirs,
-                &win_starts,
-                now_ms,
-                &extra_rules,
-                &model_aliases,
-            );
-            for p in &mut pools {
-                for w in &mut p.windows {
-                    let key = format!("{}|{}", p.pool_key, w.window_id);
-                    let totals = local_map
-                        .get(&key)
-                        .copied()
-                        .unwrap_or(LocalCycleTotals::default());
-                    let attr = self.ledger.observe_window(
-                        &email,
-                        &p.pool_key,
-                        &w.window_id,
-                        w.used_pct,
-                        w.reset_ms.unwrap_or(0),
-                        totals,
-                        now_ms,
-                    );
-                    w.account_usage = Some(attr);
-                }
-                // Keep legacy short_window / long_window mirrors in sync with windows
-                p.short_window = p
-                    .windows
-                    .iter()
-                    .find(|w| w.window_kind == "5h")
-                    .cloned();
-                p.long_window = p
-                    .windows
-                    .iter()
-                    .find(|w| w.window_kind != "5h")
-                    .cloned();
-            }
-            self.ledger.persist_if_needed(false);
-        }
-
         let payload = QuotaPayload {
             available: true,
             is_stale: false,
             fetched_at_ms: now_ms_u64,
-            track_account_usage: self.track_account_usage,
             account: Some(account_info),
             pools,
             error: None,
@@ -1647,14 +1391,12 @@ impl QuotaWorkerState {
         if let Some(mut cached) = self.last_good_payload.clone() {
             cached.is_stale = true;
             cached.error = Some(err_msg.to_string());
-            cached.track_account_usage = self.track_account_usage;
             return Some(cached);
         }
         Some(QuotaPayload {
             available: false,
             is_stale: false,
             fetched_at_ms: now_ms,
-            track_account_usage: self.track_account_usage,
             account: None,
             pools: Vec::new(),
             error: Some(err_msg.to_string()),
@@ -1662,13 +1404,7 @@ impl QuotaWorkerState {
     }
 }
 
-pub fn spawn_quota_worker<F>(
-    ledger_path: PathBuf,
-    initial_enabled: bool,
-    initial_track: bool,
-    initial_conv_dirs: Vec<PathBuf>,
-    on_update: F,
-) -> QuotaWorkerHandle
+pub fn spawn_quota_worker<F>(initial_enabled: bool, on_update: F) -> QuotaWorkerHandle
 where
     F: Fn(QuotaPayload) + Send + 'static,
 {
@@ -1676,12 +1412,9 @@ where
     thread::spawn(move || {
         let mut state = QuotaWorkerState {
             enabled: initial_enabled,
-            track_account_usage: initial_track,
-            conversations_dirs: initial_conv_dirs,
             endpoint: None,
             last_email: String::new(),
             last_good_payload: None,
-            ledger: AccountQuotaLedger::new(ledger_path),
         };
 
         let mut last_poll_at: Option<Instant> = None;
@@ -1703,10 +1436,7 @@ where
             };
 
             match cmd_rx.recv_timeout(wait) {
-                Ok(QuotaWorkerCmd::Shutdown) | Err(RecvTimeoutError::Disconnected) => {
-                    state.ledger.persist_if_needed(true);
-                    return;
-                }
+                Ok(QuotaWorkerCmd::Shutdown) | Err(RecvTimeoutError::Disconnected) => return,
                 Ok(QuotaWorkerCmd::RefreshNow) => {
                     if !state.enabled {
                         continue;
@@ -1721,16 +1451,9 @@ where
                         last_poll_at = Some(Instant::now());
                     }
                 }
-                Ok(QuotaWorkerCmd::UpdateSettings {
-                    enabled,
-                    track_account_usage,
-                    conversations_dirs,
-                }) => {
-                    let changed = state.enabled != enabled
-                        || state.track_account_usage != track_account_usage;
+                Ok(QuotaWorkerCmd::SetEnabled(enabled)) => {
+                    let changed = state.enabled != enabled;
                     state.enabled = enabled;
-                    state.track_account_usage = track_account_usage;
-                    state.conversations_dirs = conversations_dirs;
                     if state.enabled && changed {
                         if let Some(payload) = state.poll_once() {
                             on_update(payload);
@@ -1805,7 +1528,6 @@ mod tests {
         assert_eq!(pools[2].windows.len(), 1);
         assert_eq!(pools[2].long_window.as_ref().unwrap().remaining_pct, 0.0);
         assert_eq!(pools[2].long_window.as_ref().unwrap().used_pct, 100.0);
-        assert!(pools[2].match_keywords.contains(&"argon".to_string()));
     }
 
     #[test]
@@ -1846,7 +1568,6 @@ mod tests {
         assert_eq!(pools[2].windows[0].window_kind, "monthly");
         assert_eq!(pools[2].windows[1].window_kind, "weekly");
         assert_eq!(pools[2].windows[2].window_kind, "5h");
-        assert!(pools[2].match_keywords.contains(&"krypton".to_string()));
     }
 
     #[test]
@@ -2013,7 +1734,6 @@ mod tests {
             assert!(pools[2].models.is_empty());
             assert_eq!(pools[2].windows[0].window_kind, "weekly");
             assert_eq!(pools[2].windows[0].remaining_pct, 45.0);
-            assert!(pools[2].match_keywords.contains(&"xenon".to_string()));
         }
     }
 
@@ -2098,9 +1818,7 @@ mod tests {
     }
 
     #[test]
-    fn test_dynamic_pool_stopwords_and_generic_model_aliases() {
-        use crate::quota_ledger::classify_model_pool_key;
-
+    fn test_summary_preserves_shared_and_dedicated_pool_windows() {
         let now_ms = parse_iso_ms(Some("2026-11-30T10:00:00Z")).unwrap();
         let summary = json!({
             "groups": [
@@ -2136,104 +1854,16 @@ mod tests {
         let pools = build_quota_pools(Some(&summary), &[], now_ms);
         assert_eq!(pools.len(), 4);
 
-        let opus_pool = pools.iter().find(|p| p.pool_key == "Claude Opus 5.5").unwrap();
-        assert_eq!(opus_pool.match_keywords, vec!["opus".to_string()]);
-        for forbidden in [
-            "claude",
-            "gpt",
-            "openai",
-            "anthropic",
-            "third",
-            "party",
-            "partner",
-            "xhigh",
-            "max",
+        for (key, kind, pct) in [
+            ("Gemini", "5h", 90.0),
+            ("Claude & GPT", "5h", 70.0),
+            ("Claude Opus 5.5", "5h", 50.0),
+            ("Gemini 4 Argon", "weekly", 60.0),
         ] {
-            assert!(
-                !opus_pool.match_keywords.iter().any(|k| k == forbidden),
-                "unexpected broad/effort keyword '{}' in {:?}",
-                forbidden,
-                opus_pool.match_keywords
-            );
+            let pool = pools.iter().find(|p| p.pool_key == key).unwrap();
+            assert_eq!(pool.windows.len(), 1, "{key}");
+            assert_eq!(pool.windows[0].window_kind, kind, "{key}");
+            assert_eq!(pool.windows[0].remaining_pct, pct, "{key}");
         }
-
-        let argon_pool = pools.iter().find(|p| p.pool_key == "Gemini 4 Argon").unwrap();
-        assert_eq!(argon_pool.match_keywords, vec!["argon".to_string()]);
-
-        let extra_rules: Vec<PoolMatchRule> = pools
-            .iter()
-            .filter(|p| p.is_available && p.pool_key != "Gemini" && p.pool_key != "Claude & GPT")
-            .map(|p| PoolMatchRule {
-                pool_key: p.pool_key.clone(),
-                keywords: p.match_keywords.clone(),
-            })
-            .collect();
-
-        let configs = vec![
-            json!({
-                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M26" },
-                "modelId": "claude-sonnet-5-5",
-                "label": "Claude Sonnet 5.5 (Medium)"
-            }),
-            json!({
-                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M28" },
-                "modelId": "claude-opus-5-5",
-                "label": "Claude Opus 5.5 (XHigh)"
-            }),
-            json!({
-                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M31" },
-                "modelId": "gpt-5-max",
-                "label": ""
-            }),
-            json!({
-                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M99" },
-                "modelId": "gemini-4-argon-xhigh",
-                "label": "Gemini 4 Argon (XHigh)"
-            }),
-            json!({
-                "modelOrAlias": { "model": "MODEL_PLACEHOLDER_M100" },
-                "modelId": "gemini-4-pro-xhigh",
-                "label": "Gemini 4 Pro (XHigh)"
-            }),
-        ];
-        let aliases = build_model_alias_map(&configs);
-
-        // Dynamic 3P pool "Claude Opus 5.5" must NOT steal Claude Sonnet or GPT
-        assert_eq!(
-            classify_model_pool_key("Claude Sonnet 5.5 (Medium)", &extra_rules, &aliases),
-            "Claude & GPT"
-        );
-        assert_eq!(
-            classify_model_pool_key("MODEL_PLACEHOLDER_M26", &extra_rules, &aliases),
-            "Claude & GPT"
-        );
-        // Empty label still falls back to modelId ("gpt-5-max") -> Claude & GPT
-        assert_eq!(
-            classify_model_pool_key("MODEL_PLACEHOLDER_M31", &extra_rules, &aliases),
-            "Claude & GPT"
-        );
-        // Genuine dedicated 3P pool still receives its own calls (both label & placeholder ID)
-        assert_eq!(
-            classify_model_pool_key("Claude Opus 5.5 (XHigh)", &extra_rules, &aliases),
-            "Claude Opus 5.5"
-        );
-        assert_eq!(
-            classify_model_pool_key("MODEL_PLACEHOLDER_M28", &extra_rules, &aliases),
-            "Claude Opus 5.5"
-        );
-        // Dedicated Gemini pool placeholder ID resolves to Gemini 4 Argon
-        assert_eq!(
-            classify_model_pool_key("MODEL_PLACEHOLDER_M99", &extra_rules, &aliases),
-            "Gemini 4 Argon"
-        );
-        // Shared effort tags (XHigh / Max) must never cause cross-pool misattribution
-        assert_eq!(
-            classify_model_pool_key("MODEL_PLACEHOLDER_M100", &extra_rules, &aliases),
-            "Gemini"
-        );
-        assert_eq!(
-            classify_model_pool_key("Gemini 4 Pro (Max)", &extra_rules, &aliases),
-            "Gemini"
-        );
     }
 }

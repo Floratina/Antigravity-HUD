@@ -29,8 +29,7 @@
       "enabled": false,
       "mode": "even",
       "weights": [14, 14, 14, 14, 14, 15, 15]
-    },
-    "trackAccountUsage": false
+    }
   },
   "sshHosts": [],
   "themeVars": {}

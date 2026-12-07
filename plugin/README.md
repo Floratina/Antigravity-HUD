@@ -5,7 +5,7 @@ Lightweight multi-language localization, live session telemetry, and quota plann
 ## Core Features
 
 - **Live Telemetry (`metrics`)**: Displays `t/s` speed, context window %, and cache hit rate in the input bar or top-right header, with a 4-state morphing indicator, 10-category context breakdown, latency/output details, per-message footers, and optional read-only SSH remote metrics.
-- **Quota Monitoring & Planning (`quota`)**: Shows dynamically discovered model pools, weekly/5h limits, and reset countdowns, with optional weekly daily-budget reference markers (even or custom Mon–Sun weights) and local account usage attribution.
+- **Quota Monitoring & Planning (`quota`)**: Shows dynamically discovered model pools, weekly/5h limits, and reset countdowns, with optional weekly daily-budget reference markers (even or custom Mon–Sun weights).
 - **Multi-Language UI (`i18n`)**: 2,900+ host UI entries (95%+ estimated coverage) across **Simplified Chinese**, **Traditional Chinese (HK)**, **Japanese**, and native **English** using non-destructive `WeakMap` replacement, plus `user/i18n.override.json` overrides.
 - **Typography Controls (`typography`)**: Adjusts assistant reply (`12–20px`) and system UI (`12–18px`) font sizes independently.
 

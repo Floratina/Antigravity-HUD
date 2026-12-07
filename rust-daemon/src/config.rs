@@ -490,7 +490,6 @@ impl Default for QuotaDailyBudgetConfig {
 pub struct QuotaConfig {
     pub reset_time_format: String,
     pub daily_budget: QuotaDailyBudgetConfig,
-    pub track_account_usage: bool,
 }
 
 impl Default for QuotaConfig {
@@ -498,7 +497,6 @@ impl Default for QuotaConfig {
         Self {
             reset_time_format: "countdown".to_string(),
             daily_budget: QuotaDailyBudgetConfig::default(),
-            track_account_usage: false,
         }
     }
 }
@@ -539,9 +537,6 @@ pub fn parse_quota_config(val: Option<&Value>) -> QuotaConfig {
     };
     if let Some(fmt) = obj.get("resetTimeFormat").and_then(|v| v.as_str()) {
         cfg.reset_time_format = normalize_quota_reset_time_format(Some(fmt));
-    }
-    if let Some(b) = obj.get("trackAccountUsage").and_then(|v| v.as_bool()) {
-        cfg.track_account_usage = b;
     }
     if let Some(db) = obj.get("dailyBudget").and_then(|v| v.as_object()) {
         if let Some(b) = db.get("enabled").and_then(|v| v.as_bool()) {
@@ -1109,13 +1104,15 @@ impl BundleController {
                 }),
             );
         }
-        if let Some(quota_patch) = patch_obj.get("quota").and_then(|v| v.as_object()) {
+        if let Some(quota) = cur_obj.get_mut("quota").and_then(Value::as_object_mut) {
+            quota.remove("trackAccountUsage");
+        }
+        if let Some(quota_patch) = patch_obj.get("quota").and_then(Value::as_object).filter(|p| {
+            p.contains_key("resetTimeFormat") || p.contains_key("dailyBudget")
+        }) {
             let mut merged = parse_quota_config(cur_obj.get("quota"));
             if let Some(fmt) = quota_patch.get("resetTimeFormat").and_then(|v| v.as_str()) {
                 merged.reset_time_format = normalize_quota_reset_time_format(Some(fmt));
-            }
-            if let Some(b) = quota_patch.get("trackAccountUsage").and_then(|v| v.as_bool()) {
-                merged.track_account_usage = b;
             }
             if let Some(db_patch) = quota_patch.get("dailyBudget").and_then(|v| v.as_object()) {
                 if let Some(b) = db_patch.get("enabled").and_then(|v| v.as_bool()) {
@@ -1135,18 +1132,7 @@ impl BundleController {
                     }
                 }
             }
-            cur_obj.insert(
-                "quota".to_string(),
-                json!({
-                    "resetTimeFormat": merged.reset_time_format,
-                    "dailyBudget": {
-                        "enabled": merged.daily_budget.enabled,
-                        "mode": merged.daily_budget.mode,
-                        "weights": merged.daily_budget.weights,
-                    },
-                    "trackAccountUsage": merged.track_account_usage,
-                }),
-            );
+            cur_obj.insert("quota".to_string(), json!(merged));
         }
 
         let serialized = serde_json::to_string_pretty(&cur_val)
@@ -1725,47 +1711,51 @@ mod tests {
         );
 
         let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
-        let seq1 = ctrl
-            .apply_user_config_patch(
-                r#"{"_seq":1,"telemetryPosition":"top-right","quota":{"resetTimeFormat":"timestamp","dailyBudget":{"enabled":true,"mode":"custom","weights":[10,10,10,10,10,25,25]},"trackAccountUsage":true}}"#,
-            )
-            .expect("quota patch should succeed");
-        assert_eq!(seq1, 1);
-        assert!(ctrl.rebuild_if_needed());
-        assert_eq!(ctrl.active_config.telemetry_position, "top-right");
-        assert!(ctrl.active_config.modules.quota);
-        assert_eq!(ctrl.active_config.quota.reset_time_format, "timestamp");
-        assert!(ctrl.active_config.quota.daily_budget.enabled);
-        assert_eq!(ctrl.active_config.quota.daily_budget.mode, "custom");
-        assert_eq!(
-            ctrl.active_config.quota.daily_budget.weights,
-            [10.0, 10.0, 10.0, 10.0, 10.0, 25.0, 25.0]
-        );
-        assert!(ctrl.active_config.quota.track_account_usage);
-
-        // Partial patch on trackAccountUsage preserves resetTimeFormat, dailyBudget and telemetryPosition
-        let seq2 = ctrl
-            .apply_user_config_patch(r#"{"_seq":2,"quota":{"trackAccountUsage":false}}"#)
-            .expect("partial quota patch should succeed");
-        assert_eq!(seq2, 2);
-        assert!(ctrl.rebuild_if_needed());
-        assert!(!ctrl.active_config.quota.track_account_usage);
-        assert_eq!(ctrl.active_config.quota.reset_time_format, "timestamp");
-        assert!(ctrl.active_config.quota.daily_budget.enabled);
-        assert_eq!(ctrl.active_config.quota.daily_budget.mode, "custom");
-        assert_eq!(ctrl.active_config.telemetry_position, "top-right");
-
-        // Backup file should exist after second write; corrupt primary and verify recovery
-        let cfg_path = tmp_root.join("user").join("config.json");
+        let cfg_path = ctrl.user_dir().join("config.json");
         let bak_path = backup_path_for(&cfg_path);
-        assert!(bak_path.exists(), "backup file must be created before replacement");
-        fs::write(&cfg_path, b"{truncated").expect("simulate corrupted primary file");
+        fs::create_dir_all(ctrl.user_dir()).unwrap();
+        let quota = json!({
+            "resetTimeFormat": "timestamp",
+            "dailyBudget": {"enabled": true, "mode": "custom", "weights": [10,10,10,10,10,25,25]},
+            "extraSetting": "keep"
+        });
+        let mut legacy = json!({"telemetryPosition": "bottom", "quota": quota});
+        legacy["quota"]["trackAccountUsage"] = json!(true);
+        fs::write(&cfg_path, legacy.to_string()).unwrap();
+        let read_primary = || -> Value { serde_json::from_slice(&fs::read(&cfg_path).unwrap()).unwrap() };
 
-        let recovered = read_json_object_resilient(&cfg_path).expect("must recover from .bak");
-        assert_eq!(
-            recovered.get("telemetryPosition").and_then(|v| v.as_str()),
-            Some("top-right")
-        );
+        let seq1 = ctrl.apply_user_config_patch(r#"{"_seq":1,"telemetryPosition":"top-right"}"#).unwrap();
+        assert_eq!(seq1, 1);
+        assert_eq!(read_primary(), json!({"telemetryPosition": "top-right", "quota": quota}));
+        assert_eq!(serde_json::from_slice::<Value>(&fs::read(&bak_path).unwrap()).unwrap(), legacy);
+
+        // Recover the original legacy snapshot and clean it even for a legacy-only patch.
+        fs::write(&cfg_path, b"{truncated").unwrap();
+        let seq2 = ctrl.apply_user_config_patch(r#"{"_seq":2,"quota":{"trackAccountUsage":true}}"#).unwrap();
+        assert_eq!(seq2, 2);
+        let recovered = json!({"telemetryPosition": "bottom", "quota": quota});
+        assert_eq!(read_primary(), recovered);
+
+        let seq3 = ctrl.apply_user_config_patch(
+            r#"{"_seq":3,"quota":{"resetTimeFormat":"countdown","dailyBudget":{"weights":[20,20,20,10,10,10,10]}}}"#,
+        ).unwrap();
+        assert_eq!(seq3, 3);
+        assert!(ctrl.rebuild_if_needed());
+        assert!(ctrl.active_config.modules.quota);
+        assert_eq!(ctrl.active_config.quota.reset_time_format, "countdown");
+        assert!(ctrl.active_config.quota.daily_budget.enabled);
+        assert_eq!(ctrl.active_config.quota.daily_budget.mode, "custom");
+        assert_eq!(ctrl.active_config.quota.daily_budget.weights, [20.0,20.0,20.0,10.0,10.0,10.0,10.0]);
+        assert!(read_primary()["quota"].get("trackAccountUsage").is_none());
+
+        fs::write(&cfg_path, b"{truncated").unwrap();
+        assert_eq!(read_json_object_resilient(&cfg_path).unwrap(), recovered);
+
+        let without_quota = json!({"modules": {"quota": false}});
+        fs::write(&cfg_path, without_quota.to_string()).unwrap();
+        let seq = ctrl.apply_user_config_patch(r#"{"_seq":2,"quota":{"trackAccountUsage":false}}"#).unwrap();
+        assert_eq!(seq, 3);
+        assert_eq!(read_primary(), without_quota);
 
         let _ = fs::remove_dir_all(&tmp_root);
     }

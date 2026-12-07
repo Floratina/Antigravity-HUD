@@ -289,61 +289,11 @@
     const usedPct = Math.max(0, Math.min(100, Number(bucket.usedPct != null ? bucket.usedPct : 100 - remPct)));
     const remStr = formatQuotaPctHud(remPct);
 
-    const trackAcct = Boolean(o.trackAccountUsage);
-    const acct = trackAcct && bucket.accountUsage && typeof bucket.accountUsage === 'object' ? bucket.accountUsage : null;
-
-    let segsHtml = '';
-    let acctRowHtml = '';
-    let trackTipParts = [];
-
-    if (acct) {
-      const selfPct = Math.max(0, Math.min(usedPct, Number(acct.selfUsedPct) || 0));
-      const otherPct = Math.max(0, Number((usedPct - selfPct).toFixed(1)));
-      const extPct = Math.max(0, Number(acct.externalUsedPct) || 0);
-      const basePct = Math.max(0, Number(acct.baselineUsedPct) || 0);
-      const localTok = Number(acct.localTokens) || 0;
-      const localCalls = Number(acct.localCalls) || 0;
-
-      segsHtml =
-        '<div class="ag-tt-seg ag-tt-quota-fill ag-tt-quota-fill-self" style="width:' +
-        selfPct.toFixed(1) +
-        '%"></div>' +
-        '<div class="ag-tt-seg ag-tt-quota-fill-other" style="width:' +
-        otherPct.toFixed(1) +
-        '%"></div>';
-
-      const subPieces = [];
-      if (selfPct >= 0.1 || localCalls > 0) {
-        subPieces.push(hudT('quota.acct_self_approx', [formatQuotaPctHud(selfPct)], cfg));
-      }
-      if (otherPct >= 0.1) {
-        subPieces.push(hudT('quota.acct_group_other', [formatQuotaPctHud(otherPct)], cfg));
-      } else if (localTok > 0) {
-        subPieces.push(fmtTokHud(localTok) + ' tok');
-      }
-      if (subPieces.length === 0 && usedPct < 0.1) {
-        subPieces.push(hudT('quota.acct_self_zero', null, cfg));
-      }
-      const acctDetailTip =
-        hudT('quota.acct_tip_main', [formatQuotaPctHud(selfPct), fmtTokHud(localTok), localCalls], cfg) +
-        (extPct >= 0.1 ? hudT('quota.acct_tip_ext', [formatQuotaPctHud(extPct)], cfg) : '') +
-        (basePct >= 0.1 ? hudT('quota.acct_tip_base', [formatQuotaPctHud(basePct)], cfg) : '');
-      trackTipParts.push(acctDetailTip);
-
-      if (subPieces.length > 0) {
-        acctRowHtml =
-          '<div class="ag-tt-quota-acct" title="' +
-          escapeStatusHtml(acctDetailTip) +
-          '">' +
-          escapeStatusHtml(subPieces.join(' · ')) +
-          '</div>';
-      }
-    } else {
-      segsHtml =
-        '<div class="ag-tt-seg ag-tt-quota-fill" style="width:' +
-        usedPct.toFixed(1) +
-        '%"></div>';
-    }
+    const segsHtml =
+      '<div class="ag-tt-seg ag-tt-quota-fill" style="width:' +
+      usedPct.toFixed(1) +
+      '%"></div>';
+    const trackTipParts = [];
 
     let ticksHtml = '';
     if (winKind === 'weekly' && o.dailyBudget && o.dailyBudget.enabled) {
@@ -397,16 +347,13 @@
       escapeStatusHtml(hudT('quota.pct_left', [remStr], cfg)) +
       '</span>' +
       '</div>' +
-      '<div class="ag-tt-track ag-tt-quota-track' +
-      (acct ? ' is-dual' : '') +
-      '"' +
+      '<div class="ag-tt-track ag-tt-quota-track"' +
       trackTitleAttr +
       '>' +
       segsHtml +
       ticksHtml +
       '</div>' +
       (countdownText ? '<div class="ag-tt-quota-sub">' + escapeStatusHtml(countdownText) + '</div>' : '') +
-      acctRowHtml +
       '</div>'
     );
   }
@@ -419,7 +366,6 @@
       html += renderQuotaBarItemHtml(windows[i], {
         runtimeCfg: sharedOpts.runtimeCfg,
         dailyBudget: sharedOpts.dailyBudget,
-        trackAccountUsage: sharedOpts.trackAccountUsage,
         nowMs: sharedOpts.nowMs,
         isFullRow: spanFull,
         isSpanFull: spanFull
@@ -439,9 +385,8 @@
 
     const quotaCfg = cfg.quota || {};
     const dailyBudget = quotaCfg.dailyBudget || { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] };
-    const trackAccountUsage = Boolean(quotaCfg.trackAccountUsage);
     const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
-    const sharedOpts = { runtimeCfg: cfg, dailyBudget, trackAccountUsage, nowMs: now };
+    const sharedOpts = { runtimeCfg: cfg, dailyBudget, nowMs: now };
 
     const pools = quotaPayload.pools;
     let geminiPool = null;
@@ -489,7 +434,6 @@
           ? renderQuotaBarItemHtml(entry.windows[0], {
               runtimeCfg: cfg,
               dailyBudget,
-              trackAccountUsage,
               nowMs: now,
               isFullRow: true
             })
@@ -535,7 +479,6 @@
             labelTitle: poolModelsTip,
             runtimeCfg: cfg,
             dailyBudget,
-            trackAccountUsage,
             nowMs: now,
             isFullRow: true
           }) +

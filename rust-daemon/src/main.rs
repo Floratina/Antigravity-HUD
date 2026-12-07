@@ -7,17 +7,16 @@ mod launcher;
 mod ls_log;
 mod protobuf;
 mod quota;
-mod quota_ledger;
 mod sqlite_metrics;
 mod ssh_remote;
 mod web_ui;
 
 use cdp::{CdpManager, DaemonEvent};
 use config::{BASE_VERSION, BundleController, parse_cli_args, resolve_root_dir};
-use quota::QuotaWorkerHandle;
 use sqlite_metrics::{MetricsParseOutcome, MetricsReader};
-use std::env;
+use std::{env, fs};
 use std::io::{Read, Write};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -139,6 +138,18 @@ fn spawn_startup_launcher_provision(shared: SharedHudState) {
     });
 }
 
+fn cleanup_legacy_quota_ledger_files(user_dir: &Path) {
+    if !fs::symlink_metadata(user_dir).is_ok_and(|meta| meta.file_type().is_dir()) {
+        return;
+    }
+    for name in ["quota-ledger.json", "quota-ledger.json.bak"] {
+        let path = user_dir.join(name);
+        if fs::symlink_metadata(&path).is_ok_and(|meta| meta.file_type().is_file()) {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
 fn main() {
     let raw_args: Vec<String> = env::args().skip(1).collect();
     let cli = parse_cli_args(&raw_args);
@@ -149,6 +160,7 @@ fn main() {
 
     let root_dir = resolve_root_dir(&cli);
     let mut bundle = BundleController::new(root_dir, cli.clone());
+    cleanup_legacy_quota_ledger_files(bundle.user_dir());
     bundle.rebuild_if_needed();
 
     println!(
@@ -168,30 +180,18 @@ fn main() {
     let shared_state: SharedHudState = Arc::new(Mutex::new(HudLiveStatus::default()));
     sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
 
-    let collect_conv_dirs = |b: &BundleController| -> Vec<std::path::PathBuf> {
-        b.active_config
-            .endpoints
-            .iter()
-            .map(|e| e.conversations_dir.clone())
-            .collect()
-    };
+    let quota_enabled = |b: &BundleController| b.active_config.enabled && b.active_config.modules.quota;
+    let mut last_quota_enabled = quota_enabled(&bundle);
 
-    let quota_worker: Option<QuotaWorkerHandle> = if !cli.run_once {
+    let quota_worker = if !cli.run_once {
         let _ = web_ui::start_if_configured(Arc::clone(&shared_state), event_tx.clone());
         if bundle.active_config.enabled {
             spawn_startup_launcher_provision(Arc::clone(&shared_state));
         }
         let tx_quota = event_tx.clone();
-        let ledger_path = bundle.user_dir().join("quota-ledger.json");
-        Some(quota::spawn_quota_worker(
-            ledger_path,
-            bundle.active_config.enabled && bundle.active_config.modules.quota,
-            bundle.active_config.quota.track_account_usage,
-            collect_conv_dirs(&bundle),
-            move |payload| {
-                let _ = tx_quota.send(DaemonEvent::QuotaUpdated(payload));
-            },
-        ))
+        Some(quota::spawn_quota_worker(last_quota_enabled, move |payload| {
+            let _ = tx_quota.send(DaemonEvent::QuotaUpdated(payload));
+        }))
     } else {
         None
     };
@@ -200,10 +200,10 @@ fn main() {
     sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
     let _ = std::io::stdout().flush();
 
-    if cli.run_once {
+    let Some(quota_worker) = quota_worker else {
         cdp_mgr.close_all();
         return;
-    }
+    };
 
     spawn_stdin_eof_guard();
 
@@ -211,6 +211,11 @@ fn main() {
     let mut next_tick = Instant::now() + tick_interval;
 
     loop {
+        let enabled = quota_enabled(&bundle);
+        if enabled != last_quota_enabled {
+            quota_worker.set_enabled(enabled);
+            last_quota_enabled = enabled;
+        }
         let now = Instant::now();
         let wait_dur = next_tick.saturating_duration_since(now);
 
@@ -229,9 +234,7 @@ fn main() {
                         );
                     }
                     DaemonEvent::RequestQuotaRefresh => {
-                        if let Some(ref qw) = quota_worker {
-                            qw.request_refresh();
-                        }
+                        quota_worker.request_refresh();
                     }
                     DaemonEvent::QuotaUpdated(payload) => {
                         cdp_mgr.on_quota_updated(payload, &bundle);
@@ -247,13 +250,6 @@ fn main() {
                         match bundle.apply_user_config_patch(&raw_patch) {
                             Ok(applied_seq) => {
                                 cdp_mgr.on_config_updated(&mut bundle, &mut metrics_reader, applied_seq);
-                                if let Some(ref qw) = quota_worker {
-                                    qw.update_settings(
-                                        bundle.active_config.enabled && bundle.active_config.modules.quota,
-                                        bundle.active_config.quota.track_account_usage,
-                                        collect_conv_dirs(&bundle),
-                                    );
-                                }
                                 sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                             }
                             Err(err) => {
@@ -276,13 +272,6 @@ fn main() {
             }
             Err(RecvTimeoutError::Timeout) => {
                 cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
-                if let Some(ref qw) = quota_worker {
-                    qw.update_settings(
-                        bundle.active_config.enabled && bundle.active_config.modules.quota,
-                        bundle.active_config.quota.track_account_usage,
-                        collect_conv_dirs(&bundle),
-                    );
-                }
                 sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
                 let _ = std::io::stdout().flush();
                 next_tick = Instant::now() + tick_interval;
@@ -292,16 +281,59 @@ fn main() {
 
         if Instant::now() >= next_tick {
             cdp_mgr.sync_tick(&mut bundle, &mut metrics_reader);
-            if let Some(ref qw) = quota_worker {
-                qw.update_settings(
-                    bundle.active_config.enabled && bundle.active_config.modules.quota,
-                    bundle.active_config.quota.track_account_usage,
-                    collect_conv_dirs(&bundle),
-                );
-            }
             sync_shared_hud_state(&shared_state, &bundle, &cdp_mgr);
             let _ = std::io::stdout().flush();
             next_tick = Instant::now() + tick_interval;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn cleanup_only_removes_regular_legacy_quota_files() {
+        let nonce = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+        let dir = env::temp_dir().join(format!("agy_hud_quota_cleanup_{}_{nonce}", std::process::id()));
+        cleanup_legacy_quota_ledger_files(&dir);
+        assert!(!dir.exists());
+        fs::create_dir(&dir).unwrap();
+        let ledger = dir.join("quota-ledger.json");
+        let backup = dir.join("quota-ledger.json.bak");
+        let config_backup = dir.join("config.json.bak");
+        fs::write(&config_backup, b"preserve").unwrap();
+
+        fs::write(&ledger, b"ledger").unwrap();
+        fs::write(&backup, b"backup").unwrap();
+        #[cfg(unix)]
+        {
+            let linked_dir = dir.join("linked-user");
+            std::os::unix::fs::symlink(&dir, &linked_dir).unwrap();
+            cleanup_legacy_quota_ledger_files(&linked_dir);
+            assert!(ledger.is_file() && backup.is_file());
+        }
+        cleanup_legacy_quota_ledger_files(&dir);
+        assert!(!ledger.exists() && !backup.exists());
+
+        fs::write(&backup, b"backup only").unwrap();
+        cleanup_legacy_quota_ledger_files(&dir);
+        cleanup_legacy_quota_ledger_files(&dir);
+        assert!(!ledger.exists() && !backup.exists());
+
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&config_backup, &ledger).unwrap();
+            cleanup_legacy_quota_ledger_files(&dir);
+            assert!(ledger.is_symlink());
+            fs::remove_file(&ledger).unwrap();
+        }
+        fs::create_dir(&ledger).unwrap();
+        fs::create_dir(&backup).unwrap();
+        cleanup_legacy_quota_ledger_files(&dir);
+        assert!(ledger.is_dir() && backup.is_dir());
+        assert_eq!(fs::read(config_backup).unwrap(), b"preserve");
+        fs::remove_dir_all(dir).unwrap();
     }
 }

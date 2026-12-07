@@ -33,8 +33,7 @@
           enabled: false,
           mode: 'even',
           weights: [14, 14, 14, 14, 14, 15, 15]
-        },
-        trackAccountUsage: false
+        }
       }
     };
   }
@@ -65,9 +64,6 @@
       if (saved.quota && typeof saved.quota === 'object') {
         if (saved.quota.resetTimeFormat === 'timestamp' || saved.quota.resetTimeFormat === 'countdown') {
           base.quota.resetTimeFormat = saved.quota.resetTimeFormat;
-        }
-        if (typeof saved.quota.trackAccountUsage === 'boolean') {
-          base.quota.trackAccountUsage = saved.quota.trackAccountUsage;
         }
         if (saved.quota.dailyBudget && typeof saved.quota.dailyBudget === 'object') {
           Object.assign(base.quota.dailyBudget, saved.quota.dailyBudget);
@@ -169,8 +165,7 @@
               ? (cfg.quota.resetTimeFormat === 'timestamp' ? '具体时间 · ' : '倒计时 · ') +
                 (cfg.quota.dailyBudget.enabled
                   ? (cfg.quota.dailyBudget.mode === 'custom' ? '自定义参考线' : '均分参考线')
-                  : '无参考线') +
-                (cfg.quota.trackAccountUsage ? ' · 群组额度估算' : '')
+                  : '无参考线')
               : '关闭') +
           '</span>' +
         '</div>' +
@@ -240,9 +235,6 @@
         if (patch.quota.resetTimeFormat === 'timestamp' || patch.quota.resetTimeFormat === 'countdown') {
           cfg.quota.resetTimeFormat = patch.quota.resetTimeFormat;
         }
-        if (typeof patch.quota.trackAccountUsage === 'boolean') {
-          cfg.quota.trackAccountUsage = patch.quota.trackAccountUsage;
-        }
         if (patch.quota.dailyBudget) {
           Object.assign(cfg.quota.dailyBudget, patch.quota.dailyBudget);
         }
@@ -277,9 +269,6 @@
           if (liveCfg.quota) {
             if (liveCfg.quota.resetTimeFormat === 'timestamp' || liveCfg.quota.resetTimeFormat === 'countdown') {
               snap.quota.resetTimeFormat = liveCfg.quota.resetTimeFormat;
-            }
-            if (typeof liveCfg.quota.trackAccountUsage === 'boolean') {
-              snap.quota.trackAccountUsage = liveCfg.quota.trackAccountUsage;
             }
             if (liveCfg.quota.dailyBudget) {
               snap.quota.dailyBudget = Object.assign(snap.quota.dailyBudget, liveCfg.quota.dailyBudget);

@@ -286,8 +286,7 @@ function buildRealHudRuntimeJs(mode) {
     typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
     quota: {
       resetTimeFormat: 'countdown',
-      dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] },
-      trackAccountUsage: false
+      dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }
     },
     sshHostsCount: 0
   };
@@ -1052,7 +1051,7 @@ ${STUDIO_FONTS_HEAD_HTML}
       window.__ag_hud_runtime_cfg.modules.metrics = true;
       window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
       window.__ag_hud_runtime_cfg.quota = Object.assign(
-        { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+        { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] } },
         state.quotaConfig || {}
       );
       E.MODULES.i18n = stageLang !== 'en';
@@ -1593,7 +1592,7 @@ ${STUDIO_FONTS_HEAD_HTML}
         state.typography || {}
       ),
       quota: Object.assign(
-        { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] }, trackAccountUsage: false },
+        { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] } },
         state.quota || {}
       ),
       sshHostsCount: Number(state.sshHostsCount) || 0
