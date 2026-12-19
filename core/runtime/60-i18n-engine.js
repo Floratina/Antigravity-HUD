@@ -162,6 +162,7 @@
         excludedCnt: '$1 项已排除',
         toolsExcluded: '$1 个工具已排除',
         activeConvs: '$1 个活动对话',
+        activeAndArchivedConvs: '$1 个活动对话和 $2 个已归档对话',
         projectsCnt: '$1 个项目',
         callsMb: '$1 次通话 · $2',
         seeAll: '查看全部 ($1)',
@@ -375,6 +376,7 @@
         excludedCnt: '$1 項已排除',
         toolsExcluded: '$1 個工具已排除',
         activeConvs: '$1 個活動對話',
+        activeAndArchivedConvs: '$1 個活動對話和 $2 個已歸檔對話',
         projectsCnt: '$1 個專案',
         callsMb: '$1 次通話 · $2',
         seeAll: '查看全部 ($1)',
@@ -588,6 +590,7 @@
         excludedCnt: '$1 件を除外',
         toolsExcluded: '$1 個のツールを除外',
         activeConvs: 'アクティブな会話 $1 件',
+        activeAndArchivedConvs: 'アクティブな会話 $1 件とアーカイブ済みの会話 $2 件',
         projectsCnt: '$1 件のプロジェクト',
         callsMb: '通話 $1 件 · $2',
         seeAll: 'すべて表示 ($1)',
@@ -792,7 +795,8 @@
     const RE_DEMOTED = /^(\d+)\s+demoted$/i;
     const RE_EXCLUDED = /^(\d+)\s+excluded$/i;
     const RE_TOOLS_EXCLUDED = /^(\d+)\s+tools?\s+excluded$/i;
-    const RE_ACTIVE_CONVS = /^(\d+)\s+active\s+conversations$/i;
+    const RE_ACTIVE_CONVS = /^(\d+)\s+active\s+conversations?$/i;
+    const RE_ACTIVE_AND_ARCHIVED_CONVS = /^(\d+)\s+active\s+conversations?\s+and\s+(\d+)\s+archived\s+conversations?$/i;
     const RE_UPDATES_COUNT = /^(\d+)\s+updates?$/i;
     const RE_PROJECTS_COUNT = /^(\d+)\s+projects?$/i;
     const RE_CALLS_MB = /^(\d+)\s+calls?\s*·\s*([\d.]+\s*MB)$/i;
@@ -1218,6 +1222,7 @@
         if (RE_DEMOTED.test(trimmed)) return raw.replace(RE_DEMOTED, pk.demotedCnt);
         if (RE_EXCLUDED.test(trimmed)) return raw.replace(RE_EXCLUDED, pk.excludedCnt);
         if (RE_TOOLS_EXCLUDED.test(trimmed)) return raw.replace(RE_TOOLS_EXCLUDED, pk.toolsExcluded);
+        if (RE_ACTIVE_AND_ARCHIVED_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_AND_ARCHIVED_CONVS, pk.activeAndArchivedConvs);
         if (RE_ACTIVE_CONVS.test(trimmed)) return raw.replace(RE_ACTIVE_CONVS, pk.activeConvs);
         if (RE_PROJECTS_COUNT.test(trimmed)) return raw.replace(RE_PROJECTS_COUNT, pk.projectsCnt);
         if (RE_CALLS_MB.test(trimmed)) return raw.replace(RE_CALLS_MB, pk.callsMb);
@@ -1645,7 +1650,7 @@
     const COLLECTOR_MAX_SEEN = 2500;
     const COLLECTOR_MAX_ITEMS = 600;
     const COLLECTOR_DYNAMIC_DATA_SELECTOR =
-      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="project-selector-item"], [data-testid="branch-repo-label"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid^="settings-nav-item-"], [data-testid="agent-response"], [data-testid="agent-loading"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [data-testid="side-question-tab-header-name"], [data-testid="side-question-tab-header-title"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .sr-only, .monaco-editor, .xterm, [data-markdown-root]';
+      '[data-testid="conversation-row-sidebar"], [data-testid="conversation-row-history"], [data-testid="project-row"], [data-testid="project-header"], [data-testid="project-selector-item"], [data-testid="branch-repo-label"], [data-testid="breadcrumb-segment"], [data-testid="branch-pill-trigger"], [data-testid="project-branch-picker"], [data-testid="project-selector-trigger"], [data-testid="model-selector-trigger"], [data-testid^="settings-nav-item-"], [data-testid="agent-response"], [data-testid="agent-loading"], [data-testid="artifact-card-header"], [data-testid="menu-option-label"], [data-testid="side-question-tab-header-name"], [data-testid="side-question-tab-header-title"], [data-testid="customization-card"], [aria-label^="Conversation turn "], [aria-label^="Turn "], [data-ag-orig-aria-label^="Conversation turn "], [data-ag-orig-aria-label^="Turn "], kbd, samp, code, pre, .sr-only, .monaco-editor, .xterm, [data-markdown-root]';
     const RE_COLLECT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
     const RE_COLLECT_URL_OR_PATH =
       /^(https?:\/\/|mailto:|file:\/\/|vscode-|plugin:|data:|[A-Za-z]:\\|\/[\w.@~-]+\/|~\/|\.\.?\/)/i;

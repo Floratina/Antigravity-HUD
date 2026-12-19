@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-04T06:42:43.176Z",
+  "generatedAt": "2026-12-19T06:27:59.151Z",
   "entries": {
     "New Conversation": {
       "location": "侧边栏与对话列表",
@@ -14,7 +14,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Conversation History": {
@@ -59,7 +59,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域"
     },
     "Customizations": {
@@ -344,7 +344,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Retry": {
@@ -479,7 +479,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Open": {
@@ -716,21 +716,6 @@
         "zh-CN": "快捷键",
         "zh-HK": "快捷鍵",
         "ja": "ショートカット"
-      },
-      "edited": false,
-      "source": "dict",
-      "liveSeen": false,
-      "liveDomContext": ""
-    },
-    "Keyboard shortcuts": {
-      "location": "系统设置 · 快捷键",
-      "context": "位于「系统设置 · 快捷键」的界面标题、设置项名称、标签页或选项文案",
-      "uiRole": "标题 / 标签",
-      "lastTranslation": "键盘快捷键",
-      "lastTranslations": {
-        "zh-CN": "键盘快捷键",
-        "zh-HK": "鍵盤快捷鍵",
-        "ja": "キーボードショートカット"
       },
       "edited": false,
       "source": "dict",
@@ -1154,7 +1139,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Remote Control": {
@@ -1244,7 +1229,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件"
     },
     "Auto": {
@@ -2114,7 +2099,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Toggle Auxiliary Pane": {
@@ -2339,7 +2324,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Configure agent execution, queued message delivery, and permissions.": {
@@ -2804,7 +2789,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Browser Subagent": {
@@ -2984,7 +2969,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Voice": {
@@ -2999,7 +2984,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "The voice used in Voice mode. Powered by Gemini Live.": {
@@ -3014,7 +2999,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Microphone": {
@@ -3029,7 +3014,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Input device for voice mode and dictation.": {
@@ -3044,7 +3029,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "System default": {
@@ -3059,7 +3044,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "How loud Antigravity's voice is.": {
@@ -3074,7 +3059,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Manage Antigravity Insiders app settings.": {
@@ -3509,7 +3494,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Rules": {
@@ -4281,11 +4266,11 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面展示文本或辅助提示文案",
       "uiRole": "界面文案",
-      "lastTranslation": "问题复现步骤",
+      "lastTranslation": "问题复现步骤（当然，这里最好用英文）",
       "lastTranslations": {
-        "zh-CN": "问题复现步骤",
-        "zh-HK": "問題復現步驟",
-        "ja": "問題の再現手順"
+        "zh-CN": "问题复现步骤（当然，这里最好用英文）",
+        "zh-HK": "問題復現步驟（當然，這裡最好用英文）",
+        "ja": "問題の再現手順（もちろん、ここは英語で書くのがおすすめです）"
       },
       "edited": false,
       "source": "dict",
@@ -4634,7 +4619,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件"
     },
     "Running commands": {
@@ -4679,7 +4664,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Files": {
@@ -4814,7 +4799,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Send message": {
@@ -4934,7 +4919,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Set the volume of agent sounds.": {
@@ -5339,7 +5324,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素"
     },
     "Local": {
@@ -6374,7 +6359,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Toggle Maximize Side Panel": {
@@ -7180,7 +7165,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Voice volume": {
@@ -7195,7 +7180,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Save audio recordings": {
@@ -8912,7 +8897,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Manage project folders and settings.": {
@@ -11432,7 +11417,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Search customizations...": {
@@ -11691,8 +11676,8 @@
       "liveDomContext": ""
     },
     "Search results": {
-      "location": "系统设置 · 内置浏览器与数据",
-      "context": "位于「系统设置 · 内置浏览器与数据」的界面标题、设置项名称、标签页或选项文案",
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "搜索结果",
       "lastTranslations": {
@@ -11987,7 +11972,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素（属性 aria-label）"
     },
     "Go Forward": {
@@ -12002,7 +11987,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素（属性 aria-label）"
     },
     "Go Back in Pane": {
@@ -12182,7 +12167,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Project options": {
@@ -12197,7 +12182,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "New Conversation in Project": {
@@ -12212,7 +12197,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Untitled Conversation": {
@@ -12242,7 +12227,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Bad response": {
@@ -12257,7 +12242,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Undo to this point": {
@@ -12272,7 +12257,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Scroll to Bottom": {
@@ -12287,7 +12272,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Start Voice mode": {
@@ -12302,7 +12287,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "对话输入框与底部工具栏控件（属性 aria-label）"
     },
     "Table options": {
@@ -12332,7 +12317,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Just now": {
@@ -12482,7 +12467,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素"
     },
     "Window": {
@@ -12497,7 +12482,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "主界面 button 元素"
     },
     "Check for Updates...": {
@@ -12557,7 +12542,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Maximize": {
@@ -13172,7 +13157,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "More actions": {
@@ -13187,7 +13172,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Conversation turns": {
@@ -13202,7 +13187,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Cannot revert this message": {
@@ -13307,7 +13292,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "下拉菜单或弹出气泡中的选项文案（属性 aria-label）"
     },
     "Telemetry is off for all conversations.": {
@@ -15437,8 +15422,8 @@
       "liveDomContext": ""
     },
     "Not Signed In": {
-      "location": "系统设置 · 快捷键",
-      "context": "位于「系统设置 · 快捷键」的界面标题、设置项名称、标签页或选项文案",
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "未登录",
       "lastTranslations": {
@@ -19787,8 +19772,8 @@
       "liveDomContext": ""
     },
     "Replay pacing": {
-      "location": "自定义、插件与市场",
-      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
+      "location": "自动化任务与日程",
+      "context": "位于「自动化任务与日程」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "回放节奏",
       "lastTranslations": {
@@ -21587,8 +21572,8 @@
       "liveDomContext": ""
     },
     "Filter files...": {
-      "location": "蜂群、子代理与后台任务",
-      "context": "位于「蜂群、子代理与后台任务」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的输入框占位提示（placeholder），引导用户输入或检索内容",
       "uiRole": "输入框占位符",
       "lastTranslation": "筛选文件...",
       "lastTranslations": {
@@ -23537,8 +23522,8 @@
       "liveDomContext": ""
     },
     "Thought Process": {
-      "location": "Worktree、分支与 Git",
-      "context": "位于「Worktree、分支与 Git」的界面标题、设置项名称、标签页或选项文案",
+      "location": "蜂群、子代理与后台任务",
+      "context": "位于「蜂群、子代理与后台任务」的界面标题、设置项名称、标签页或选项文案",
       "uiRole": "标题 / 标签",
       "lastTranslation": "思考过程",
       "lastTranslations": {
@@ -24887,8 +24872,8 @@
       "liveDomContext": ""
     },
     "Filter resources...": {
-      "location": "远程控制、SSH 与 WSL",
-      "context": "位于「远程控制、SSH 与 WSL」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的输入框占位提示（placeholder），引导用户输入或检索内容",
       "uiRole": "输入框占位符",
       "lastTranslation": "筛选资源...",
       "lastTranslations": {
@@ -26750,11 +26735,11 @@
       "location": "对话工作区与工具栏",
       "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
       "uiRole": "提示说明文案",
-      "lastTranslation": "问题复现步骤",
+      "lastTranslation": "问题复现步骤（当然，这里最好用英文）",
       "lastTranslations": {
-        "zh-CN": "问题复现步骤",
-        "zh-HK": "問題復現步驟",
-        "ja": "問題を再現する手順を入力してください"
+        "zh-CN": "问题复现步骤（当然，这里最好用英文）",
+        "zh-HK": "問題復現步驟（當然，這裡最好用英文）",
+        "ja": "問題の再現手順を入力してください（もちろん、ここは英語で書くのがおすすめです）"
       },
       "edited": false,
       "source": "dict",
@@ -27508,7 +27493,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": "左侧边栏导航与对话管理区域（属性 aria-label）"
     },
     "Open in settings": {
@@ -32543,7 +32528,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": ""
     },
     "Agent options": {
@@ -32918,7 +32903,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Repo": {
@@ -43202,7 +43187,7 @@
       },
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Featured": {
@@ -43554,7 +43539,7 @@
       "lastTranslations": {},
       "edited": false,
       "source": "dict",
-      "liveSeen": true,
+      "liveSeen": false,
       "liveDomContext": ""
     },
     "Enter": {
@@ -45934,7 +45919,7 @@
       },
       "edited": true,
       "source": "bundle-diff",
-      "liveSeen": false,
+      "liveSeen": true,
       "liveDomContext": "弹出对话框「Settings」内的 <input> · #settings-search-input（属性 placeholder）"
     },
     "Configure what the agent can do in local and cloud conversations.": {
@@ -54332,9 +54317,2696 @@
       "source": "dom-engine",
       "liveSeen": false,
       "liveDomContext": "左侧边栏导航区域 <a> · #customization-card"
+    },
+    "Robotics Overview": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card（属性 title）"
+    },
+    "Build 3D CAD models, PCBs & physics sims with a live 3D viewer — parametric parts, 2D DXF/DWG, schematics, FEA/CFD/SPICE, 3D printing & renders. Runs free local open-source tools or connects to licensed workstation & cloud CAD/ECAD/CAE/BIM.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card"
+    },
+    "CAD and Simulation": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <div> · #customization-card（属性 title）"
+    },
+    "Robot simulation, planning and control, human-robot interaction, and hardware engineering.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <p> · #customizations-marketplace"
+    },
+    "Robotics & Hardware Engineering": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "",
+      "lastTranslations": {},
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <section> · #customizations-marketplace（属性 aria-label）"
+    },
+    "Added plugins sync with Antigravity remote.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "已添加的插件将会同步至 Antigravity 远程控制。",
+      "lastTranslations": {
+        "zh-CN": "已添加的插件将会同步至 Antigravity 远程控制。",
+        "zh-HK": "已新增的插件將會同步至 Antigravity 遠端控制。",
+        "ja": "追加したプラグインは Antigravity リモートに同期されます。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "左侧边栏导航区域 <span> · #plugin-sync-note"
+    },
+    "Preferences": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "偏好",
+      "lastTranslations": {
+        "zh-CN": "偏好",
+        "zh-HK": "偏好",
+        "ja": "環境設定"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "弹出对话框「Preferences」内的 <h2> · #settings-sidebar"
+    },
+    "System": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "系统",
+      "lastTranslations": {
+        "zh-CN": "系统",
+        "zh-HK": "系統",
+        "ja": "システム"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": true,
+      "liveDomContext": "弹出对话框「Preferences」内的 <h2> · #settings-sidebar"
+    },
+    "Configure your interface layout, chat input, application behavior, and workspace defaults.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "设置您的界面布局、输入框、应用行为和工作空间默认值。",
+      "lastTranslations": {
+        "zh-CN": "设置您的界面布局、输入框、应用行为和工作空间默认值。",
+        "zh-HK": "設定您的介面佈局、輸入框、應用行為與工作區預設值。",
+        "ja": "インターフェースのレイアウト、チャット入力、アプリの動作、ワークスペースのデフォルト設定を構成します。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "弹出对话框「Preferences」内的 <div> · #settings-main-scroller"
+    },
+    "Configure remote control, network secrets, environment variables, and runtime settings for your local and remote environments.": {
+      "location": "远程控制、SSH 与 WSL",
+      "context": "位于「远程控制、SSH 与 WSL」的功能开关或选项下方说明文字，解释开启或修改后的行为",
+      "uiRole": "设置说明文字",
+      "lastTranslation": "为您的本地和远程环境设置远程控制、网络密钥、环境变量和运行时参数。",
+      "lastTranslations": {
+        "zh-CN": "为您的本地和远程环境设置远程控制、网络密钥、环境变量和运行时参数。",
+        "zh-HK": "為您的本機與遠端環境設定遠端控制、網絡密鑰、環境變數和執行時期參數。",
+        "ja": "ローカル環境およびリモート環境のリモートコントロール、ネットワークシークレット、環境変数、ランタイム設定を構成します。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "弹出对话框「Preferences」内的 <div> · #settings-main-scroller"
+    },
+    "copy link": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #settings-main-scroller）",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "复制链接",
+      "lastTranslations": {
+        "zh-CN": "复制链接",
+        "zh-HK": "複製連結",
+        "ja": "リンクをコピー"
+      },
+      "edited": true,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #settings-main-scroller"
+    },
+    "The precursor to Helium for speed and efficiency": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Helium 的前代模型，为速度和效率打造。",
+      "lastTranslations": {
+        "zh-CN": "Helium 的前代模型，为速度和效率打造。",
+        "zh-HK": "Helium 的前代模型，為速度與效率打造。",
+        "ja": "スピードと効率を追求した Helium の前身モデル。"
+      },
+      "edited": false,
+      "source": "server-model",
+      "liveSeen": false,
+      "liveDomContext": "服务端动态下发配置（关联模型：Gemini Hydrogen (High)）"
+    },
+    "Refresh plan and quota": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "刷新订阅和额度信息",
+      "lastTranslations": {
+        "zh-CN": "刷新订阅和额度信息",
+        "zh-HK": "重新整理訂閱與配額資訊",
+        "ja": "プランとクォータを更新"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "展开菜单或悬浮气泡 <button> · #model-selector-header-refresh（属性 aria-label）"
+    },
+    "Control what the agent can access and run without asking for approval.": {
+      "location": "系统设置 · 权限与安全",
+      "context": "“权限”设置页面标题的说明文本。",
+      "uiRole": "界面文案",
+      "lastTranslation": "控制智能体能够访问和执行的权限范围。",
+      "lastTranslations": {
+        "zh-CN": "控制智能体能够访问和执行的权限范围。",
+        "zh-HK": "控制智能體無需確認即可存取和執行的權限範圍。",
+        "ja": "エージェントが承認を求めずにアクセス・実行できる範囲を制御します。"
+      },
+      "edited": true,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Keyboard Shortcuts": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "界面文案",
+      "lastTranslation": "快捷键",
+      "lastTranslations": {
+        "zh-CN": "快捷键",
+        "zh-HK": "快捷鍵",
+        "ja": "キーボードショートカット"
+      },
+      "edited": true,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Describe the bug you encountered...": {
+      "location": "账户、登录与套餐",
+      "context": "设置里的反馈页面输入框占位符",
+      "uiRole": "界面文案",
+      "lastTranslation": "描述您遇到的问题…（当然，这里最好用英文）",
+      "lastTranslations": {
+        "zh-CN": "描述您遇到的问题…（当然，这里最好用英文）",
+        "zh-HK": "描述您遇到的問題…（當然，這裡最好用英文）",
+        "ja": "発生した不具合を説明してください…（もちろん、ここは英語で書くのがおすすめです）"
+      },
+      "edited": true,
+      "source": "manual",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Floating chat input": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "悬浮聊天输入框",
+      "lastTranslations": {
+        "zh-CN": "悬浮聊天输入框",
+        "zh-HK": "懸浮聊天輸入框",
+        "ja": "フローティングチャット入力欄"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #settings-main-scroller"
+    },
+    "Show a floating input bar at the bottom when the side panel is maximized.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "在最大化的侧边面板页面底部展示一个悬浮的聊天输入框。",
+      "lastTranslations": {
+        "zh-CN": "在最大化的侧边面板页面底部展示一个悬浮的聊天输入框。",
+        "zh-HK": "在最大化的側邊面板頁面底部顯示懸浮聊天輸入框。",
+        "ja": "サイドパネルを最大化した際、画面下部にフローティング入力バーを表示します。"
+      },
+      "edited": false,
+      "source": "dom-engine",
+      "liveSeen": false,
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #settings-main-scroller"
+    },
+    "Search plugins...": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的输入框占位提示（placeholder），引导用户输入或检索内容",
+      "uiRole": "输入框占位符",
+      "lastTranslation": "搜索插件…",
+      "lastTranslations": {
+        "zh-CN": "搜索插件…",
+        "zh-HK": "搜尋插件…",
+        "ja": "プラグインを検索…"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Explore other marketplace plugins": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "探索其他市场插件",
+      "lastTranslations": {
+        "zh-CN": "探索其他市场插件",
+        "zh-HK": "探索其他市場插件",
+        "ja": "その他のマーケットプレイスプラグインを探す"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Sidecar View": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "辅助侧栏视图",
+      "lastTranslations": {
+        "zh-CN": "辅助侧栏视图",
+        "zh-HK": "輔助側欄檢視",
+        "ja": "サイドカービュー"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Plugins views": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "插件视图",
+      "lastTranslations": {
+        "zh-CN": "插件视图",
+        "zh-HK": "插件檢視",
+        "ja": "プラグインビュー"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Paid plan": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "付费方案",
+      "lastTranslations": {
+        "zh-CN": "付费方案",
+        "zh-HK": "付費方案",
+        "ja": "有料プラン"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Available on paid plans. Not included with your current plan.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "仅限付费方案使用，当前订阅方案暂未包含。",
+      "lastTranslations": {
+        "zh-CN": "仅限付费方案使用，当前订阅方案暂未包含。",
+        "zh-HK": "僅限付費方案使用，目前訂閱方案暫未包含。",
+        "ja": "有料プランでご利用いただけます。現在のプランには含まれていません。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Cannot revert a message that is still being sent": {
+      "location": "代码审查、Diff 与文件变更",
+      "context": "位于「代码审查、Diff 与文件变更」的异常报错、限制说明或不可逆操作提醒文案",
+      "uiRole": "错误 / 警告提示",
+      "lastTranslation": "无法撤回仍在发送中的消息",
+      "lastTranslations": {
+        "zh-CN": "无法撤回仍在发送中的消息",
+        "zh-HK": "無法撤回仍在傳送中的訊息",
+        "ja": "送信中のメッセージは元に戻せません"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Recents": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "最近",
+      "lastTranslations": {
+        "zh-CN": "最近",
+        "zh-HK": "最近",
+        "ja": "最近"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Create workspace": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "创建工作区",
+      "lastTranslations": {
+        "zh-CN": "创建工作区",
+        "zh-HK": "建立工作區",
+        "ja": "ワークスペースを作成"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Telemetry is disabled for enterprise and Google Cloud plans.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "企业版与 Google Cloud 方案已禁用遥测数据。",
+      "lastTranslations": {
+        "zh-CN": "企业版与 Google Cloud 方案已禁用遥测数据。",
+        "zh-HK": "企業版與 Google Cloud 方案已停用遙測數據。",
+        "ja": "エンタープライズおよび Google Cloud プランではテレメトリは無効になっています。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Extension (remote agents)": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "扩展（远程智能体）",
+      "lastTranslations": {
+        "zh-CN": "扩展（远程智能体）",
+        "zh-HK": "擴展（遠端智能體）",
+        "ja": "拡張機能（リモートエージェント）"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Extension (remote agents, enterprise)": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "扩展（远程智能体，企业版）",
+      "lastTranslations": {
+        "zh-CN": "扩展（远程智能体，企业版）",
+        "zh-HK": "擴展（遠端智能體，企業版）",
+        "ja": "拡張機能（リモートエージェント、エンタープライズ）"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "A few things to know.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "使用前须知。",
+      "lastTranslations": {
+        "zh-CN": "使用前须知。",
+        "zh-HK": "使用前須知。",
+        "ja": "ご利用にあたっての注意点。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Member": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "成员",
+      "lastTranslations": {
+        "zh-CN": "成员",
+        "zh-HK": "成員",
+        "ja": "メンバー"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Search Settings": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "搜索设置",
+      "lastTranslations": {
+        "zh-CN": "搜索设置",
+        "zh-HK": "搜尋設定",
+        "ja": "設定を検索"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Show Less": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "收起",
+      "lastTranslations": {
+        "zh-CN": "收起",
+        "zh-HK": "收起",
+        "ja": "折りたたむ"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Loading workspace plugins...": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的操作进行中提示文案，任务完成后自动消失或切换",
+      "uiRole": "加载 / 进度状态",
+      "lastTranslation": "正在加载工作区插件…",
+      "lastTranslations": {
+        "zh-CN": "正在加载工作区插件…",
+        "zh-HK": "正在載入工作區插件…",
+        "ja": "ワークスペースのプラグインを読み込み中…"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Light": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "浅色",
+      "lastTranslations": {
+        "zh-CN": "浅色",
+        "zh-HK": "淺色",
+        "ja": "ライト"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Dark": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "深色",
+      "lastTranslations": {
+        "zh-CN": "深色",
+        "zh-HK": "深色",
+        "ja": "ダーク"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Background color picker": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "背景色选择器",
+      "lastTranslations": {
+        "zh-CN": "背景色选择器",
+        "zh-HK": "背景色選擇器",
+        "ja": "背景色ピッカー"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Foreground color picker": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "前景色选择器",
+      "lastTranslations": {
+        "zh-CN": "前景色选择器",
+        "zh-HK": "前景色選擇器",
+        "ja": "前景色ピッカー"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Accent color picker": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "强调色选择器",
+      "lastTranslations": {
+        "zh-CN": "强调色选择器",
+        "zh-HK": "強調色選擇器",
+        "ja": "アクセントカラーピッカー"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Keep your coding agent up to date with the latest web best practices.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "让编程智能体始终掌握最新的 Web 开发最佳实践。",
+      "lastTranslations": {
+        "zh-CN": "让编程智能体始终掌握最新的 Web 开发最佳实践。",
+        "zh-HK": "讓編程智能體始終掌握最新的 Web 開發最佳實踐。",
+        "ja": "コーディングエージェントに最新の Web 開発ベストプラクティスを常に反映させます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Overview and routing guide for the Antigravity Robotics plugin suite and companion CAD and Simulation plugin, plus a skill for packaging and sharing robotics demos.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Antigravity 机器人插件套件及配套 CAD 与仿真插件的概览与引导指南，并附带机器人演示打包与分享技能。",
+      "lastTranslations": {
+        "zh-CN": "Antigravity 机器人插件套件及配套 CAD 与仿真插件的概览与引导指南，并附带机器人演示打包与分享技能。",
+        "zh-HK": "Antigravity 機械人插件套件及配套 CAD 與仿真插件的概覽與引導指南，並附帶機械人演示打包與分享技能。",
+        "ja": "Antigravity ロボティクスプラグイン群および連携 CAD・シミュレーションプラグインの概要・ルーティングガイドと、ロボティクスデモのパッケージ化・共有スキルを提供します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Design, verify, and build 3D-printable robot tools, fixtures, scenes, and articulated desktop robots in MuJoCo with fail-early checks and hobbyist build packs.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "在 MuJoCo 中设计、验证并构建可 3D 打印的机器人工具、夹具、场景与桌面关节机器人，支持前置校验与爱好者组装包。",
+      "lastTranslations": {
+        "zh-CN": "在 MuJoCo 中设计、验证并构建可 3D 打印的机器人工具、夹具、场景与桌面关节机器人，支持前置校验与爱好者组装包。",
+        "zh-HK": "在 MuJoCo 中設計、驗證並構建可 3D 列印的機械人工具、夾具、場景與桌面關節機械人，支援前置校驗與愛好者組裝包。",
+        "ja": "MuJoCo 上で 3D プリント可能なロボットツール、治具、シーン、多関節デスクトップロボットを設計・検証・構築でき、早期検証とホビー向けビルドパックを備えます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Human-robot interaction (HRI) skills for expressive robot gestures, video-guided gesture imitation in MuJoCo, and social robotics workflows.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "面向人机交互（HRI）的技能集，支持富有表现力的机器人姿态、MuJoCo 视频引导动作模仿与社交机器人工作流。",
+      "lastTranslations": {
+        "zh-CN": "面向人机交互（HRI）的技能集，支持富有表现力的机器人姿态、MuJoCo 视频引导动作模仿与社交机器人工作流。",
+        "zh-HK": "面向人機互動（HRI）的技能集，支援富有表現力的機械人姿態、MuJoCo 影片引導動作模仿與社交機械人工作流。",
+        "ja": "表現力豊かなロボットジェスチャー、MuJoCo での動画ガイド動作模倣、ソーシャルロボティクス向けの人機インタラクション（HRI）スキルです。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Build and inspect live MuJoCo Studio simulations, author and audit 3D assets in Blender, run system identification, train GPU RL policies, and stress-test sim-to-real controllers.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "构建并检查实时 MuJoCo Studio 仿真，在 Blender 中制作与审查 3D 资产，运行系统辨识、训练 GPU 强化学习策略并压力测试仿真到现实控制器。",
+      "lastTranslations": {
+        "zh-CN": "构建并检查实时 MuJoCo Studio 仿真，在 Blender 中制作与审查 3D 资产，运行系统辨识、训练 GPU 强化学习策略并压力测试仿真到现实控制器。",
+        "zh-HK": "構建並檢查即時 MuJoCo Studio 仿真，在 Blender 中製作與審查 3D 資產，執行系統辨識、訓練 GPU 強化學習策略並壓力測試仿真到現實控制器。",
+        "ja": "リアルタイムの MuJoCo Studio シミュレーション構築・検証、Blender での 3D アセット作成・監査、システム同定、GPU 強化学習ポリシーの学習、Sim-to-Real 制御器のストレステストを行えます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Bring up, calibrate, perceive, plan, and control real and simulated robots: 3D localization, IK, collision-free motion planning, visual servoing, pick-and-place, live REPL, and safety rules.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "面向实体与仿真机器人的启动、标定、感知、规划与控制：涵盖 3D 定位、逆运动学、无碰撞运动规划、视觉伺服、抓取放置、实时 REPL 与安全规则。",
+      "lastTranslations": {
+        "zh-CN": "面向实体与仿真机器人的启动、标定、感知、规划与控制：涵盖 3D 定位、逆运动学、无碰撞运动规划、视觉伺服、抓取放置、实时 REPL 与安全规则。",
+        "zh-HK": "面向實體與仿真機械人的啟動、標定、感知、規劃與控制：涵蓋 3D 定位、逆運動學、無碰撞運動規劃、視覺伺服、抓取放置、即時 REPL 與安全規則。",
+        "ja": "実機およびシミュレーションロボットの立ち上げ・キャリブレーション・認識・計画・制御（3D 自己位置推定、IK、無衝突動作計画、ビジュアルサーボ、ピック＆プレース、ライブ REPL、安全ルール）を支援します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Connect Antigravity to your Notion workspace with the Notion MCP server, plus skills for research, documentation, meeting prep, specs, trackers, and project updates.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "通过 Notion MCP 服务器将 Antigravity 连接到您的 Notion 工作区，并提供调研、文档编写、会议筹备、规格说明、进度追踪与项目更新等技能。",
+      "lastTranslations": {
+        "zh-CN": "通过 Notion MCP 服务器将 Antigravity 连接到您的 Notion 工作区，并提供调研、文档编写、会议筹备、规格说明、进度追踪与项目更新等技能。",
+        "zh-HK": "透過 Notion MCP 伺服器將 Antigravity 連接到您的 Notion 工作區，並提供調研、文件編寫、會議籌備、規格說明、進度追蹤與項目更新等技能。",
+        "ja": "Notion MCP サーバーを通じて Antigravity を Notion ワークスペースに連携し、リサーチ、ドキュメント作成、会議準備、仕様書、トラッカー、プロジェクト更新のスキルを利用できます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "The product development system for teams and agents. Manage issues, projects, and documents across your Linear workspace from Antigravity.": {
+      "location": "项目管理与工作区",
+      "context": "位于「项目管理与工作区」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "面向团队与智能体的产品研发协作系统，可在 Antigravity 中管理整个 Linear 工作区的议题、项目与文档。",
+      "lastTranslations": {
+        "zh-CN": "面向团队与智能体的产品研发协作系统，可在 Antigravity 中管理整个 Linear 工作区的议题、项目与文档。",
+        "zh-HK": "面向團隊與智能體的產品研發協作系統，可在 Antigravity 中管理整個 Linear 工作區的議題、項目與文件。",
+        "ja": "チームとエージェント向けの製品開発システムです。Antigravity から Linear ワークスペース全体の課題、プロジェクト、ドキュメントを管理できます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Build, publish, and manage WordPress.com and Jetpack-connected sites. Draft posts, edit blocks, check traffic stats, moderate comments, and manage plugins.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "构建、发布并管理 WordPress.com 与接入 Jetpack 的站点，支持起草文章、编辑区块、查看流量统计、审核评论及管理插件。",
+      "lastTranslations": {
+        "zh-CN": "构建、发布并管理 WordPress.com 与接入 Jetpack 的站点，支持起草文章、编辑区块、查看流量统计、审核评论及管理插件。",
+        "zh-HK": "構建、發佈並管理 WordPress.com 與接入 Jetpack 的站點，支援起草文章、編輯區塊、查看流量統計、審核評論及管理插件。",
+        "ja": "WordPress.com および Jetpack 連携サイトの構築・公開・管理を行えます。記事の下書き、ブロック編集、アクセス統計の確認、コメント管理、プラグイン管理に対応します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Official Supabase plugin for Antigravity with Supabase skills and MCP access for project management, database work, auth, storage, and Postgres best practices.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Antigravity 官方 Supabase 插件，提供 Supabase 技能与 MCP 接入，涵盖项目管理、数据库操作、身份认证、存储与 Postgres 最佳实践。",
+      "lastTranslations": {
+        "zh-CN": "Antigravity 官方 Supabase 插件，提供 Supabase 技能与 MCP 接入，涵盖项目管理、数据库操作、身份认证、存储与 Postgres 最佳实践。",
+        "zh-HK": "Antigravity 官方 Supabase 插件，提供 Supabase 技能與 MCP 接入，涵蓋項目管理、數據庫操作、身份認證、儲存與 Postgres 最佳實踐。",
+        "ja": "Antigravity 公式 Supabase プラグインです。プロジェクト管理、データベース作業、認証、ストレージ、Postgres ベストプラクティス向けのスキルと MCP アクセスを提供します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Up-to-date documentation lookup. Pull version-specific documentation and code examples directly from source repositories into your coding agent's context.": {
+      "location": "Worktree、分支与 Git",
+      "context": "位于「Worktree、分支与 Git」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "实时文档检索工具，可直接从源码仓库拉取对应版本的官方文档与代码示例，注入编程智能体的上下文。",
+      "lastTranslations": {
+        "zh-CN": "实时文档检索工具，可直接从源码仓库拉取对应版本的官方文档与代码示例，注入编程智能体的上下文。",
+        "zh-HK": "即時文件檢索工具，可直接從源碼倉庫拉取對應版本的官方文件與程式碼範例，注入編程智能體的上下文。",
+        "ja": "最新のドキュメント検索ツールです。ソースリポジトリからバージョン指定のドキュメントとコード例を直接取得し、コーディングエージェントのコンテキストに取り込みます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Make your coding agent a better engineer": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "让您的编程智能体成为更出色的工程师。",
+      "lastTranslations": {
+        "zh-CN": "让您的编程智能体成为更出色的工程师。",
+        "zh-HK": "讓您的編程智能體成為更出色的工程師。",
+        "ja": "コーディングエージェントをより優れたエンジニアへと引き上げます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Unity's official plugin for Antigravity, with curated skills for game development, monetization, and performance optimization.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Unity 官方 Antigravity 插件，内置游戏开发、商业化变现与性能优化精选技能。",
+      "lastTranslations": {
+        "zh-CN": "Unity 官方 Antigravity 插件，内置游戏开发、商业化变现与性能优化精选技能。",
+        "zh-HK": "Unity 官方 Antigravity 插件，內置遊戲開發、商業化變現與效能優化精選技能。",
+        "ja": "Antigravity 向け Unity 公式プラグインです。ゲーム開発、マネタイズ、パフォーマンス最適化のための厳選スキルを備えています。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "CodeRabbit is the governance and control layer for agentic software development helping developers trust AI written code.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "CodeRabbit 是面向智能体软件开发的治理与管控层，帮助开发者信赖由 AI 编写的代码。",
+      "lastTranslations": {
+        "zh-CN": "CodeRabbit 是面向智能体软件开发的治理与管控层，帮助开发者信赖由 AI 编写的代码。",
+        "zh-HK": "CodeRabbit 是面向智能體軟件開發的治理與管控層，幫助開發者信賴由 AI 編寫的程式碼。",
+        "ja": "CodeRabbit はエージェント駆動のソフトウェア開発に向けたガバナンス・制御レイヤーであり、開発者が AI 生成コードを信頼できるよう支援します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Accept payments and grow your business. Stripe's official MCP server enables AI agents to manage customers, products, prices, payment links, invoices, subscriptions, and refunds, as well as search Stripe documentation.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "收款并助力业务增长。Stripe 官方 MCP 服务器支持 AI 智能体管理客户、商品、定价、收款链接、账单、订阅与退款，并检索 Stripe 文档。",
+      "lastTranslations": {
+        "zh-CN": "收款并助力业务增长。Stripe 官方 MCP 服务器支持 AI 智能体管理客户、商品、定价、收款链接、账单、订阅与退款，并检索 Stripe 文档。",
+        "zh-HK": "收款並助力業務增長。Stripe 官方 MCP 伺服器支援 AI 智能體管理客戶、商品、定價、收款連結、賬單、訂閱與退款，並檢索 Stripe 文件。",
+        "ja": "決済受付とビジネス成長を支援します。Stripe 公式 MCP サーバーにより、AI エージェントが顧客・商品・価格・決済リンク・請求書・サブスクリプション・返金の管理や Stripe ドキュメント検索を行えます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Automate workflows across 10,000+ apps. Run one-off actions or build automations for YouTube, Instagram, Gmail, Facebook Pages, LinkedIn, Slack, Pinterest.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "跨 10,000+ 应用自动化工作流，可运行单次操作或为 YouTube、Instagram、Gmail、Facebook 主页、LinkedIn、Slack、Pinterest 等构建自动化流程。",
+      "lastTranslations": {
+        "zh-CN": "跨 10,000+ 应用自动化工作流，可运行单次操作或为 YouTube、Instagram、Gmail、Facebook 主页、LinkedIn、Slack、Pinterest 等构建自动化流程。",
+        "zh-HK": "跨 10,000+ 應用自動化工作流，可執行單次操作或為 YouTube、Instagram、Gmail、Facebook 專頁、LinkedIn、Slack、Pinterest 等構建自動化流程。",
+        "ja": "10,000 以上のアプリ間でワークフローを自動化します。YouTube、Instagram、Gmail、Facebook ページ、LinkedIn、Slack、Pinterest などで単発アクションの実行や自動化フローの構築が可能です。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Search and read your Wispr Flow meeting notes, transcripts, scratchpad notes, and calendar events. Read-only access to your own account.": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "搜索并阅读您的 Wispr Flow 会议纪要、转写文本、便签笔记与日历日程，仅对个人帐户提供只读访问。",
+      "lastTranslations": {
+        "zh-CN": "搜索并阅读您的 Wispr Flow 会议纪要、转写文本、便签笔记与日历日程，仅对个人帐户提供只读访问。",
+        "zh-HK": "搜尋並閱讀您的 Wispr Flow 會議紀要、轉寫文本、便簽筆記與日曆日程，僅對個人帳戶提供唯讀存取。",
+        "ja": "Wispr Flow の議事録、文字起こし、メモ、カレンダー予定を検索・閲覧できます（ご自身のアカウントへの読み取り専用アクセス）。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Bring Claude, GPT, Kimi & more into Antigravity. Run a multi-model panel with cross-model reactions, or ask one model for a second opinion. US & Canada only.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "将 Claude、GPT、Kimi 等模型引入 Antigravity，可发起多模型圆桌互评，或向其他模型征询第二意见（仅限美国与加拿大）。",
+      "lastTranslations": {
+        "zh-CN": "将 Claude、GPT、Kimi 等模型引入 Antigravity，可发起多模型圆桌互评，或向其他模型征询第二意见（仅限美国与加拿大）。",
+        "zh-HK": "將 Claude、GPT、Kimi 等模型引入 Antigravity，可發起多模型圓桌互評，或向其他模型徵詢第二意見（僅限美國與加拿大）。",
+        "ja": "Claude、GPT、Kimi などを Antigravity に取り込み、複数モデルによるパネルディスカッションや別モデルへのセカンドオピニオン相談を行えます（米国・カナダ限定）。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Work with local Obsidian vaults using the Obsidian CLI and skills for Markdown, Bases, Canvas, Sync and Publish, web extraction, and templates.": {
+      "location": "代码审查、Diff 与文件变更",
+      "context": "位于「代码审查、Diff 与文件变更」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "借助 Obsidian CLI 与配套技能操作本地 Obsidian 知识库，支持 Markdown、Bases、白板、同步与发布、网页摘录及模板。",
+      "lastTranslations": {
+        "zh-CN": "借助 Obsidian CLI 与配套技能操作本地 Obsidian 知识库，支持 Markdown、Bases、白板、同步与发布、网页摘录及模板。",
+        "zh-HK": "借助 Obsidian CLI 與配套技能操作本機 Obsidian 知識庫，支援 Markdown、Bases、白板、同步與發佈、網頁摘錄及範本。",
+        "ja": "Obsidian CLI と Markdown、Bases、Canvas、Sync & Publish、Web 抽出、テンプレート向けスキルを使ってローカルの Obsidian 保管庫を操作できます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Transcribe meetings, interviews, podcasts and videos in 119 languages, then write minutes, show notes and subtitles from the transcripts.": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "支持 119 种语言的会议、访谈、播客与视频转写，并可根据转写稿生成会议纪要、节目简介与字幕。",
+      "lastTranslations": {
+        "zh-CN": "支持 119 种语言的会议、访谈、播客与视频转写，并可根据转写稿生成会议纪要、节目简介与字幕。",
+        "zh-HK": "支援 119 種語言的會議、訪談、播客與影片轉寫，並可根據轉寫稿生成會議紀要、節目簡介與字幕。",
+        "ja": "119 言語で会議・インタビュー・ポッドキャスト・動画を文字起こしし、議事録やショーノート、字幕を作成できます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "See what GPTBot, ClaudeBot, PerplexityBot and other AI crawlers get from a website. Skills and a remote MCP server for robots.txt checks, AI visibility scans and agent directory listings.": {
+      "location": "自定义、插件与市场",
+      "context": "位于「自定义、插件与市场」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "查看 GPTBot、ClaudeBot、PerplexityBot 等 AI 爬虫从网站获取的内容，提供用于 robots.txt 检查、AI 可见性扫描与智能体目录收录的技能及远程 MCP 服务器。",
+      "lastTranslations": {
+        "zh-CN": "查看 GPTBot、ClaudeBot、PerplexityBot 等 AI 爬虫从网站获取的内容，提供用于 robots.txt 检查、AI 可见性扫描与智能体目录收录的技能及远程 MCP 服务器。",
+        "zh-HK": "查看 GPTBot、ClaudeBot、PerplexityBot 等 AI 爬蟲從網站獲取的內容，提供用於 robots.txt 檢查、AI 可見性掃描與智能體目錄收錄的技能及遠端 MCP 伺服器。",
+        "ja": "GPTBot、ClaudeBot、PerplexityBot などの AI クローラーがサイトから何を取得しているかを確認できます。robots.txt チェック、AI 可視性スキャン、エージェントディレクトリ掲載向けのスキルとリモート MCP サーバーを提供します。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Keyboard shortcuts": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "键盘快捷键",
+      "lastTranslations": {
+        "zh-CN": "键盘快捷键",
+        "zh-HK": "鍵盤快捷鍵",
+        "ja": "キーボードショートカット"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Manage": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "管理",
+      "lastTranslations": {
+        "zh-CN": "管理",
+        "zh-HK": "管理",
+        "ja": "管理"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Select plan": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的操作按钮、右键菜单或下拉选项文案",
+      "uiRole": "按钮 / 菜单项",
+      "lastTranslation": "选择方案",
+      "lastTranslations": {
+        "zh-CN": "选择方案",
+        "zh-HK": "選擇方案",
+        "ja": "プランを選択"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Your plans": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "您的方案",
+      "lastTranslations": {
+        "zh-CN": "您的方案",
+        "zh-HK": "您的方案",
+        "ja": "ご利用中のプラン"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Higher usage limits, billed through Google One": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "更高的使用额度，通过 Google One 计费",
+      "lastTranslations": {
+        "zh-CN": "更高的使用额度，通过 Google One 计费",
+        "zh-HK": "更高的使用配額，透過 Google One 計費",
+        "ja": "より高い利用上限（Google One 経由で請求）"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Other plan options": {
+      "location": "账户、登录与套餐",
+      "context": "位于「账户、登录与套餐」的界面标题、设置项名称、标签页或选项文案",
+      "uiRole": "标题 / 标签",
+      "lastTranslation": "其他方案选项",
+      "lastTranslations": {
+        "zh-CN": "其他方案选项",
+        "zh-HK": "其他方案選項",
+        "ja": "その他のプランオプション"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "I have a Gemini Enterprise plan or a Google Cloud project": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "我已有 Gemini Enterprise 方案或 Google Cloud 项目",
+      "lastTranslations": {
+        "zh-CN": "我已有 Gemini Enterprise 方案或 Google Cloud 项目",
+        "zh-HK": "我已有 Gemini Enterprise 方案或 Google Cloud 項目",
+        "ja": "Gemini Enterprise プランまたは Google Cloud プロジェクトをお持ちの方"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Google does not control the availability or functionality of third party developer tools. Your data from third party developer tools connected to your Antigravity instance may be shared with Google. Google will protect any such data in accordance with the Google Privacy Policy, found here:": {
+      "location": "系统设置 · 常规与外观",
+      "context": "位于「系统设置 · 常规与外观」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "Google 无法控制第三方开发者工具的可用性或功能。您从连接到 Antigravity 实例的第三方开发者工具中提供的数据可能会与 Google 共享。Google 将按照《Google 隐私权政策》保护此类数据，详见：",
+      "lastTranslations": {
+        "zh-CN": "Google 无法控制第三方开发者工具的可用性或功能。您从连接到 Antigravity 实例的第三方开发者工具中提供的数据可能会与 Google 共享。Google 将按照《Google 隐私权政策》保护此类数据，详见：",
+        "zh-HK": "Google 無法控制第三方開發者工具的可用性或功能。您從連接到 Antigravity 實例的第三方開發者工具中提供的數據可能會與 Google 共享。Google 將按照《Google 私隱權政策》保護此類數據，詳見：",
+        "ja": "Google はサードパーティ製開発者ツールの可用性や機能を管理していません。Antigravity インスタンスに接続されたサードパーティ製開発者ツールからのデータは Google と共有される場合があります。Google はかかるデータを Google プライバシーポリシーに従って保護します。詳細はこちら："
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
+    },
+    "Run commands in sandbox; ask before sensitive operations.": {
+      "location": "系统设置 · 权限与安全",
+      "context": "位于「系统设置 · 权限与安全」的界面说明、引导提示或弹窗正文文案",
+      "uiRole": "提示说明文案",
+      "lastTranslation": "在沙盒中运行命令；敏感操作前询问确认。",
+      "lastTranslations": {
+        "zh-CN": "在沙盒中运行命令；敏感操作前询问确认。",
+        "zh-HK": "在沙盒中執行命令；敏感操作前詢問確認。",
+        "ja": "サンドボックス内でコマンドを実行し、機密性の高い操作の前に確認を求めます。"
+      },
+      "edited": false,
+      "source": "dict",
+      "liveSeen": false,
+      "liveDomContext": ""
     }
   },
-  "discovered": {},
+  "discovered": {
+    "OMP Subagents (1)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #side-panel-tab-strip-scroller（属性 title））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:41:56.851Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #side-panel-tab-strip-scroller（属性 title）"
+    },
+    "Close OMP Subagents (1)": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #side-panel-tab-strip-scroller（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:41:56.851Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #side-panel-tab-strip-scroller（属性 aria-label）"
+    },
+    "Close Antigravity HUD": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：左侧边栏导航区域 <button> · #side-panel-tab-strip-scroller（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:41:56.851Z",
+      "liveDomContext": "左侧边栏导航区域 <button> · #side-panel-tab-strip-scroller（属性 aria-label）"
+    },
+    "OMP Subagents": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #workspace-customizations-view）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:42:01.959Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #workspace-customizations-view"
+    },
+    "Connects local Oh My Pi (omp) as conversation-scoped subagents with a native Rust Sidecar + MCP engine, live conversation streaming, mid-turn steering, and visual model configuration.": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <div> · #workspace-customizations-view）",
+      "uiRole": "界面文案",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:42:01.959Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <div> · #workspace-customizations-view"
+    },
+    "Gerrit": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：悬浮提示）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.799Z",
+      "liveDomContext": ""
+    },
+    "9:00 AM": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：提示文案）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.799Z",
+      "liveDomContext": ""
+    },
+    "Mon 9:00 AM": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：提示文案）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.799Z",
+      "liveDomContext": ""
+    },
+    "Gemini Flash Lite": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：标签/选项名）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.800Z",
+      "liveDomContext": ""
+    },
+    "Gemini Flash": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：标签/选项名 · 邻近「Gemini Flash Lite」）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.800Z",
+      "liveDomContext": ""
+    },
+    "Gemini Pro": {
+      "location": "系统设置 · 模型与配额",
+      "context": "位于「系统设置 · 模型与配额」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：标签/选项名 · 邻近「Gemini Flash Lite」）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.800Z",
+      "liveDomContext": ""
+    },
+    "Neon Banana": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：界面元素文本 · #image-gen-delight-pill）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.800Z",
+      "liveDomContext": ""
+    },
+    "Nano Banana": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：界面元素文本 · #image-gen-delight-pill）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.800Z",
+      "liveDomContext": ""
+    },
+    "Tab ↹": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（新版源码增量嗅探：界面元素文本 · #suggested-input-tab-badge）",
+      "uiRole": "标题 / 标签",
+      "source": "bundle-diff",
+      "liveSeen": false,
+      "firstSeenAt": "2026-12-19T05:47:20.801Z",
+      "liveDomContext": ""
+    },
+    "Shortcut Ctrl+K for Open Conversation Picker": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openConvoPicker（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openConvoPicker（属性 aria-label）"
+    },
+    "Ctrl": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #shortcut-row-openConvoPicker）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #shortcut-row-openConvoPicker"
+    },
+    "Remove shortcut Ctrl+K for Open Conversation Picker": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openConvoPicker（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openConvoPicker（属性 aria-label）"
+    },
+    "Add shortcut for Open Conversation Picker": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openConvoPicker（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openConvoPicker（属性 aria-label）"
+    },
+    "Shortcut Ctrl+P for Open File Search": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPalette（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPalette（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+P for Open File Search": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPalette（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPalette（属性 aria-label）"
+    },
+    "Add shortcut for Open File Search": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPalette（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPalette（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+P for Open Command Palette": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPaletteWithPrefix（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPaletteWithPrefix（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+P for Open Command Palette": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPaletteWithPrefix（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPaletteWithPrefix（属性 aria-label）"
+    },
+    "Add shortcut for Open Command Palette": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPaletteWithPrefix（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openCommandPaletteWithPrefix（属性 aria-label）"
+    },
+    "Shortcut Ctrl+N for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+N for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+O for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+O for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+L for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+L for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Add shortcut for New Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewConversation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+W for Close Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-closeTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-closeTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+W for Close Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-closeTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-closeTab（属性 aria-label）"
+    },
+    "Add shortcut for Close Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-closeTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-closeTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+[ for Go Back": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-goBack（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-goBack（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+[ for Go Back": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-goBack（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-goBack（属性 aria-label）"
+    },
+    "Add shortcut for Go Back": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-goBack（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.501Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-goBack（属性 aria-label）"
+    },
+    "Shortcut Ctrl+] for Go Forward": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-goForward（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-goForward（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+] for Go Forward": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-goForward（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-goForward（属性 aria-label）"
+    },
+    "Add shortcut for Go Forward": {
+      "location": "系统设置 · 内置浏览器与数据",
+      "context": "位于「系统设置 · 内置浏览器与数据」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-goForward（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-goForward（属性 aria-label）"
+    },
+    "Add shortcut for Automations": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openScheduledTasks（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openScheduledTasks（属性 aria-label）"
+    },
+    "Shortcut Ctrl+T for New Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewAuxTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewAuxTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+T for New Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewAuxTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewAuxTab（属性 aria-label）"
+    },
+    "Add shortcut for New Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewAuxTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewAuxTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+T for Reopen Closed Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-reopenClosedAuxTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-reopenClosedAuxTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+T for Reopen Closed Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-reopenClosedAuxTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-reopenClosedAuxTab（属性 aria-label）"
+    },
+    "Add shortcut for Reopen Closed Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-reopenClosedAuxTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-reopenClosedAuxTab（属性 aria-label）"
+    },
+    "Shortcut Alt+↑ for Select Previous Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectPrevious（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectPrevious（属性 aria-label）"
+    },
+    "Alt": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #shortcut-row-conversation.selectPrevious）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.502Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #shortcut-row-conversation.selectPrevious"
+    },
+    "Remove shortcut Alt+↑ for Select Previous Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectPrevious（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectPrevious（属性 aria-label）"
+    },
+    "Add shortcut for Select Previous Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectPrevious（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectPrevious（属性 aria-label）"
+    },
+    "Shortcut Alt+↓ for Select Next Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectNext（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectNext（属性 aria-label）"
+    },
+    "Remove shortcut Alt+↓ for Select Next Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectNext（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectNext（属性 aria-label）"
+    },
+    "Add shortcut for Select Next Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectNext（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.selectNext（属性 aria-label）"
+    },
+    "Shortcut Alt+Shift+↑ for Move Conversation Up": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveUp（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveUp（属性 aria-label）"
+    },
+    "Remove shortcut Alt+Shift+↑ for Move Conversation Up": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveUp（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveUp（属性 aria-label）"
+    },
+    "Add shortcut for Move Conversation Up": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveUp（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveUp（属性 aria-label）"
+    },
+    "Shortcut Alt+Shift+↓ for Move Conversation Down": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveDown（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveDown（属性 aria-label）"
+    },
+    "Remove shortcut Alt+Shift+↓ for Move Conversation Down": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveDown（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveDown（属性 aria-label）"
+    },
+    "Add shortcut for Move Conversation Down": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveDown（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversation.moveDown（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+⇥ for Previous Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+⇥ for Previous Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+, for Previous Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+, for Previous Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label）"
+    },
+    "Add shortcut for Previous Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectPreviousTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+⇥ for Next Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+⇥ for Next Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+. for Next Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+. for Next Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label）"
+    },
+    "Add shortcut for Next Side Panel Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-auxPane.selectNextTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+/ for Open Keyboard Shortcuts": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openShortcutsOverlay（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openShortcutsOverlay（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+/ for Open Keyboard Shortcuts": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openShortcutsOverlay（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openShortcutsOverlay（属性 aria-label）"
+    },
+    "Add shortcut for Open Keyboard Shortcuts": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openShortcutsOverlay（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.503Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openShortcutsOverlay（属性 aria-label）"
+    },
+    "Shortcut Ctrl+, for Open Settings": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.open（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.open（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+, for Open Settings": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.open（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.open（属性 aria-label）"
+    },
+    "Add shortcut for Open Settings": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.open（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.open（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+, for Search Settings": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.search（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.search（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+, for Search Settings": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.search（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.search（属性 aria-label）"
+    },
+    "Add shortcut for Search Settings": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.search（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-settings.search（属性 aria-label）"
+    },
+    "Shortcut Ctrl+L for Focus Input": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+L for Focus Input": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label）"
+    },
+    "Shortcut Ctrl+I for Focus Input": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+I for Focus Input": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label）"
+    },
+    "Add shortcut for Focus Input": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-focusInput（属性 aria-label）"
+    },
+    "Add shortcut for Submit Prompt (Alternate to Enter)": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的菜单项或悬浮提示，附带键盘快捷键标注（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-submitPrompt（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-submitPrompt（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+[ for Jump to Previous Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+[ for Jump to Previous Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label）"
+    },
+    "Shortcut [ for Jump to Previous Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label）"
+    },
+    "Remove shortcut [ for Jump to Previous Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label）"
+    },
+    "Add shortcut for Jump to Previous Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToPreviousTurn（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+] for Jump to Next Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+] for Jump to Next Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label）"
+    },
+    "Shortcut ] for Jump to Next Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label）"
+    },
+    "Remove shortcut ] for Jump to Next Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label）"
+    },
+    "Add shortcut for Jump to Next Prompt": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.jumpToNextTurn（属性 aria-label）"
+    },
+    "Shortcut Ctrl+D for Cancel Generation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-cancelInvocation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-cancelInvocation（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+D for Cancel Generation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-cancelInvocation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-cancelInvocation（属性 aria-label）"
+    },
+    "Add shortcut for Cancel Generation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-cancelInvocation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.504Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-cancelInvocation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+/ for Toggle Model Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleModelSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleModelSelector（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+/ for Toggle Model Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleModelSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleModelSelector（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Model Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleModelSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleModelSelector（属性 aria-label）"
+    },
+    "Shortcut Ctrl+; for Toggle Project Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleProjectSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleProjectSelector（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+; for Toggle Project Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleProjectSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleProjectSelector（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Project Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleProjectSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleProjectSelector（属性 aria-label）"
+    },
+    "Shortcut Ctrl+. for Toggle Environment Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleEnvironmentSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleEnvironmentSelector（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+. for Toggle Environment Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleEnvironmentSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleEnvironmentSelector（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Environment Selector": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleEnvironmentSelector（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleEnvironmentSelector（属性 aria-label）"
+    },
+    "Shortcut Ctrl+M for Toggle Voice Recording": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceRecording（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceRecording（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+M for Toggle Voice Recording": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceRecording（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceRecording（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Voice Recording": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceRecording（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceRecording（属性 aria-label）"
+    },
+    "Shortcut Alt+M for Mute Voice Mic": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceMute（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceMute（属性 aria-label）"
+    },
+    "Remove shortcut Alt+M for Mute Voice Mic": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceMute（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceMute（属性 aria-label）"
+    },
+    "Add shortcut for Mute Voice Mic": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceMute（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceMute（属性 aria-label）"
+    },
+    "Shortcut Alt+Shift+M for Mute Voice Speaker": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceAgentMute（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceAgentMute（属性 aria-label）"
+    },
+    "Remove shortcut Alt+Shift+M for Mute Voice Speaker": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceAgentMute（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceAgentMute（属性 aria-label）"
+    },
+    "Add shortcut for Mute Voice Speaker": {
+      "location": "系统设置 · 语音与听写",
+      "context": "位于「系统设置 · 语音与听写」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceAgentMute（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleVoiceAgentMute（属性 aria-label）"
+    },
+    "Shortcut Ctrl+F for Find in Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.findInConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.findInConversation（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+F for Find in Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.findInConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.findInConversation（属性 aria-label）"
+    },
+    "Add shortcut for Find in Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.findInConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.findInConversation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+F for Find in Pane": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-findInPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-findInPane（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+F for Find in Pane": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-findInPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-findInPane（属性 aria-label）"
+    },
+    "Add shortcut for Find in Pane": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-findInPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-findInPane（属性 aria-label）"
+    },
+    "Shortcut Ctrl+L for Add to Chat/Quote": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.505Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+L for Add to Chat/Quote": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label）"
+    },
+    "Shortcut Ctrl+I for Add to Chat/Quote": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+I for Add to Chat/Quote": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label）"
+    },
+    "Add shortcut for Add to Chat/Quote": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertMentionSelection（属性 aria-label）"
+    },
+    "Shortcut C for Comment on Selection": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label）"
+    },
+    "Remove shortcut C for Comment on Selection": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+M for Comment on Selection": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+M for Comment on Selection": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label）"
+    },
+    "Add shortcut for Comment on Selection": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-artifactStartComment（属性 aria-label）"
+    },
+    "Shortcut Ctrl+E for Side Question Selection": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertSideQuestionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertSideQuestionSelection（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+E for Side Question Selection": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertSideQuestionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertSideQuestionSelection（属性 aria-label）"
+    },
+    "Add shortcut for Side Question Selection": {
+      "location": "支线提问（旁路）",
+      "context": "位于「支线提问（旁路）」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-insertSideQuestionSelection（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-insertSideQuestionSelection（属性 aria-label）"
+    },
+    "Shortcut Ctrl+D for Split Conversation Horizontally": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoHorizontal（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoHorizontal（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+D for Split Conversation Horizontally": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoHorizontal（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoHorizontal（属性 aria-label）"
+    },
+    "Add shortcut for Split Conversation Horizontally": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoHorizontal（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoHorizontal（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+D for Split Conversation Vertically": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoVertical（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoVertical（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+D for Split Conversation Vertically": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoVertical（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoVertical（属性 aria-label）"
+    },
+    "Add shortcut for Split Conversation Vertically": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoVertical（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-splitConvoVertical（属性 aria-label）"
+    },
+    "Shortcut Alt+Shift+P for Pin / Unpin Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.pinConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.pinConversation（属性 aria-label）"
+    },
+    "Remove shortcut Alt+Shift+P for Pin / Unpin Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.pinConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.pinConversation（属性 aria-label）"
+    },
+    "Add shortcut for Pin / Unpin Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.pinConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.pinConversation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+A for Archive This Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.archiveConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.archiveConversation（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+A for Archive This Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.archiveConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.archiveConversation（属性 aria-label）"
+    },
+    "Add shortcut for Archive This Conversation": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.archiveConversation（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-conversationView.archiveConversation（属性 aria-label）"
+    },
+    "Shortcut Ctrl+B for Toggle Sidebar": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-sidebar.toggleSidebar（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-sidebar.toggleSidebar（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+B for Toggle Sidebar": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-sidebar.toggleSidebar（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-sidebar.toggleSidebar（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Sidebar": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-sidebar.toggleSidebar（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-sidebar.toggleSidebar（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+B for Toggle Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+B for Toggle Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+B for Toggle Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+B for Toggle Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleAuxPane（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+M for Toggle Maximize Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleMaximizeAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.506Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleMaximizeAuxPane（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+M for Toggle Maximize Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleMaximizeAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleMaximizeAuxPane（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Maximize Side Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleMaximizeAuxPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleMaximizeAuxPane（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Alt+O for Toggle Overview Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleOverviewPanel（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleOverviewPanel（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Alt+O for Toggle Overview Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleOverviewPanel（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleOverviewPanel（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Overview Panel": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleOverviewPanel（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleOverviewPanel（属性 aria-label）"
+    },
+    "Shortcut Ctrl+J for Toggle Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+J for Toggle Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label）"
+    },
+    "Shortcut Ctrl+` for Toggle Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+` for Toggle Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label）"
+    },
+    "Add shortcut for Toggle Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-toggleBottomPane（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+5 for Split Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-createSplitTerminal（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-createSplitTerminal（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+5 for Split Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-createSplitTerminal（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-createSplitTerminal（属性 aria-label）"
+    },
+    "Add shortcut for Split Terminal": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-createSplitTerminal（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-createSplitTerminal（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+` for New Terminal Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewTerminalTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewTerminalTab（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+` for New Terminal Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewTerminalTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewTerminalTab（属性 aria-label）"
+    },
+    "Add shortcut for New Terminal Tab": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewTerminalTab（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-openNewTerminalTab（属性 aria-label）"
+    },
+    "Shortcut Ctrl+L for Terminal: Add to Chat": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-terminal.sendSelectionToAgent（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-terminal.sendSelectionToAgent（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+L for Terminal: Add to Chat": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-terminal.sendSelectionToAgent（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-terminal.sendSelectionToAgent（属性 aria-label）"
+    },
+    "Add shortcut for Terminal: Add to Chat": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-terminal.sendSelectionToAgent（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-terminal.sendSelectionToAgent（属性 aria-label）"
+    },
+    "Shortcut Ctrl+Shift+A for Terminal: Select All": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-terminalSelectAll（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-terminalSelectAll（属性 aria-label）"
+    },
+    "Remove shortcut Ctrl+Shift+A for Terminal: Select All": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面说明、引导提示或弹窗正文文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-terminalSelectAll（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-terminalSelectAll（属性 aria-label）"
+    },
+    "Add shortcut for Terminal: Select All": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的操作按钮、右键菜单或下拉选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <button> · #shortcut-row-terminalSelectAll（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <button> · #shortcut-row-terminalSelectAll（属性 aria-label）"
+    },
+    "Shortcut Ctrl+= for Zoom In": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomIn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomIn（属性 aria-label）"
+    },
+    "Shortcut Ctrl++ for Zoom In": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomIn（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomIn（属性 aria-label）"
+    },
+    "Shortcut Ctrl+- for Zoom Out": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomOut（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomOut（属性 aria-label）"
+    },
+    "Shortcut Ctrl+0 for Reset Zoom": {
+      "location": "系统设置 · 快捷键",
+      "context": "位于「系统设置 · 快捷键」的界面展示文本或辅助提示文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomReset（属性 aria-label））",
+      "uiRole": "悬浮/无障碍提示",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T05:56:40.507Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #shortcut-row-zoomReset（属性 aria-label）"
+    },
+    "Google Sans": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #settings-main-scroller）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T06:02:33.783Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #settings-main-scroller"
+    },
+    "One Light": {
+      "location": "对话工作区与工具栏",
+      "context": "位于「对话工作区与工具栏」的界面标题、设置项名称、标签页或选项文案（引擎实测捕获：弹出对话框「Preferences」内的 <span> · #settings-main-scroller）",
+      "uiRole": "按钮 / 菜单项",
+      "source": "dom-engine",
+      "liveSeen": true,
+      "firstSeenAt": "2026-12-19T06:02:33.783Z",
+      "liveDomContext": "弹出对话框「Preferences」内的 <span> · #settings-main-scroller"
+    }
+  },
   "dynamicRules": [
     {
       "id": "ctx-plan",
