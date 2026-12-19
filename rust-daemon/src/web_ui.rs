@@ -1078,7 +1078,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
       <div class="title-row">
         <div class="title-group">
           <div class="title">Antigravity HUD</div>
-          <span class="ver" id="hud-ver">v2.0.3</span>
+          <span class="ver" id="hud-ver">v2.0.4</span>
         </div>
         <span class="badge" id="hud-badge" data-tone="neutral">
           <svg id="hud-badge-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
@@ -1337,7 +1337,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
     var hasRo = Boolean(launcher.hasReadOnlyShortcuts);
     var cfgCount = Array.isArray(launcher.configuredPaths) ? launcher.configuredPaths.length : 0;
 
-    elVer.textContent = 'v' + (st.version || '2.0.3');
+    elVer.textContent = 'v' + (st.version || '2.0.4');
 
     if (connected) {
       elBadge.setAttribute('data-tone', 'ok');

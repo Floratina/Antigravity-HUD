@@ -154,7 +154,7 @@ pub fn read_json_object_resilient(path: &Path) -> Result<Value, String> {
     ))
 }
 
-pub const BASE_VERSION: &str = "2.0.3";
+pub const BASE_VERSION: &str = "2.0.4";
 
 pub fn map_locale_tag_to_language(tag: &str) -> Option<&'static str> {
     let tag = tag.trim().split(['.', '@']).next()?;
