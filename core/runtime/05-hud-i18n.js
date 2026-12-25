@@ -9,10 +9,13 @@
 
   const HUD_BUILTIN_LOCALES = {
     "zh-CN": {
+      "lang.opt_auto": "自动",
+      "lang.opt_off": "关闭",
       "lang.opt_zh_cn": "简体中文",
       "lang.opt_zh_hk": "繁體（香港）",
       "lang.opt_ja": "日本語",
       "lang.opt_en": "English",
+      "lang.short_auto": "自动",
       "lang.short_zh_cn": "简中",
       "lang.short_zh_hk": "繁港",
       "lang.short_ja": "日本語",
@@ -116,7 +119,7 @@
       "tooltip.btn_expand": "展开",
       "tooltip.btn_collapse": "收起",
       "tooltip.aria_scroll_more": "向下滚动查看更多",
-      "prefs.language": "界面语言",
+      "prefs.language": "面板语言",
       "prefs.pos_label": "状态栏位置",
       "prefs.pos_bottom": "底部",
       "prefs.pos_top_right": "右上角",
@@ -173,8 +176,10 @@
       "settings.title": "运行状态与功能配置",
       "settings.engine_rust": "Rust Sidecar 已连接 · v{0}",
       "settings.engine_daemon": "本地守护已连接 · v{0}",
-      "settings.lang_name": "界面语言",
-      "settings.lang_desc": "同时切换 Antigravity 宿主界面与 HUD 面板语言；选 English 时恢复原生英文界面",
+      "settings.lang_name": "面板语言",
+      "settings.lang_desc": "切换 HUD 状态栏、浮窗、每轮统计与辅助页语言；选自动时按系统语言匹配",
+      "settings.app_lang_name": "界面语言",
+      "settings.app_lang_desc": "使用插件词典本地化 Antigravity 宿主界面；关闭时保持原生界面",
       "settings.metrics_name": "实时状态与 Token 仪表盘",
       "settings.metrics_desc": "输入框或顶栏状态摘要、两级用量浮窗与每轮回复尾部统计",
       "settings.quota_name": "模型额度监控",
@@ -268,10 +273,13 @@
       "aux.toast_open_settings_fail": "未能打开设置页面，请手动前往 插件 > 已安装。"
     },
     "zh-HK": {
+      "lang.opt_auto": "自動",
+      "lang.opt_off": "關閉",
       "lang.opt_zh_cn": "简体中文",
       "lang.opt_zh_hk": "繁體（香港）",
       "lang.opt_ja": "日本語",
       "lang.opt_en": "English",
+      "lang.short_auto": "自動",
       "lang.short_zh_cn": "简中",
       "lang.short_zh_hk": "繁港",
       "lang.short_ja": "日本語",
@@ -375,7 +383,7 @@
       "tooltip.btn_expand": "展開",
       "tooltip.btn_collapse": "收起",
       "tooltip.aria_scroll_more": "向下捲動查看更多",
-      "prefs.language": "介面語言",
+      "prefs.language": "面板語言",
       "prefs.pos_label": "狀態列位置",
       "prefs.pos_bottom": "底部",
       "prefs.pos_top_right": "右上角",
@@ -432,8 +440,10 @@
       "settings.title": "執行狀態與功能設定",
       "settings.engine_rust": "Rust Sidecar 已連線 · v{0}",
       "settings.engine_daemon": "本機守護已連線 · v{0}",
-      "settings.lang_name": "介面語言",
-      "settings.lang_desc": "同時切換 Antigravity 宿主介面與 HUD 面板語言；選取 English 時還原原生英文介面",
+      "settings.lang_name": "面板語言",
+      "settings.lang_desc": "切換 HUD 狀態列、浮窗、每輪統計與輔助頁語言；選自動時按系統語言匹配",
+      "settings.app_lang_name": "介面語言",
+      "settings.app_lang_desc": "使用插件詞典本地化 Antigravity 宿主介面；關閉時保持原生介面",
       "settings.metrics_name": "即時狀態與 Token 儀表板",
       "settings.metrics_desc": "輸入框或頂欄狀態摘要、兩級用量浮窗與每輪回覆尾部統計",
       "settings.quota_name": "模型額度監控",
@@ -527,10 +537,13 @@
       "aux.toast_open_settings_fail": "未能開啟設定頁面，請手動前往 插件 > 已安裝。"
     },
     "ja": {
+      "lang.opt_auto": "自動",
+      "lang.opt_off": "オフ",
       "lang.opt_zh_cn": "简体中文",
       "lang.opt_zh_hk": "繁體（香港）",
       "lang.opt_ja": "日本語",
       "lang.opt_en": "English",
+      "lang.short_auto": "自動",
       "lang.short_zh_cn": "简中",
       "lang.short_zh_hk": "繁港",
       "lang.short_ja": "日本語",
@@ -634,7 +647,7 @@
       "tooltip.btn_expand": "展開",
       "tooltip.btn_collapse": "折りたたむ",
       "tooltip.aria_scroll_more": "スクロールして詳細を表示",
-      "prefs.language": "表示言語",
+      "prefs.language": "パネル言語",
       "prefs.pos_label": "表示位置",
       "prefs.pos_bottom": "下部",
       "prefs.pos_top_right": "右上",
@@ -691,8 +704,10 @@
       "settings.title": "稼働状態と機能設定",
       "settings.engine_rust": "Rust Sidecar 接続済 · v{0}",
       "settings.engine_daemon": "ローカルデーモン接続済 · v{0}",
-      "settings.lang_name": "表示言語",
-      "settings.lang_desc": "Antigravity 本体と HUD パネルの言語を同時に切り替えます（English 選択時は元の英語 UI に戻ります）",
+      "settings.lang_name": "パネル言語",
+      "settings.lang_desc": "HUD ステータスバー、ポップオーバー、ターン統計、補助パネルの言語を切り替えます（自動時はシステム言語に一致）",
+      "settings.app_lang_name": "インターフェース言語",
+      "settings.app_lang_desc": "プラグイン辞書で Antigravity 本体の UI を翻訳します（オフ時は標準 UI のまま）",
       "settings.metrics_name": "リアルタイム状態・Token メーター",
       "settings.metrics_desc": "入力欄・上部バーの状態要約、2 段階ポップオーバー、ターン別統計を表示します",
       "settings.quota_name": "モデル使用枠モニター",
@@ -786,10 +801,13 @@
       "aux.toast_open_settings_fail": "設定を開けませんでした。プラグイン > インストール済み から開いてください。"
     },
     "en": {
+      "lang.opt_auto": "Auto",
+      "lang.opt_off": "Off",
       "lang.opt_zh_cn": "简体中文",
       "lang.opt_zh_hk": "繁體（香港）",
       "lang.opt_ja": "日本語",
       "lang.opt_en": "English",
+      "lang.short_auto": "Auto",
       "lang.short_zh_cn": "简中",
       "lang.short_zh_hk": "繁港",
       "lang.short_ja": "日本語",
@@ -893,7 +911,7 @@
       "tooltip.btn_expand": "More",
       "tooltip.btn_collapse": "Less",
       "tooltip.aria_scroll_more": "Scroll for more",
-      "prefs.language": "Language",
+      "prefs.language": "Panel Language",
       "prefs.pos_label": "Bar Position",
       "prefs.pos_bottom": "Bottom",
       "prefs.pos_top_right": "Top Right",
@@ -950,8 +968,10 @@
       "settings.title": "Status & Preferences",
       "settings.engine_rust": "Rust Sidecar connected · v{0}",
       "settings.engine_daemon": "Local daemon connected · v{0}",
-      "settings.lang_name": "Interface Language",
-      "settings.lang_desc": "Switch language for both Antigravity UI and HUD panels; selecting English restores native UI",
+      "settings.lang_name": "Panel Language",
+      "settings.lang_desc": "Language for HUD status bar, popovers, turn metrics, and side pane; Auto matches your OS language",
+      "settings.app_lang_name": "Interface Language",
+      "settings.app_lang_desc": "Localize Antigravity host UI with plugin dictionaries; Off keeps native UI",
       "settings.metrics_name": "Live Status & Token Telemetry",
       "settings.metrics_desc": "Compact status pill, two-level usage popover, and per-turn footer metrics",
       "settings.quota_name": "Model Quota Monitor",
@@ -1046,16 +1066,61 @@
     }
   };
 
-  function normalizeHudLanguage(raw, legacyI18nMod) {
+  function normalizeHudLanguage(raw) {
     if (typeof raw === 'string' && raw.trim()) {
       const low = raw.trim().toLowerCase();
+      if (low === 'auto') return detectClientHudLanguageFallback();
       if (low === 'zh-cn' || low === 'zh' || low === 'zh-hans' || low === 'zh_cn') return 'zh-CN';
       if (low === 'zh-hk' || low === 'zh-hant' || low === 'zh-tw' || low === 'zh_hk' || low === 'zh_tw') return 'zh-HK';
       if (low === 'ja' || low === 'ja-jp' || low === 'ja_jp' || low === 'jp') return 'ja';
       if (low === 'en' || low === 'en-us' || low === 'en-gb' || low === 'en_us' || low === 'en_gb') return 'en';
     }
-    if (legacyI18nMod === false) return 'en';
     return 'zh-CN';
+  }
+
+  function detectClientHudLanguageFallback() {
+    try {
+      const nav = typeof navigator !== 'undefined' ? navigator : null;
+      const list =
+        nav && Array.isArray(nav.languages) && nav.languages.length > 0
+          ? nav.languages
+          : nav && typeof nav.language === 'string' && nav.language
+          ? [nav.language]
+          : [];
+      for (let i = 0; i < list.length; i++) {
+        const tag = String(list[i] || '').trim().toLowerCase();
+        if (!tag) continue;
+        if (tag === 'zh' || tag.startsWith('zh-') || tag.startsWith('zh_')) {
+          if (/(^|[-_])(hk|tw|mo|hant)($|[-_])/.test(tag)) return 'zh-HK';
+          return 'zh-CN';
+        }
+        if (tag === 'ja' || tag.startsWith('ja-') || tag.startsWith('ja_') || tag === 'jp') return 'ja';
+        if (tag === 'en' || tag.startsWith('en-') || tag.startsWith('en_')) return 'en';
+      }
+    } catch (e) {}
+    return 'en';
+  }
+
+  function normalizeHudLanguagePreference(raw) {
+    if (typeof raw === 'string' && raw.trim()) {
+      const low = raw.trim().toLowerCase();
+      if (low === 'auto') return 'auto';
+      if (low === 'zh-cn' || low === 'zh' || low === 'zh-hans' || low === 'zh_cn') return 'zh-CN';
+      if (low === 'zh-hk' || low === 'zh-hant' || low === 'zh-tw' || low === 'zh_hk' || low === 'zh_tw') return 'zh-HK';
+      if (low === 'ja' || low === 'ja-jp' || low === 'ja_jp' || low === 'jp') return 'ja';
+      if (low === 'en' || low === 'en-us' || low === 'en-gb' || low === 'en_us' || low === 'en_gb') return 'en';
+    }
+    return 'auto';
+  }
+
+  function normalizeAppLanguage(raw) {
+    if (typeof raw === 'string' && raw.trim()) {
+      const low = raw.trim().toLowerCase();
+      if (low === 'zh-cn' || low === 'zh' || low === 'zh-hans' || low === 'zh_cn') return 'zh-CN';
+      if (low === 'zh-hk' || low === 'zh-hant' || low === 'zh-tw' || low === 'zh_hk' || low === 'zh_tw') return 'zh-HK';
+      if (low === 'ja' || low === 'ja-jp' || low === 'ja_jp' || low === 'jp') return 'ja';
+    }
+    return 'off';
   }
 
   function getActiveHudLanguage(explicitCfg) {
@@ -1068,8 +1133,36 @@
     if (cfg && typeof cfg.language === 'string' && cfg.language) {
       return normalizeHudLanguage(cfg.language);
     }
-    const mods = cfg && cfg.modules ? cfg.modules : typeof MODULES !== 'undefined' ? MODULES : null;
-    return normalizeHudLanguage('', mods && typeof mods.i18n === 'boolean' ? mods.i18n : true);
+    return 'zh-CN';
+  }
+
+  function getHudLanguagePreference(explicitCfg) {
+    const cfg =
+      explicitCfg && typeof explicitCfg === 'object'
+        ? explicitCfg
+        : typeof window !== 'undefined' && window.__ag_hud_runtime_cfg
+        ? window.__ag_hud_runtime_cfg
+        : null;
+    if (cfg && typeof cfg.languagePreference === 'string' && cfg.languagePreference.trim()) {
+      return normalizeHudLanguagePreference(cfg.languagePreference);
+    }
+    if (cfg && typeof cfg.language === 'string' && cfg.language.trim()) {
+      return normalizeHudLanguagePreference(cfg.language);
+    }
+    return 'zh-CN';
+  }
+
+  function getActiveAppLanguage(explicitCfg) {
+    const cfg =
+      explicitCfg && typeof explicitCfg === 'object'
+        ? explicitCfg
+        : typeof window !== 'undefined' && window.__ag_hud_runtime_cfg
+        ? window.__ag_hud_runtime_cfg
+        : null;
+    if (cfg && typeof cfg.appLanguage === 'string' && cfg.appLanguage.trim()) {
+      return normalizeAppLanguage(cfg.appLanguage);
+    }
+    return 'off';
   }
 
   function resolveHudStringRaw(key, explicitDictOrCfg) {
@@ -1141,4 +1234,6 @@
     window.__ag_hud_t = hudT;
     window.__ag_hud_builtin_locales = HUD_BUILTIN_LOCALES;
     window.__ag_normalize_hud_lang = normalizeHudLanguage;
+    window.__ag_normalize_hud_lang_pref = normalizeHudLanguagePreference;
+    window.__ag_normalize_app_lang = normalizeAppLanguage;
   }

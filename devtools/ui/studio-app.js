@@ -398,7 +398,7 @@
       if (d.stage === 'aux' && window.StageAuxPane) window.StageAuxPane.onReady();
       if (d.stage === 'plugin-card' && window.StagePluginCard) window.StagePluginCard.onReady();
     } else if (d.type === 'studio-config-patch') {
-      if (d.patch && typeof d.patch.language === 'string') {
+      if (d.patch && typeof d.patch.language === 'string' && d.patch.language !== 'auto') {
         setLanguage(d.patch.language);
       }
       if (ev.source === compWin && window.StageComposer) {

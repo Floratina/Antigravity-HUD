@@ -1,6 +1,6 @@
 //! Local CDP Target Discovery, Per-Target WebSocket Actor, 1s Heartbeat & Bidirectional Bindings
 
-use crate::config::{BundleController, ChannelEndpoint};
+use crate::config::{ActiveConfig, BundleController, ChannelEndpoint};
 use crate::ls_log::get_ls_log_sig;
 use crate::quota::QuotaPayload;
 use crate::sqlite_metrics::{
@@ -599,6 +599,57 @@ impl CdpManager {
         }
     }
 
+    fn build_live_apply_config_payload(
+        prev_cfg: &ActiveConfig,
+        bundle: &BundleController,
+        applied_seq: u64,
+    ) -> Option<Value> {
+        let next_cfg = &bundle.active_config;
+        let can_live_apply = prev_cfg.enabled
+            && next_cfg.enabled
+            && prev_cfg.modules.custom_css == next_cfg.modules.custom_css
+            && prev_cfg.modules.custom_js == next_cfg.modules.custom_js;
+        if !can_live_apply {
+            return None;
+        }
+
+        let hud_lang_changed = prev_cfg.language != next_cfg.language;
+        let app_lang_changed = prev_cfg.app_language != next_cfg.app_language;
+        let i18n_turned_on = !prev_cfg.modules.i18n && next_cfg.modules.i18n;
+        let metrics_turned_on = !prev_cfg.modules.metrics && next_cfg.modules.metrics;
+
+        let mut payload = json!({
+            "version": bundle.cached_patch_version,
+            "enabled": next_cfg.enabled,
+            "language": next_cfg.language,
+            "languagePreference": next_cfg.language_preference,
+            "appLanguage": next_cfg.app_language,
+            "appliedSeq": applied_seq,
+            "telemetryCacheMode": next_cfg.telemetry_cache_mode,
+            "telemetryPosition": next_cfg.telemetry_position,
+            "modules": next_cfg.modules,
+            "typography": next_cfg.typography,
+            "quota": next_cfg.quota,
+        });
+        if metrics_turned_on {
+            payload["cssText"] = Value::String(bundle.cached_base_css.clone());
+        }
+        if hud_lang_changed {
+            if let Ok(hud_val) = serde_json::from_str::<Value>(&bundle.cached_hud_i18n_json) {
+                payload["hudI18n"] = hud_val;
+            }
+        }
+        if next_cfg.modules.i18n && (app_lang_changed || i18n_turned_on) {
+            if let Ok(dict_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_dict_json) {
+                payload["i18nDict"] = dict_val;
+            }
+            if let Ok(skip_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_skip_json) {
+                payload["i18nSkip"] = skip_val;
+            }
+        }
+        Some(payload)
+    }
+
     pub fn on_config_updated(
         &mut self,
         bundle: &mut BundleController,
@@ -611,53 +662,19 @@ impl CdpManager {
 
         // Live-apply compatible config toggles in-place so open popovers and switch transitions
         // stay intact instead of tearing down and re-injecting the entire runtime bundle.
-        let can_live_apply = prev_cfg.enabled
-            && next_cfg.enabled
-            && prev_cfg.modules.custom_css == next_cfg.modules.custom_css
-            && prev_cfg.modules.custom_js == next_cfg.modules.custom_js;
-
-        let lang_changed = prev_cfg.language != next_cfg.language;
-        let i18n_turned_on = !prev_cfg.modules.i18n && next_cfg.modules.i18n;
         let metrics_turned_on = !prev_cfg.modules.metrics && next_cfg.modules.metrics;
         let quota_turned_on = !prev_cfg.modules.quota && next_cfg.modules.quota;
         let ssh_changed = prev_cfg.modules.ssh_remote != next_cfg.modules.ssh_remote;
 
-        let live_apply_expr = if can_live_apply {
-            let mut payload = json!({
-                "version": bundle.cached_patch_version,
-                "enabled": next_cfg.enabled,
-                "language": next_cfg.language,
-                "appliedSeq": applied_seq,
-                "telemetryCacheMode": next_cfg.telemetry_cache_mode,
-                "telemetryPosition": next_cfg.telemetry_position,
-                "modules": next_cfg.modules,
-                "typography": next_cfg.typography,
-                "quota": next_cfg.quota,
+        let live_apply_expr = Self::build_live_apply_config_payload(&prev_cfg, bundle, applied_seq)
+            .map(|payload| {
+                let payload_json =
+                    serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
+                format!(
+                    "(typeof window.__ag_apply_runtime_config === 'function' ? window.__ag_apply_runtime_config({}) : false)",
+                    payload_json
+                )
             });
-            if metrics_turned_on {
-                payload["cssText"] = Value::String(bundle.cached_base_css.clone());
-            }
-            if lang_changed {
-                if let Ok(hud_val) = serde_json::from_str::<Value>(&bundle.cached_hud_i18n_json) {
-                    payload["hudI18n"] = hud_val;
-                }
-            }
-            if lang_changed || i18n_turned_on {
-                if let Ok(dict_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_dict_json) {
-                    payload["i18nDict"] = dict_val;
-                }
-                if let Ok(skip_val) = serde_json::from_str::<Value>(&bundle.cached_i18n_skip_json) {
-                    payload["i18nSkip"] = skip_val;
-                }
-            }
-            let payload_json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
-            Some(format!(
-                "(typeof window.__ag_apply_runtime_config === 'function' ? window.__ag_apply_runtime_config({}) : false)",
-                payload_json
-            ))
-        } else {
-            None
-        };
 
         let ids: Vec<String> = self.attached.keys().cloned().collect();
         for id in ids {
@@ -1299,5 +1316,80 @@ impl CdpManager {
         } else if self.attached.is_empty() {
             self.target_meta_map.clear();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::CliArgs;
+    use std::path::PathBuf;
+
+    fn make_bundle(
+        language: &str,
+        language_preference: &str,
+        app_language: &str,
+        i18n_enabled: bool,
+    ) -> BundleController {
+        let mut b = BundleController::new(PathBuf::from("."), CliArgs::default());
+        b.cached_patch_version = "2.0.4-stable-test".to_string();
+        b.active_config.language = language.to_string();
+        b.active_config.language_preference = language_preference.to_string();
+        b.active_config.app_language = app_language.to_string();
+        b.active_config.modules.i18n = i18n_enabled;
+        b.cached_hud_i18n_json = r#"{"status.ready":"Ready"}"#.to_string();
+        b.cached_i18n_dict_json = if i18n_enabled {
+            r#"{"Settings":"設定"}"#.to_string()
+        } else {
+            "{}".to_string()
+        };
+        b.cached_i18n_skip_json = if i18n_enabled {
+            r#"["Worktree"]"#.to_string()
+        } else {
+            "[]".to_string()
+        };
+        b
+    }
+
+    #[test]
+    fn test_live_apply_payload_decouples_hud_and_app_dictionaries() {
+        // 1. Panel language change only: sends hudI18n, omits i18nDict/i18nSkip
+        let prev = make_bundle("zh-CN", "zh-CN", "off", false).active_config;
+        let next = make_bundle("en", "en", "off", false);
+        let p = CdpManager::build_live_apply_config_payload(&prev, &next, 10).unwrap();
+        assert_eq!(p["language"], "en");
+        assert_eq!(p["languagePreference"], "en");
+        assert_eq!(p["appLanguage"], "off");
+        assert!(p.get("hudI18n").is_some());
+        assert!(p.get("i18nDict").is_none());
+        assert!(p.get("i18nSkip").is_none());
+
+        // 2. Preference auto -> zh-CN with identical resolved language: omits both dicts, sends languagePreference
+        let prev = make_bundle("zh-CN", "auto", "off", false).active_config;
+        let next = make_bundle("zh-CN", "zh-CN", "off", false);
+        let p = CdpManager::build_live_apply_config_payload(&prev, &next, 11).unwrap();
+        assert_eq!(p["languagePreference"], "zh-CN");
+        assert!(p.get("hudI18n").is_none());
+        assert!(p.get("i18nDict").is_none());
+
+        // 3. Host appLanguage off -> zh-HK: sends i18nDict/i18nSkip, omits hudI18n
+        let prev = make_bundle("en", "en", "off", false).active_config;
+        let next = make_bundle("en", "en", "zh-HK", true);
+        let p = CdpManager::build_live_apply_config_payload(&prev, &next, 12).unwrap();
+        assert_eq!(p["appLanguage"], "zh-HK");
+        assert_eq!(p["modules"]["i18n"], true);
+        assert!(p.get("hudI18n").is_none());
+        assert_eq!(p["i18nDict"]["Settings"], "設定");
+        assert_eq!(p["i18nSkip"][0], "Worktree");
+
+        // 4. Host appLanguage zh-HK -> off: omits i18nDict/i18nSkip and sets modules.i18n=false
+        let prev = make_bundle("en", "en", "zh-HK", true).active_config;
+        let next = make_bundle("en", "en", "off", false);
+        let p = CdpManager::build_live_apply_config_payload(&prev, &next, 13).unwrap();
+        assert_eq!(p["appLanguage"], "off");
+        assert_eq!(p["modules"]["i18n"], false);
+        assert!(p.get("hudI18n").is_none());
+        assert!(p.get("i18nDict").is_none());
+        assert!(p.get("i18nSkip").is_none());
     }
 }

@@ -5,15 +5,22 @@
 (function () {
   var STORAGE_KEY = 'ag-studio-cfg-plugin-card-v1';
 
+  function normalizeAppLang(raw) {
+    if (raw === 'zh-CN' || raw === 'zh-HK' || raw === 'ja') return raw;
+    return 'off';
+  }
+
   function createDefaultCfg() {
     return {
       backend: 'rust-sidecar',
       version: '2.0.4',
+      languagePreference: 'auto',
+      appLanguage: 'off',
       telemetryCacheMode: 'session',
       telemetryPosition: 'bottom',
       sshHostsCount: 0,
       modules: {
-        i18n: true,
+        i18n: false,
         metrics: true,
         quota: true,
         sshRemote: false,
@@ -46,6 +53,12 @@
       var saved = JSON.parse(raw);
       if (!saved || typeof saved !== 'object') return base;
       if (saved.backend === 'rust-sidecar' || saved.backend === 'node-daemon') base.backend = saved.backend;
+      if (['auto', 'zh-CN', 'zh-HK', 'ja', 'en'].indexOf(saved.languagePreference) >= 0) {
+        base.languagePreference = saved.languagePreference;
+      }
+      if (typeof saved.appLanguage === 'string') {
+        base.appLanguage = normalizeAppLang(saved.appLanguage);
+      }
       if (saved.telemetryCacheMode === 'step' || saved.telemetryCacheMode === 'session') {
         base.telemetryCacheMode = saved.telemetryCacheMode;
       }
@@ -58,6 +71,7 @@
       if (saved.modules && typeof saved.modules === 'object') {
         Object.assign(base.modules, saved.modules);
       }
+      base.modules.i18n = base.appLanguage !== 'off';
       if (saved.typography && typeof saved.typography === 'object') {
         Object.assign(base.typography, saved.typography);
       }
@@ -89,13 +103,16 @@
     var frame = document.getElementById('frame-plugin-card');
     if (!frame || !frame.contentWindow) return;
     var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
-    cfg.modules.i18n = curLang !== 'en';
+    var langPref = cfg.languagePreference === 'auto' ? 'auto' : curLang;
+    cfg.modules.i18n = cfg.appLanguage !== 'off';
     frame.contentWindow.postMessage({
       type: 'studio-apply-state',
       state: Object.assign(
         {
           theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
-          language: curLang
+          language: curLang,
+          languagePreference: langPref,
+          appLanguage: cfg.appLanguage
         },
         cfg
       )
@@ -107,6 +124,13 @@
     if (lang === 'ja') return '日本語';
     if (lang === 'en') return 'English';
     return '简体中文';
+  }
+
+  function formatAppLangDisplayName(lang) {
+    if (lang === 'zh-CN') return '简体中文';
+    if (lang === 'zh-HK') return '繁體（香港）';
+    if (lang === 'ja') return '日本語';
+    return '关闭（原生）';
   }
 
   function renderControls() {
@@ -143,8 +167,16 @@
           '<span class="ctrl-row-val">' + (cfg.telemetryCacheMode === 'step' ? '单步调用' : '会话累计') + '</span>' +
         '</div>' +
         '<div class="ctrl-row">' +
+          '<span class="ctrl-row-label">面板语言</span>' +
+          '<span class="ctrl-row-val">' +
+            (cfg.languagePreference === 'auto'
+              ? '自动（' + formatLangDisplayName(window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN') + '）'
+              : formatLangDisplayName(window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN')) +
+          '</span>' +
+        '</div>' +
+        '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">界面语言</span>' +
-          '<span class="ctrl-row-val">' + formatLangDisplayName(window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN') + '</span>' +
+          '<span class="ctrl-row-val">' + formatAppLangDisplayName(cfg.appLanguage) + '</span>' +
         '</div>' +
         '<div class="ctrl-row">' +
           '<span class="ctrl-row-label">实时状态与 Token 仪表盘</span>' +
@@ -218,18 +250,27 @@
     onReady: function () { ready = true; postState(); },
     onThemeChange: function () { postState(); },
     onLanguageChange: function (lang) {
-      cfg.modules.i18n = lang !== 'en';
+      cfg.languagePreference = lang;
       renderControls();
       postState();
     },
     onConfigPatch: function (patch) {
       if (!patch || typeof patch !== 'object') return;
       if (typeof patch.language === 'string') {
-        cfg.modules.i18n = patch.language !== 'en';
+        cfg.languagePreference = patch.language === 'auto' ? 'auto' : patch.language;
+      }
+      if (typeof patch.appLanguage === 'string') {
+        cfg.appLanguage = normalizeAppLang(patch.appLanguage);
+        cfg.modules.i18n = cfg.appLanguage !== 'off';
       }
       if (patch.telemetryCacheMode) cfg.telemetryCacheMode = patch.telemetryCacheMode;
       if (patch.telemetryPosition) cfg.telemetryPosition = patch.telemetryPosition;
-      if (patch.modules) Object.assign(cfg.modules, patch.modules);
+      if (patch.modules) {
+        var nextMods = Object.assign({}, patch.modules);
+        delete nextMods.i18n;
+        Object.assign(cfg.modules, nextMods);
+      }
+      cfg.modules.i18n = cfg.appLanguage !== 'off';
       if (patch.typography) Object.assign(cfg.typography, patch.typography);
       if (patch.quota) {
         if (patch.quota.resetTimeFormat === 'timestamp' || patch.quota.resetTimeFormat === 'countdown') {
@@ -257,11 +298,15 @@
       var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
       var snap = JSON.parse(JSON.stringify(cfg));
       snap.language = curLang;
+      snap.languagePreference = cfg.languagePreference === 'auto' ? 'auto' : curLang;
+      snap.appLanguage = cfg.appLanguage;
       try {
         var frame = document.getElementById('frame-plugin-card');
         var win = frame && frame.contentWindow;
         var liveCfg = win && win.__ag_hud_runtime_cfg;
         if (liveCfg && typeof liveCfg === 'object') {
+          if (typeof liveCfg.languagePreference === 'string') snap.languagePreference = liveCfg.languagePreference;
+          if (typeof liveCfg.appLanguage === 'string') snap.appLanguage = normalizeAppLang(liveCfg.appLanguage);
           if (liveCfg.telemetryCacheMode) snap.telemetryCacheMode = liveCfg.telemetryCacheMode;
           if (liveCfg.telemetryPosition) snap.telemetryPosition = liveCfg.telemetryPosition;
           if (liveCfg.modules) snap.modules = Object.assign(snap.modules, liveCfg.modules);

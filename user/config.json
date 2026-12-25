@@ -1,6 +1,7 @@
 {
   "enabled": true,
   "language": "auto",
+  "appLanguage": "off",
   "channel": "auto",
   "preset": "codex-pure-white",
   "telemetryCacheMode": "session",
@@ -8,7 +9,6 @@
   "contextLimit": "auto",
   "modules": {
     "theme": false,
-    "i18n": true,
     "metrics": true,
     "quota": true,
     "sshRemote": false,

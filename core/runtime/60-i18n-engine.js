@@ -14,22 +14,39 @@
   function normalizeAppI18nLocale(raw) {
     if (typeof raw === 'string' && raw.trim()) {
       const low = raw.trim().toLowerCase();
+      if (low === 'off' || low === 'none' || low === 'native' || low === 'disabled') return 'off';
       if (low === 'zh-cn' || low === 'zh' || low === 'zh-hans' || low === 'zh_cn') return 'zh-CN';
       if (low === 'zh-hk' || low === 'zh-hant' || low === 'zh-tw' || low === 'zh_hk' || low === 'zh_tw') return 'zh-HK';
       if (low === 'ja' || low === 'ja-jp' || low === 'ja_jp' || low === 'jp') return 'ja';
-      if (low === 'en' || low === 'en-us' || low === 'en-gb' || low === 'en_us' || low === 'en_gb') return 'en';
+      if (low === 'en' || low === 'en-us' || low === 'en-gb' || low === 'en_us' || low === 'en_gb') return 'off';
     }
-    return 'zh-CN';
+    return 'off';
   }
 
-  let ACTIVE_LOCALE = normalizeAppI18nLocale(boot.language);
+  function isAppI18nLocaleDisabled(loc) {
+    return !loc || loc === 'off' || loc === 'en';
+  }
+
+  const hasBootDictObj = Boolean(boot.i18nDict && typeof boot.i18nDict === 'object');
+  const hasBootDictEntries = hasBootDictObj && Object.keys(boot.i18nDict).length > 0;
+  let ACTIVE_LOCALE =
+    typeof boot.appLanguage === 'string'
+      ? normalizeAppI18nLocale(boot.appLanguage)
+      : hasBootDictEntries
+      ? normalizeAppI18nLocale(typeof boot.language === 'string' ? boot.language : 'zh-CN')
+      : 'off';
   let i18nDictEpoch = 1;
-  let DICT = Object.assign(Object.create(null), boot.i18nDict || {});
-  let SKIP_EXACT = new Set(Array.isArray(boot.i18nSkip) ? boot.i18nSkip.map((s) => String(s)) : []);
+  let DICT = isAppI18nLocaleDisabled(ACTIVE_LOCALE)
+    ? Object.create(null)
+    : Object.assign(Object.create(null), boot.i18nDict || {});
+  let SKIP_EXACT = isAppI18nLocaleDisabled(ACTIVE_LOCALE)
+    ? new Set()
+    : new Set(Array.isArray(boot.i18nSkip) ? boot.i18nSkip.map((s) => String(s)) : []);
+  let LOADED_DICT_LOCALE = !isAppI18nLocaleDisabled(ACTIVE_LOCALE) && hasBootDictObj ? ACTIVE_LOCALE : '';
   window.__ag_i18n_dict = DICT;
   window.__ag_i18n_skip = SKIP_EXACT;
   window.__ag_i18n_locale = ACTIVE_LOCALE;
-  let i18nHasDict = ACTIVE_LOCALE !== 'en' || Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
+  let i18nHasDict = !isAppI18nLocaleDisabled(ACTIVE_LOCALE) && (Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0 || Boolean(LOADED_DICT_LOCALE));
 
   let scanBodyFn = null;
   const I18N_OBS_OPTS = {
@@ -1032,7 +1049,7 @@
     }
 
     function resolveContextualDictTranslation(trimmed, contextEl, baseVal) {
-      if (!contextEl || !contextEl.closest || ACTIVE_LOCALE === 'en') return baseVal;
+      if (!contextEl || !contextEl.closest || isAppI18nLocaleDisabled(ACTIVE_LOCALE)) return baseVal;
       const ctx = getPack().ctx;
       if (trimmed === 'Plan' && baseVal === ctx.planBase && contextEl.closest('[role="dialog"]')) {
         return ctx.planDialog;
@@ -1152,7 +1169,7 @@
     }
 
     function computeTextTranslation(raw, contextEl) {
-      if (!raw || ACTIVE_LOCALE === 'en') return null;
+      if (!raw || isAppI18nLocaleDisabled(ACTIVE_LOCALE)) return null;
       const trimmed = raw.trim();
       if (!trimmed) return null;
       if (SKIP_EXACT.has(trimmed)) return null;
@@ -2236,7 +2253,7 @@
     }
 
     function resolveAttrTranslation(atrim, el) {
-      if (ACTIVE_LOCALE === 'en' || SKIP_EXACT.has(atrim)) return null;
+      if (isAppI18nLocaleDisabled(ACTIVE_LOCALE) || SKIP_EXACT.has(atrim)) return null;
       if (typeof DICT[atrim] === 'string') return resolveContextualDictTranslation(atrim, el, DICT[atrim]);
       const pk = getPack();
       const at = pk.attr;
@@ -2535,13 +2552,29 @@
       }
     }
 
-    let DICT_LOCALE = ACTIVE_LOCALE !== 'en' ? ACTIVE_LOCALE : 'zh-CN';
+    let DICT_LOCALE = !isAppI18nLocaleDisabled(ACTIVE_LOCALE) ? ACTIVE_LOCALE : '';
+
+    function clearI18nDictionaryState() {
+      DICT = Object.create(null);
+      SKIP_EXACT = new Set();
+      window.__ag_i18n_dict = DICT;
+      window.__ag_i18n_skip = SKIP_EXACT;
+      DICT_LOCALE = '';
+      LOADED_DICT_LOCALE = '';
+      i18nHasDict = false;
+    }
 
     function startI18nEngine(optionalDict, optionalSkip) {
+      if (isAppI18nLocaleDisabled(ACTIVE_LOCALE)) {
+        clearI18nDictionaryState();
+        stopI18nEngine(true);
+        return true;
+      }
       if (optionalDict && typeof optionalDict === 'object') {
         DICT = Object.assign(Object.create(null), optionalDict);
         window.__ag_i18n_dict = DICT;
-        if (ACTIVE_LOCALE !== 'en') DICT_LOCALE = ACTIVE_LOCALE;
+        DICT_LOCALE = ACTIVE_LOCALE;
+        LOADED_DICT_LOCALE = ACTIVE_LOCALE;
         i18nDictEpoch += 1;
       }
       if (Array.isArray(optionalSkip)) {
@@ -2549,17 +2582,12 @@
         window.__ag_i18n_skip = SKIP_EXACT;
         i18nDictEpoch += 1;
       }
-      if (ACTIVE_LOCALE === 'en') {
-        i18nHasDict = Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0;
-        stopI18nEngine(true);
-        return true;
-      }
-      i18nHasDict = true;
+      i18nHasDict = Boolean(LOADED_DICT_LOCALE === ACTIVE_LOCALE || Object.keys(DICT).length > 0 || SKIP_EXACT.size > 0);
       pruneResolvedCollectorItems();
       stopI18nEngine(false);
       if (typeof MutationObserver !== 'undefined') {
         window.__ag_i18n_observer = new MutationObserver((mutations) => {
-          if (!MODULES.i18n || ACTIVE_LOCALE === 'en') return;
+          if (!MODULES.i18n || isAppI18nLocaleDisabled(ACTIVE_LOCALE)) return;
           const batchSafeSet = new Set();
           for (let i = 0; i < mutations.length; i++) {
             const m = mutations[i];
@@ -2613,13 +2641,18 @@
       return ACTIVE_LOCALE;
     };
 
+    window.__ag_get_i18n_loaded_locale = function () {
+      return LOADED_DICT_LOCALE;
+    };
+
     window.__ag_set_i18n_locale = function (nextLocale, optionalDict, optionalSkip) {
-      const normalized = normalizeAppI18nLocale(nextLocale, true);
+      const normalized = normalizeAppI18nLocale(nextLocale);
       const prevLocale = ACTIVE_LOCALE;
-      if (normalized === 'en') {
-        ACTIVE_LOCALE = 'en';
-        window.__ag_i18n_locale = 'en';
+      if (isAppI18nLocaleDisabled(normalized)) {
+        ACTIVE_LOCALE = 'off';
+        window.__ag_i18n_locale = 'off';
         MODULES.i18n = false;
+        clearI18nDictionaryState();
         i18nDictEpoch += 1;
         stopI18nEngine(true);
         return true;
@@ -2632,8 +2665,11 @@
       MODULES.i18n = true;
       if ((!optionalDict || typeof optionalDict !== 'object') && DICT_LOCALE !== normalized) {
         DICT = Object.create(null);
+        SKIP_EXACT = new Set();
         window.__ag_i18n_dict = DICT;
+        window.__ag_i18n_skip = SKIP_EXACT;
         DICT_LOCALE = normalized;
+        LOADED_DICT_LOCALE = '';
       }
       i18nDictEpoch += 1;
       return startI18nEngine(optionalDict, optionalSkip);
@@ -2641,30 +2677,26 @@
 
     window.__ag_set_i18n_enabled = function (enabled, optionalDict, optionalSkip) {
       if (enabled) {
-        const cfgLang = window.__ag_hud_runtime_cfg && window.__ag_hud_runtime_cfg.language;
-        const targetLoc =
-          ACTIVE_LOCALE !== 'en'
-            ? ACTIVE_LOCALE
-            : cfgLang && normalizeAppI18nLocale(cfgLang, true) !== 'en'
-            ? normalizeAppI18nLocale(cfgLang, true)
-            : DICT_LOCALE || 'zh-CN';
+        const cfgAppLang = window.__ag_hud_runtime_cfg && window.__ag_hud_runtime_cfg.appLanguage;
+        const targetLoc = !isAppI18nLocaleDisabled(cfgAppLang)
+          ? normalizeAppI18nLocale(cfgAppLang)
+          : !isAppI18nLocaleDisabled(ACTIVE_LOCALE)
+          ? ACTIVE_LOCALE
+          : 'off';
+        if (isAppI18nLocaleDisabled(targetLoc)) return false;
         return window.__ag_set_i18n_locale(targetLoc, optionalDict, optionalSkip);
       }
-      ACTIVE_LOCALE = 'en';
-      window.__ag_i18n_locale = 'en';
-      i18nDictEpoch += 1;
-      stopI18nEngine(true);
-      return true;
+      return window.__ag_set_i18n_locale('off');
     };
 
     window.__ag_cleanup_fns.push(() => {
       stopI18nEngine(false);
     });
 
-    if (MODULES.i18n && ACTIVE_LOCALE !== 'en') {
+    if (MODULES.i18n && !isAppI18nLocaleDisabled(ACTIVE_LOCALE)) {
       startI18nEngine();
     } else if (document.body) {
-      // 若用户在配置中关闭了 i18n 模块或选择了英文界面，实时将已翻译的文本与属性还原为原始英文
+      // 若宿主本地化处于关闭状态，实时将已翻译的文本与属性还原为宿主原生文案
       restoreAllTranslations(document.body);
     }
   }

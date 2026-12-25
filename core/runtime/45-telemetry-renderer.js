@@ -595,7 +595,7 @@
 
   function buildTooltipQuickPrefsHtml(runtimeCfg) {
     const cfg = runtimeCfg || (typeof window !== 'undefined' && window.__ag_hud_runtime_cfg) || {};
-    const curLang = normalizeHudLanguage(cfg.language, cfg.modules && cfg.modules.i18n);
+    const curLangPref = getHudLanguagePreference(cfg);
     const curPos = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const curCache = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const quotaOn = !cfg.modules || cfg.modules.quota !== false;
@@ -633,28 +633,35 @@
       escapeStatusHtml(hudT('prefs.language', null, cfg)) +
       '">' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (curLang === 'zh-CN' ? ' is-active' : '') +
+      (curLangPref === 'auto' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="auto" aria-label="' +
+      escapeStatusHtml(hudT('lang.opt_auto', null, cfg)) +
+      '">' +
+      escapeStatusHtml(hudT('lang.short_auto', null, cfg)) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (curLangPref === 'zh-CN' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="zh-CN" aria-label="' +
       escapeStatusHtml(hudT('lang.opt_zh_cn', null, cfg)) +
       '">' +
       escapeStatusHtml(hudT('lang.short_zh_cn', null, cfg)) +
       '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (curLang === 'zh-HK' ? ' is-active' : '') +
+      (curLangPref === 'zh-HK' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="zh-HK" aria-label="' +
       escapeStatusHtml(hudT('lang.opt_zh_hk', null, cfg)) +
       '">' +
       escapeStatusHtml(hudT('lang.short_zh_hk', null, cfg)) +
       '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (curLang === 'ja' ? ' is-active' : '') +
+      (curLangPref === 'ja' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="ja" aria-label="' +
       escapeStatusHtml(hudT('lang.opt_ja', null, cfg)) +
       '">' +
       escapeStatusHtml(hudT('lang.short_ja', null, cfg)) +
       '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (curLang === 'en' ? ' is-active' : '') +
+      (curLangPref === 'en' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="en" aria-label="' +
       escapeStatusHtml(hudT('lang.opt_en', null, cfg)) +
       '">' +

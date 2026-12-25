@@ -60,7 +60,9 @@
     popoverMode: 'l1',           // hidden | l1 | l2 | prefs | l2+prefs
     boxWidth: 640,
     cacheMode: 'session',
-    i18nOn: true,
+    languagePreference: 'auto',
+    appLanguage: 'off',
+    i18nOn: false,
     contextLimit: 256000,        // 200000 | 256000 | 512000 | 1000000
     ctxMode: 'normal',           // normal | warn | crit | compacted-est | compacted-pending
     ctxBreakdownMode: 'channels',// channels | legacy
@@ -652,14 +654,17 @@
     };
 
     var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
+    var langPref = cfg.languagePreference === 'auto' ? 'auto' : curLang;
     return {
       theme: window.StudioApp ? window.StudioApp.getTheme() : 'light',
       language: curLang,
+      languagePreference: langPref,
+      appLanguage: cfg.appLanguage || 'off',
       telemetryPosition: cfg.telemetryPosition,
       boxWidth: cfg.boxWidth,
       curModel: probe.curModel,
       cacheMode: cfg.cacheMode,
-      i18nOn: curLang !== 'en',
+      i18nOn: (cfg.appLanguage || 'off') !== 'off',
       quotaOn: cfg.quotaPreset !== 'off',
       quotaConfig: {
         resetTimeFormat: cfg.quotaResetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown',
@@ -1167,7 +1172,7 @@
     },
     onThemeChange: function () { postState(); },
     onLanguageChange: function (lang) {
-      cfg.i18nOn = lang !== 'en';
+      cfg.languagePreference = lang;
       renderControls();
       postState();
     },
@@ -1188,11 +1193,17 @@
       if (!patch || typeof patch !== 'object') return;
       // Pull latest popoverMode from live iframe before re-posting so prefs/L2 drawer stays open!
       syncLiveUiIntoState(cfg);
+      if (typeof patch.language === 'string') {
+        cfg.languagePreference = patch.language === 'auto' ? 'auto' : patch.language;
+      }
+      if (typeof patch.appLanguage === 'string') {
+        cfg.appLanguage = ['zh-CN', 'zh-HK', 'ja'].indexOf(patch.appLanguage) >= 0 ? patch.appLanguage : 'off';
+        cfg.i18nOn = cfg.appLanguage !== 'off';
+      }
       if (patch.telemetryPosition) {
         cfg.telemetryPosition = patch.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
       }
       if (patch.telemetryCacheMode) cfg.cacheMode = patch.telemetryCacheMode;
-      if (patch.modules && typeof patch.modules.i18n === 'boolean') cfg.i18nOn = patch.modules.i18n;
       if (patch.quota && typeof patch.quota.resetTimeFormat === 'string') {
         cfg.quotaResetTimeFormat = patch.quota.resetTimeFormat === 'timestamp' ? 'timestamp' : 'countdown';
       }

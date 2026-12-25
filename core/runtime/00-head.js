@@ -22,7 +22,7 @@
   const MODULES = Object.assign(
     {
       theme: false,
-      i18n: true,
+      i18n: false,
       metrics: true,
       quota: true,
       sshRemote: false,
@@ -89,15 +89,27 @@
   const BOOT_LANG =
     typeof boot.language === 'string' && boot.language.trim()
       ? boot.language.trim()
-      : MODULES.i18n === false
-      ? 'en'
       : 'zh-CN';
+  const BOOT_LANG_PREF =
+    typeof boot.languagePreference === 'string' && boot.languagePreference.trim()
+      ? boot.languagePreference.trim()
+      : BOOT_LANG;
+  const BOOT_APP_LANG =
+    typeof boot.appLanguage === 'string' && boot.appLanguage.trim()
+      ? boot.appLanguage.trim()
+      : 'off';
+  if (!boot.modules || typeof boot.modules.i18n !== 'boolean') {
+    const lowApp = BOOT_APP_LANG.toLowerCase();
+    MODULES.i18n = lowApp !== 'off' && lowApp !== 'en' && lowApp !== 'none' && lowApp !== 'native' && lowApp !== 'disabled';
+  }
 
   window.__ag_hud_runtime_cfg = {
     backend: boot.backend || 'node-daemon',
     version: PATCH_VERSION,
     enabled: ENABLED,
     language: BOOT_LANG,
+    languagePreference: BOOT_LANG_PREF,
+    appLanguage: BOOT_APP_LANG,
     hudI18nLang: BOOT_LANG,
     hudI18n: boot.hudI18n && typeof boot.hudI18n === 'object' ? Object.assign({}, boot.hudI18n) : null,
     telemetryCacheMode: boot.telemetryCacheMode === 'step' ? 'step' : 'session',

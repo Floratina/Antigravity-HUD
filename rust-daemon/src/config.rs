@@ -270,23 +270,41 @@ pub fn detect_system_language() -> &'static str {
 
 pub fn normalize_language_with_fallback(
     raw: Option<&str>,
-    legacy_i18n_mod: Option<bool>,
+    _legacy_i18n_mod: Option<bool>,
     fallback_lang: &str,
 ) -> String {
-    raw.and_then(map_locale_tag_to_language)
-        .or_else(|| {
-            if legacy_i18n_mod == Some(false) {
-                None
-            } else {
-                map_locale_tag_to_language(fallback_lang)
-            }
-        })
-        .unwrap_or("en")
-        .to_string()
+    let preference = normalize_language_preference(raw);
+    if preference == "auto" {
+        map_locale_tag_to_language(fallback_lang).unwrap_or("en").to_string()
+    } else {
+        preference
+    }
 }
 
-pub fn normalize_language(raw: Option<&str>, legacy_i18n_mod: Option<bool>) -> String {
-    normalize_language_with_fallback(raw, legacy_i18n_mod, detect_system_language())
+pub fn normalize_language(raw: Option<&str>, _legacy_i18n_mod: Option<bool>) -> String {
+    normalize_language_with_fallback(raw, None, detect_system_language())
+}
+
+pub fn normalize_language_preference(raw: Option<&str>) -> String {
+    let value = raw.map(str::trim).unwrap_or("");
+    if value.eq_ignore_ascii_case("auto") {
+        "auto".to_string()
+    } else {
+        map_locale_tag_to_language(value)
+            .unwrap_or("auto")
+            .to_string()
+    }
+}
+
+pub fn normalize_app_language(raw: Option<&str>) -> String {
+    let value = raw.map(str::trim).unwrap_or("");
+    if value.eq_ignore_ascii_case("off") {
+        return "off".to_string();
+    }
+    match map_locale_tag_to_language(value) {
+        Some(lang @ ("zh-CN" | "zh-HK" | "ja")) => lang.to_string(),
+        _ => "off".to_string(),
+    }
 }
 
 pub const DEFAULT_ALLOWED_ORIGINS: &[&str] = &[
@@ -571,7 +589,7 @@ impl Default for ModulesConfig {
     fn default() -> Self {
         Self {
             theme: false,
-            i18n: true,
+            i18n: false,
             metrics: true,
             quota: true,
             ssh_remote: false,
@@ -734,6 +752,8 @@ fn parse_typography_config(val: Option<&Value>) -> TypographyConfig {
 pub struct ActiveConfig {
     pub enabled: bool,
     pub language: String,
+    pub language_preference: String,
+    pub app_language: String,
     pub channel: String,
     pub telemetry_cache_mode: String,
     pub telemetry_position: String,
@@ -753,13 +773,15 @@ impl Default for ActiveConfig {
         Self {
             enabled: true,
             language: language.to_string(),
+            language_preference: "auto".to_string(),
+            app_language: "off".to_string(),
             channel: "auto".to_string(),
             telemetry_cache_mode: "session".to_string(),
             telemetry_position: "bottom".to_string(),
             manual_context_limit: 0,
             fallback_context_limit: 256_000,
             modules: ModulesConfig {
-                i18n: language != "en",
+                i18n: false,
                 ..ModulesConfig::default()
             },
             typography: TypographyConfig::default(),
@@ -1012,6 +1034,7 @@ fn load_hud_i18n_dictionary(
     user_dir: &Path,
     locale: &str,
     safe_mode: bool,
+    user_app_override: Option<&Value>,
 ) -> BTreeMap<String, String> {
     let hud_dir = core_dir.join("locales").join("hud");
     let mut out = BTreeMap::new();
@@ -1029,9 +1052,8 @@ fn load_hud_i18n_dictionary(
         if let Some(loc_sub) = user_hud_ov.get(locale) {
             merge_hud_string_map(&mut out, loc_sub);
         }
-        let user_app_ov = read_json_safe(&user_dir.join("i18n.override.json"));
         for hud_key in ["_hud", "hud"] {
-            if let Some(hud_sub) = user_app_ov.get(hud_key) {
+            if let Some(hud_sub) = user_app_override.and_then(|value| value.get(hud_key)) {
                 merge_hud_string_map(&mut out, hud_sub);
                 if let Some(loc_sub) = hud_sub.get(locale) {
                     merge_hud_string_map(&mut out, loc_sub);
@@ -1135,43 +1157,33 @@ impl BundleController {
             cur_obj.insert("enabled".to_string(), Value::Bool(enabled));
         }
 
-        let explicit_lang = patch_obj.get("language").and_then(|v| v.as_str());
-        let legacy_i18n_patch = patch_obj
+        let had_legacy_i18n = cur_obj
             .get("modules")
-            .and_then(|v| v.as_object())
-            .and_then(|m| m.get("i18n"))
-            .and_then(|v| v.as_bool());
+            .and_then(Value::as_object)
+            .is_some_and(|m| m.contains_key("i18n"));
 
-        let language_update = if let Some(raw) = explicit_lang {
-            let resolved = normalize_language(Some(raw), None);
-            let i18n = resolved != "en";
-            let stored = if raw.trim().eq_ignore_ascii_case("auto") {
-                "auto".to_string()
-            } else {
-                resolved
-            };
-            Some((stored, i18n))
-        } else {
-            legacy_i18n_patch.map(|enable| {
-                let stored = if enable {
-                    cur_obj
-                        .get("language")
-                        .and_then(Value::as_str)
-                        .map(|raw| normalize_language(Some(raw), None))
-                        .filter(|language| language != "en")
-                        .unwrap_or_else(|| "zh-CN".to_string())
-                } else {
-                    "en".to_string()
-                };
-                (stored, enable)
-            })
-        };
-        let language_i18n = language_update.map(|(stored, i18n)| {
-            cur_obj.insert("language".to_string(), Value::String(stored));
-            i18n
-        });
+        if let Some(raw) = patch_obj.get("language").and_then(Value::as_str) {
+            cur_obj.insert(
+                "language".to_string(),
+                Value::String(normalize_language_preference(Some(raw))),
+            );
+        } else if cur_obj.contains_key("language") {
+            let preference =
+                normalize_language_preference(cur_obj.get("language").and_then(Value::as_str));
+            cur_obj.insert("language".to_string(), Value::String(preference));
+        }
 
-        if patch_obj.get("modules").and_then(|v| v.as_object()).is_some() || language_i18n.is_some() {
+        if let Some(raw) = patch_obj.get("appLanguage").and_then(Value::as_str) {
+            cur_obj.insert(
+                "appLanguage".to_string(),
+                Value::String(normalize_app_language(Some(raw))),
+            );
+        } else if cur_obj.contains_key("appLanguage") || had_legacy_i18n {
+            let app_language =
+                normalize_app_language(cur_obj.get("appLanguage").and_then(Value::as_str));
+            cur_obj.insert("appLanguage".to_string(), Value::String(app_language));
+        }
+        if patch_obj.get("modules").and_then(|v| v.as_object()).is_some() {
             let entry = cur_obj
                 .entry("modules".to_string())
                 .or_insert_with(|| Value::Object(Map::new()));
@@ -1179,9 +1191,9 @@ impl BundleController {
                 *entry = Value::Object(Map::new());
             }
             let mods_obj = entry.as_object_mut().unwrap();
+            mods_obj.remove("i18n");
             if let Some(mods_patch) = patch_obj.get("modules").and_then(|v| v.as_object()) {
                 let allowed = [
-                    "i18n",
                     "metrics",
                     "quota",
                     "sshRemote",
@@ -1196,12 +1208,12 @@ impl BundleController {
                     }
                 }
             }
-            if let Some(i18n) = language_i18n {
-                mods_obj.insert("i18n".to_string(), Value::Bool(i18n));
-            }
+            mods_obj.remove("i18n");
             // Enforce dropped legacy modules off
             mods_obj.insert("theme".to_string(), Value::Bool(false));
             mods_obj.insert("cdpAutoRelaunch".to_string(), Value::Bool(false));
+        } else if let Some(mods) = cur_obj.get_mut("modules").and_then(Value::as_object_mut) {
+            mods.remove("i18n");
         }
         if let Some(typo_patch) = patch_obj.get("typography").and_then(|v| v.as_object()) {
             let mut merged = parse_typography_config(cur_obj.get("typography"));
@@ -1281,13 +1293,10 @@ impl BundleController {
     pub fn rebuild_if_needed(&mut self) -> bool {
         let style_files = list_sorted_files(&self.styles_dir, ".css");
         let runtime_files = list_sorted_files(&self.runtime_dir, ".js");
-        let app_locale_files = list_sorted_files(&self.core_dir.join("locales").join("app"), ".json");
         let hud_locale_files = list_sorted_files(&self.core_dir.join("locales").join("hud"), ".json");
         let mut core_files = Vec::new();
         core_files.extend(style_files.iter().cloned());
-        core_files.extend(app_locale_files.iter().cloned());
         core_files.extend(hud_locale_files.iter().cloned());
-        core_files.push(self.core_dir.join("i18n.json"));
         core_files.extend(runtime_files.iter().cloned());
 
         let user_files = if self.cli.safe_mode {
@@ -1304,7 +1313,7 @@ impl BundleController {
 
         let core_sig: Vec<String> = core_files.iter().map(|p| get_file_mtime_sig(p)).collect();
         let user_sig: Vec<String> = user_files.iter().map(|p| get_file_mtime_sig(p)).collect();
-        let sig = format!(
+        let base_sig = format!(
             "{}|{}|safe:{}|cli:{}",
             core_sig.join("|"),
             user_sig.join("|"),
@@ -1312,8 +1321,36 @@ impl BundleController {
             self.cli.cli_channel.as_deref().unwrap_or("")
         );
 
-        if sig == self.cached_sig && !self.cached_inject_script.is_empty() {
-            return false;
+        let compute_app_sig = |app_lang: &str| -> String {
+            if app_lang == "off" {
+                return String::new();
+            }
+            let app_path = self
+                .core_dir
+                .join("locales")
+                .join("app")
+                .join(format!("{}.json", app_lang));
+            let mut value = get_file_mtime_sig(&app_path);
+            if app_lang == "zh-CN" {
+                value.push('|');
+                value.push_str(&get_file_mtime_sig(&self.core_dir.join("i18n.json")));
+            }
+            value
+        };
+
+        // Stage 1 pre-check: avoid opening/parsing user/config.json on idle 1s ticks,
+        // and never touch `core/locales/app/` when `appLanguage` is `"off"`.
+        if !self.cached_inject_script.is_empty() && !self.cached_sig.is_empty() {
+            let active_app = self.active_config.app_language.as_str();
+            let precheck_sig = format!(
+                "{}|app:{}|{}",
+                base_sig,
+                active_app,
+                compute_app_sig(active_app)
+            );
+            if precheck_sig == self.cached_sig {
+                return false;
+            }
         }
 
         let user_cfg = if self.cli.safe_mode {
@@ -1389,27 +1426,38 @@ impl BundleController {
                 .and_then(|v| v.as_bool())
                 .unwrap_or(def)
         };
-        let legacy_i18n_opt = raw_mods.and_then(|m| m.get("i18n")).and_then(|v| v.as_bool());
-        let language = normalize_language(
+        let language_preference = normalize_language_preference(
             user_cfg.get("language").and_then(Value::as_str),
-            legacy_i18n_opt,
+        );
+        let language = normalize_language(Some(&language_preference), None);
+        let app_language = normalize_app_language(
+            user_cfg.get("appLanguage").and_then(Value::as_str),
         );
 
         let app_locale_path = self
             .core_dir
             .join("locales")
             .join("app")
-            .join(format!("{}.json", language));
+            .join(format!("{}.json", app_language));
         let legacy_app_i18n_path = self.core_dir.join("i18n.json");
-        let has_i18n_files = (app_locale_path.is_file() || legacy_app_i18n_path.is_file())
+        let has_app_locale_file = app_language != "off"
+            && (app_locale_path.is_file()
+                || (app_language == "zh-CN" && legacy_app_i18n_path.is_file()));
+        let has_i18n_files = has_app_locale_file
             && self.runtime_dir.join("60-i18n-engine.js").is_file();
+        let sig = format!(
+            "{}|app:{}|{}",
+            base_sig,
+            app_language,
+            compute_app_sig(&app_language)
+        );
         let has_metrics_files = self.runtime_dir.join("50-telemetry-ui.js").is_file();
         let has_guards_file = self.runtime_dir.join("10-guards.js").is_file();
 
         let modules = ModulesConfig {
             // Codex skinning & auto host-killing are intentionally dropped in Rust Sidecar
             theme: false,
-            i18n: language != "en" && has_i18n_files,
+            i18n: has_i18n_files,
             metrics: has_metrics_files && bool_mod("metrics", true),
             quota: has_metrics_files && bool_mod("quota", true),
             ssh_remote: has_metrics_files && bool_mod("sshRemote", false),
@@ -1420,6 +1468,9 @@ impl BundleController {
             custom_js: bool_mod("customJs", true),
         };
 
+        if sig == self.cached_sig && !self.cached_inject_script.is_empty() {
+            return false;
+        }
         let typography = if self.cli.safe_mode {
             TypographyConfig::default()
         } else {
@@ -1512,20 +1563,24 @@ impl BundleController {
             String::new()
         };
 
+        let user_app_override = if !self.cli.safe_mode {
+            Some(read_json_safe(&self.user_dir.join("i18n.override.json")))
+        } else {
+            None
+        };
         let (merged_dict, skipped_keys) = if modules.i18n {
             let base_val = if app_locale_path.is_file() {
                 read_json_safe(&app_locale_path)
-            } else if language == "zh-CN" && legacy_app_i18n_path.is_file() {
+            } else if app_language == "zh-CN" && legacy_app_i18n_path.is_file() {
                 read_json_safe(&legacy_app_i18n_path)
             } else {
                 Value::Object(Map::new())
             };
-            let ov_val = if !self.cli.safe_mode {
-                Some(read_json_safe(&self.user_dir.join("i18n.override.json")))
-            } else {
-                None
-            };
-            load_i18n_dictionary_and_skips_for_locale(&base_val, ov_val.as_ref(), &language)
+            load_i18n_dictionary_and_skips_for_locale(
+                &base_val,
+                user_app_override.as_ref(),
+                &app_language,
+            )
         } else {
             (BTreeMap::new(), BTreeSet::new())
         };
@@ -1536,6 +1591,7 @@ impl BundleController {
             &self.user_dir,
             &language,
             self.cli.safe_mode,
+            user_app_override.as_ref(),
         );
 
         let custom_js = if !self.cli.safe_mode && modules.custom_js {
@@ -1555,6 +1611,8 @@ impl BundleController {
         let hud_json = serde_json::to_string(&hud_dict).unwrap_or_else(|_| "{}".to_string());
         let meta_json = serde_json::to_string(&json!({
             "language": language,
+            "languagePreference": language_preference,
+            "appLanguage": app_language,
             "telemetryCacheMode": telemetry_cache_mode,
             "telemetryPosition": telemetry_position,
             "modules": modules,
@@ -1568,6 +1626,8 @@ impl BundleController {
         let mut hasher = Sha256::new();
         hasher.update(enabled.to_string().as_bytes());
         hasher.update(language.as_bytes());
+        hasher.update(language_preference.as_bytes());
+        hasher.update(app_language.as_bytes());
         hasher.update(runtime_template.as_bytes());
         hasher.update(base_css.as_bytes());
         hasher.update(custom_css.as_bytes());
@@ -1609,6 +1669,8 @@ impl BundleController {
             "platform": platform_str,
             "enabled": enabled,
             "language": language,
+            "languagePreference": language_preference,
+            "appLanguage": app_language,
             "preset": "codex-pure-white",
             "telemetryCacheMode": telemetry_cache_mode,
             "telemetryPosition": telemetry_position,
@@ -1616,15 +1678,14 @@ impl BundleController {
             "customCss": custom_css,
             "themeVars": theme_vars,
             "hudI18n": hud_dict,
-            "i18nDict": merged_dict,
-            "i18nSkip": skip_vec,
             "modules": modules,
             "typography": typography,
             "quota": quota,
             "selectors": selectors,
             "userConfig": {
                 "enabled": enabled,
-                "language": language,
+                "language": language_preference,
+                "appLanguage": app_language,
                 "channel": channel,
                 "telemetryCacheMode": telemetry_cache_mode,
                 "telemetryPosition": telemetry_position,
@@ -1638,6 +1699,11 @@ impl BundleController {
             "customJs": custom_js,
         });
 
+        let mut boot_payload = boot_payload;
+        if modules.i18n {
+            boot_payload["i18nDict"] = json!(merged_dict);
+            boot_payload["i18nSkip"] = json!(skip_vec);
+        }
         let boot_json = serde_json::to_string(&boot_payload).unwrap_or_else(|_| "{}".to_string());
         let replacement = format!("}})({});", boot_json);
         let inject_script = runtime_template.replacen("})(__AG_BOOT_PAYLOAD__);", &replacement, 1);
@@ -1645,6 +1711,8 @@ impl BundleController {
         self.active_config = ActiveConfig {
             enabled,
             language,
+            language_preference,
+            app_language,
             channel,
             telemetry_cache_mode,
             telemetry_position,
@@ -1721,12 +1789,28 @@ mod tests {
             ("en_gb", "en"),
         ] {
             assert_eq!(normalize_language_with_fallback(Some(raw), Some(false), "en"), expected);
+            assert_eq!(normalize_language_preference(Some(raw)), expected);
         }
+        // Legacy modules.i18n=false must never override auto HUD language detection
         for raw in [Some("auto"), Some(" AuTo "), Some(""), Some("fr-FR"), None] {
+            assert_eq!(normalize_language_preference(raw), "auto");
             assert_eq!(normalize_language_with_fallback(raw, None, "zh_Hant_HK"), "zh-HK");
             assert_eq!(normalize_language_with_fallback(raw, Some(true), "ja-JP"), "ja");
-            assert_eq!(normalize_language_with_fallback(raw, Some(false), "ja-JP"), "en");
+            assert_eq!(normalize_language_with_fallback(raw, Some(false), "ja-JP"), "ja");
             assert_eq!(normalize_language_with_fallback(raw, None, "fr-FR"), "en");
+        }
+        // Host appLanguage only enables zh-CN / zh-HK / ja; everything else (including en/auto) normalizes to off
+        for (raw, expected) in [
+            (Some("zh_cn"), "zh-CN"),
+            (Some("zh-tw"), "zh-HK"),
+            (Some("ja_JP"), "ja"),
+            (Some("off"), "off"),
+            (Some("en"), "off"),
+            (Some("auto"), "off"),
+            (Some("fr-FR"), "off"),
+            (None, "off"),
+        ] {
+            assert_eq!(normalize_app_language(raw), expected, "{raw:?}");
         }
     }
 
@@ -2020,20 +2104,43 @@ mod tests {
         );
 
         let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        // Panel language switch alone keeps appLanguage="off" and omits i18nDict from boot payload
         ctrl.apply_user_config_patch(r#"{"language":"zh-CN"}"#)
-            .expect("zh-CN patch should succeed");
+            .expect("zh-CN panel patch should succeed");
         assert!(ctrl.rebuild_if_needed());
         assert_eq!(ctrl.active_config.language, "zh-CN");
-        assert!(ctrl.active_config.modules.i18n);
-        assert!(ctrl.cached_i18n_dict_json.contains("\"Settings\":\"设置\""));
+        assert_eq!(ctrl.active_config.language_preference, "zh-CN");
+        assert_eq!(ctrl.active_config.app_language, "off");
+        assert!(!ctrl.active_config.modules.i18n);
+        assert_eq!(ctrl.cached_i18n_dict_json, "{}");
+        assert!(!ctrl.cached_inject_script.contains("\"i18nDict\""));
+        // Idle rebuild hits stage-1 cache cleanly
+        assert!(!ctrl.rebuild_if_needed());
 
-        // Switch to zh-HK: loads zh-HK app dict + merges zh-HK HUD dict over en fallback
-        ctrl.apply_user_config_patch(r#"{"language":"zh-HK"}"#)
-            .expect("zh-HK patch should succeed");
+        // Panel language = en, Host appLanguage = zh-HK: completely decoupled!
+        ctrl.apply_user_config_patch(r#"{"language":"en","appLanguage":"zh-HK"}"#)
+            .expect("decoupled en/zh-HK patch should succeed");
         assert!(ctrl.rebuild_if_needed());
-        assert_eq!(ctrl.active_config.language, "zh-HK");
+        assert_eq!(ctrl.active_config.language, "en");
+        assert_eq!(ctrl.active_config.language_preference, "en");
+        assert_eq!(ctrl.active_config.app_language, "zh-HK");
         assert!(ctrl.active_config.modules.i18n);
         assert!(ctrl.cached_i18n_dict_json.contains("\"Settings\":\"設定\""));
+        assert!(ctrl.cached_inject_script.contains("\"i18nDict\""));
+        assert_eq!(
+            ctrl.cached_hud_i18n_map.get("status.ready").map(String::as_str),
+            Some("Status: Ready")
+        );
+
+        // Panel language = zh-HK, Host appLanguage = off: merges zh-HK HUD dict over en fallback, drops app dict
+        ctrl.apply_user_config_patch(r#"{"language":"zh-HK","appLanguage":"off"}"#)
+            .expect("zh-HK/off patch should succeed");
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, "zh-HK");
+        assert_eq!(ctrl.active_config.app_language, "off");
+        assert!(!ctrl.active_config.modules.i18n);
+        assert_eq!(ctrl.cached_i18n_dict_json, "{}");
+        assert!(!ctrl.cached_inject_script.contains("\"i18nDict\""));
         assert_eq!(
             ctrl.cached_hud_i18n_map.get("status.ready").map(String::as_str),
             Some("狀態：就緒")
@@ -2041,18 +2148,6 @@ mod tests {
         assert_eq!(
             ctrl.cached_hud_i18n_map.get("settings.title").map(String::as_str),
             Some("Status & Preferences")
-        );
-
-        // Switch to en: disables host i18n while keeping English HUD dict
-        ctrl.apply_user_config_patch(r#"{"language":"en"}"#)
-            .expect("en patch should succeed");
-        assert!(ctrl.rebuild_if_needed());
-        assert_eq!(ctrl.active_config.language, "en");
-        assert!(!ctrl.active_config.modules.i18n);
-        assert_eq!(ctrl.cached_i18n_dict_json, "{}");
-        assert_eq!(
-            ctrl.cached_hud_i18n_map.get("status.ready").map(String::as_str),
-            Some("Status: Ready")
         );
 
         let _ = fs::remove_dir_all(&tmp_root);
@@ -2067,6 +2162,7 @@ mod tests {
         fs::create_dir_all(&runtime_dir).unwrap();
         fs::create_dir_all(&app_dir).unwrap();
         fs::write(runtime_dir.join("60-i18n-engine.js"), "// i18n stub").unwrap();
+        fs::write(runtime_dir.join("90-tail.js"), "((b)=>{})(__AG_BOOT_PAYLOAD__);").unwrap();
         for language in ["zh-CN", "zh-HK", "ja"] {
             fs::write(app_dir.join(format!("{language}.json")), "{}").unwrap();
         }
@@ -2075,31 +2171,46 @@ mod tests {
         let system_language = detect_system_language();
         assert!(ctrl.rebuild_if_needed());
         assert_eq!(ctrl.active_config.language, system_language);
-        assert_eq!(ctrl.active_config.modules.i18n, system_language != "en");
-
-        fs::create_dir_all(ctrl.user_dir()).unwrap();
-        fs::write(&cfg_path, r#"{"language":"auto","modules":{"i18n":false}}"#).unwrap();
-        // Read a fresh config independently of file timestamps.
-        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
-        assert!(ctrl.rebuild_if_needed());
-        assert_eq!(ctrl.active_config.language, "en");
+        assert_eq!(ctrl.active_config.language_preference, "auto");
+        assert_eq!(ctrl.active_config.app_language, "off");
         assert!(!ctrl.active_config.modules.i18n);
 
-        for (patch, stored, active, i18n) in [
-            (r#"{"language":" AuTo "}"#, "auto", system_language, system_language != "en"),
-            (r#"{"language":"ja","modules":{"i18n":false}}"#, "ja", "ja", true),
-            (r#"{"modules":{"i18n":true}}"#, "ja", "ja", true),
-            (r#"{"modules":{"i18n":false}}"#, "en", "en", false),
-            (r#"{"modules":{"i18n":true}}"#, "zh-CN", "zh-CN", true),
-            (r#"{"language":"auto"}"#, "auto", system_language, system_language != "en"),
-            (r#"{"language":"en"}"#, "en", "en", false),
+        // Legacy upgrade config with modules.i18n=true & language=auto MUST keep panel auto and default host appLanguage=off
+        fs::create_dir_all(ctrl.user_dir()).unwrap();
+        fs::write(&cfg_path, r#"{"language":"auto","modules":{"i18n":true}}"#).unwrap();
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, system_language);
+        assert_eq!(ctrl.active_config.language_preference, "auto");
+        assert_eq!(ctrl.active_config.app_language, "off");
+        assert!(!ctrl.active_config.modules.i18n);
+
+        // Legacy modules.i18n=false must also be ignored
+        fs::write(&cfg_path, r#"{"language":"auto","modules":{"i18n":false}}"#).unwrap();
+        let mut ctrl = BundleController::new(tmp_root.clone(), CliArgs::default());
+        assert!(ctrl.rebuild_if_needed());
+        assert_eq!(ctrl.active_config.language, system_language);
+        assert_eq!(ctrl.active_config.app_language, "off");
+        assert!(!ctrl.active_config.modules.i18n);
+
+        for (patch, stored_lang, active_lang, stored_app, i18n) in [
+            (r#"{"language":" AuTo "}"#, "auto", system_language, "off", false),
+            (r#"{"language":"ja","modules":{"i18n":true}}"#, "ja", "ja", "off", false),
+            (r#"{"appLanguage":"zh-HK"}"#, "ja", "ja", "zh-HK", true),
+            (r#"{"language":"en"}"#, "en", "en", "zh-HK", true),
+            (r#"{"appLanguage":"off"}"#, "en", "en", "off", false),
+            (r#"{"language":"auto","appLanguage":"ja"}"#, "auto", system_language, "ja", true),
+            (r#"{"appLanguage":"en"}"#, "auto", system_language, "off", false),
         ] {
             ctrl.apply_user_config_patch(patch).unwrap();
             let saved = read_json_safe(&cfg_path);
-            assert_eq!(saved["language"], stored, "{patch}");
-            assert_eq!(saved["modules"]["i18n"], i18n, "{patch}");
+            assert_eq!(saved["language"], stored_lang, "{patch}");
+            assert_eq!(saved["appLanguage"], stored_app, "{patch}");
+            assert!(saved["modules"].get("i18n").is_none(), "persisted modules.i18n must be stripped: {patch}");
             assert!(ctrl.rebuild_if_needed());
-            assert_eq!(ctrl.active_config.language, active, "{patch}");
+            assert_eq!(ctrl.active_config.language, active_lang, "{patch}");
+            assert_eq!(ctrl.active_config.language_preference, stored_lang, "{patch}");
+            assert_eq!(ctrl.active_config.app_language, stored_app, "{patch}");
             assert_eq!(ctrl.active_config.modules.i18n, i18n, "{patch}");
         }
         fs::remove_dir_all(&tmp_root).unwrap();

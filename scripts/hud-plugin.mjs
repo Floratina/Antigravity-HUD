@@ -507,7 +507,9 @@ async function inspectLiveWindow() {
                 preset: document.documentElement ? document.documentElement.getAttribute('data-ag-preset') : null,
                 themeMode: document.documentElement ? document.documentElement.getAttribute('data-ag-theme-mode') : null,
                 pageType: document.documentElement ? document.documentElement.getAttribute('data-ag-page-type') : null,
-                locale: window.__ag_i18n_locale || window.__ag_hud_runtime_cfg?.language || null,
+                panelLanguage: window.__ag_hud_runtime_cfg?.language || null,
+                appLanguage: window.__ag_hud_runtime_cfg?.appLanguage || 'off',
+                appI18nEnabled: window.__AG_CODEX_CTX__?.modules?.i18n === true,
                 dictCount: window.__ag_i18n_dict ? Object.keys(window.__ag_i18n_dict).length : 0,
                 protoSafe: window.__ag_i18n_dict ? Object.getPrototypeOf(window.__ag_i18n_dict) === null : false,
                 modules: window.__AG_CODEX_CTX__ ? window.__AG_CODEX_CTX__.modules : null,
@@ -710,7 +712,7 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
   const devUser = path.join(ROOT_DIR, 'user');
   fs.mkdirSync(targetUser, { recursive: true });
 
-  const userFiles = ['config.json', 'custom.css', 'custom.js', 'i18n.override.json'];
+  const userFiles = ['config.json', 'custom.css', 'custom.js', 'i18n.override.json', 'hud-i18n.override.json'];
   const syncedFiles = [];
   for (const fname of userFiles) {
     const dest = path.join(targetUser, fname);
@@ -739,11 +741,14 @@ async function runInstall({ forceSyncUser = false, forceSyncConfig = false, skip
       const cfg = JSON.parse(stripUtf8Bom(fs.readFileSync(cfgPath, 'utf8')));
       if (typeof cfg.enabled !== 'boolean') cfg.enabled = true;
       delete cfg.telemetryLayout;
-      if (!cfg.modules || typeof cfg.modules !== 'object') cfg.modules = {};
-      if (typeof cfg.language !== 'string' || !['zh-CN', 'zh-HK', 'ja', 'en'].includes(cfg.language)) {
-        cfg.language = cfg.modules.i18n === false ? 'en' : 'zh-CN';
+      if (!cfg.modules || typeof cfg.modules !== 'object' || Array.isArray(cfg.modules)) cfg.modules = {};
+      if (typeof cfg.language !== 'string' || !['auto', 'zh-CN', 'zh-HK', 'ja', 'en'].includes(cfg.language)) {
+        cfg.language = 'auto';
       }
-      cfg.modules.i18n = cfg.language !== 'en';
+      if (typeof cfg.appLanguage !== 'string' || !['off', 'zh-CN', 'zh-HK', 'ja'].includes(cfg.appLanguage)) {
+        cfg.appLanguage = 'off';
+      }
+      delete cfg.modules.i18n;
       cfg.modules.theme = false;
       cfg.modules.cdpAutoRelaunch = false;
       fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
@@ -797,7 +802,7 @@ function runRetireLegacy() {
   if (fs.existsSync(path.join(LEGACY_TARGET_DIR, 'user'))) {
     const targetUser = path.join(PLUGIN_TARGET_DIR, 'user');
     fs.mkdirSync(targetUser, { recursive: true });
-    for (const fname of ['config.json', 'custom.css', 'custom.js', 'i18n.override.json']) {
+    for (const fname of ['config.json', 'custom.css', 'custom.js', 'i18n.override.json', 'hud-i18n.override.json']) {
       const s = path.join(LEGACY_TARGET_DIR, 'user', fname);
       const d = path.join(targetUser, fname);
       if (fs.existsSync(s) && !fs.existsSync(d)) {
@@ -980,7 +985,7 @@ function runPack({ skipBuild = false } = {}) {
   // 3. Default user config layer
   const stageUser = path.join(stageRoot, 'user');
   fs.mkdirSync(stageUser, { recursive: true });
-  for (const fname of ['config.json', 'custom.css', 'custom.js', 'i18n.override.json']) {
+  for (const fname of ['config.json', 'custom.css', 'custom.js', 'i18n.override.json', 'hud-i18n.override.json']) {
     const devSrc = path.join(ROOT_DIR, 'user', fname);
     if (fs.existsSync(devSrc)) {
       fs.copyFileSync(devSrc, path.join(stageUser, fname));

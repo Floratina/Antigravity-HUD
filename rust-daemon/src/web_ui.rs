@@ -57,6 +57,8 @@ pub struct HudLiveStatus {
     pub patch_version: String,
     pub enabled: bool,
     pub language: String,
+    pub language_preference: String,
+    pub app_language: String,
     pub cdp_connected: bool,
     pub attached_targets: usize,
     pub active_channel: String,
@@ -76,10 +78,12 @@ impl Default for HudLiveStatus {
             patch_version: BASE_VERSION.to_string(),
             enabled: true,
             language: language.to_string(),
+            language_preference: "auto".to_string(),
+            app_language: "off".to_string(),
             cdp_connected: false,
             attached_targets: 0,
             active_channel: "auto".to_string(),
-            i18n_enabled: language != "en",
+            i18n_enabled: false,
             metrics_enabled: true,
             hud_i18n: BTreeMap::new(),
             launcher: LauncherStatus {
@@ -1505,11 +1509,7 @@ const AUX_PANE_HTML: &str = r#"<!DOCTYPE html>
   refreshStatus();
   setInterval(function () {
     if (!document.hidden && !relaunching) {
-      if (window.__AG_AUX_INIT_STATUS__ && typeof window.__AG_AUX_INIT_STATUS__ === 'object') {
-    render(window.__AG_AUX_INIT_STATUS__);
-  }
-
-  refreshStatus();
+      refreshStatus();
     }
   }, 2200);
 })();
@@ -1544,13 +1544,25 @@ mod tests {
     #[test]
     fn test_aux_page_routes_include_current_status() {
         let state = Arc::new(Mutex::new(HudLiveStatus::default()));
+        {
+            let guard = state.lock().unwrap();
+            assert_eq!(guard.language_preference, "auto");
+            assert_eq!(guard.app_language, "off");
+            assert!(!guard.i18n_enabled);
+        }
         for (path, language) in [("/", "ja"), ("/index.html", "zh-HK")] {
             state.lock().unwrap().language = language.to_owned();
             let body = request(&state, "GET", path);
             let (_, init) = body.split_once("window.__AG_AUX_INIT_STATUS__=").unwrap();
             let payload: serde_json::Value = serde_json::from_str(init.split_once(";</script>").unwrap().0).unwrap();
             assert_eq!(payload["language"], language);
+            assert_eq!(payload["languagePreference"], "auto");
+            assert_eq!(payload["appLanguage"], "off");
+            assert_eq!(payload["i18nEnabled"], false);
         }
+        // Polling interval must not replay stale __AG_AUX_INIT_STATUS__
+        let (_, interval_part) = AUX_PANE_HTML.split_once("setInterval(").unwrap();
+        assert!(!interval_part.contains("__AG_AUX_INIT_STATUS__"));
     }
 
     #[test]

@@ -240,11 +240,11 @@
     sendThemeToAux();
     var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
     cfg.status.language = curLang;
-    cfg.status.i18nEnabled = curLang !== 'en';
+    cfg.status.i18nEnabled = false;
     var msg = Object.assign(
       {
         type: 'studio-aux-state',
-        status: Object.assign({}, cfg.status, { language: curLang, i18nEnabled: curLang !== 'en' }),
+        status: Object.assign({}, cfg.status, { language: curLang, appLanguage: 'off', i18nEnabled: false }),
         actions: {
           relaunchOutcome: cfg.relaunchOutcome,
           provisionOutcome: cfg.provisionOutcome
@@ -504,7 +504,7 @@
     getCaptureSpec: function () {
       var theme = window.StudioApp ? window.StudioApp.getTheme() : 'light';
       var curLang = window.StudioApp && window.StudioApp.getLanguage ? window.StudioApp.getLanguage() : 'zh-CN';
-      var liveStatus = Object.assign({}, cfg.status, { language: curLang, i18nEnabled: curLang !== 'en' });
+      var liveStatus = Object.assign({}, cfg.status, { language: curLang, appLanguage: 'off', i18nEnabled: false });
       var liveDisclosure = cfg.disclosureOpen;
       var liveToast = cfg.toast;
       try {

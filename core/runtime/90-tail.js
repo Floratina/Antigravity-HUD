@@ -48,7 +48,9 @@
     if (MODULES.theme === false) {
       document.documentElement.removeAttribute('data-ag-preset');
     }
-    if (MODULES.i18n && document.body) {
+    const activeAppLang =
+      typeof getActiveAppLanguage === 'function' ? getActiveAppLanguage() : 'off';
+    if (MODULES.i18n && activeAppLang !== 'off' && document.body) {
       if (typeof window.__ag_set_i18n_enabled === 'function') {
         if (!window.__ag_i18n_observer) {
           window.__ag_set_i18n_enabled(true);

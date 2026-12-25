@@ -96,24 +96,32 @@
     if (!patch || typeof patch !== 'object') return;
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
     const prevLang = getActiveHudLanguage();
+    const prevLangPref = getHudLanguagePreference();
+    const prevAppLang = getActiveAppLanguage();
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const prevMetrics = MODULES.metrics !== false;
     const prevQuotaMod = MODULES.quota !== false;
-    const prevI18n = MODULES.i18n !== false;
     let quotaChanged = false;
 
     if (typeof patch.language === 'string') {
-      const normLang = normalizeHudLanguage(patch.language);
-      cfg.language = normLang;
-      if (cfg.hudI18nLang !== normLang) {
+      const nextPref = normalizeHudLanguagePreference(patch.language);
+      const resolvedLang = normalizeHudLanguage(nextPref);
+      cfg.languagePreference = nextPref;
+      cfg.language = resolvedLang;
+      if (cfg.hudI18nLang !== resolvedLang) {
         cfg.hudI18n = null;
-        cfg.hudI18nLang = normLang;
+        cfg.hudI18nLang = resolvedLang;
       }
-      const shouldEnableI18n = normLang !== 'en';
+      patch = Object.assign({}, patch, { language: nextPref });
+    }
+    if (typeof patch.appLanguage === 'string') {
+      const normAppLang = normalizeAppLanguage(patch.appLanguage);
+      cfg.appLanguage = normAppLang;
+      const shouldEnableI18n = normAppLang !== 'off';
       MODULES.i18n = shouldEnableI18n;
       cfg.modules = Object.assign({}, cfg.modules || MODULES, { i18n: shouldEnableI18n });
-      patch = Object.assign({}, patch, { language: normLang });
+      patch = Object.assign({}, patch, { appLanguage: normAppLang });
     }
     if (typeof patch.telemetryCacheMode === 'string') {
       cfg.telemetryCacheMode = patch.telemetryCacheMode === 'step' ? 'step' : 'session';
@@ -122,15 +130,13 @@
       cfg.telemetryPosition = patch.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     }
     if (patch.modules && typeof patch.modules === 'object') {
-      cfg.modules = Object.assign({}, cfg.modules || MODULES, patch.modules);
-      Object.assign(MODULES, patch.modules);
-      if (typeof patch.language !== 'string' && typeof patch.modules.i18n === 'boolean') {
-        if (!patch.modules.i18n) {
-          cfg.language = 'en';
-        } else if (cfg.language === 'en') {
-          cfg.language = 'zh-CN';
-        }
+      const cleanMods = Object.assign({}, patch.modules);
+      delete cleanMods.i18n;
+      if (Object.keys(cleanMods).length > 0) {
+        cfg.modules = Object.assign({}, cfg.modules || MODULES, cleanMods);
+        Object.assign(MODULES, cleanMods);
       }
+      patch = Object.assign({}, patch, { modules: cleanMods });
     }
     if (patch.typography && typeof patch.typography === 'object') {
       const mergedTypo = normalizeHudTypography(Object.assign({}, getHudTypographyConfig(), patch.typography));
@@ -161,34 +167,30 @@
     }
 
     const nextLang = getActiveHudLanguage();
+    const nextLangPref = getHudLanguagePreference();
+    const nextAppLang = getActiveAppLanguage();
     const langChanged = nextLang !== prevLang;
+    const langPrefChanged = nextLangPref !== prevLangPref;
+    const appLangChanged = nextAppLang !== prevAppLang;
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
     const nextMetrics = MODULES.metrics !== false;
     const nextQuotaMod = MODULES.quota !== false;
-    const nextI18n = MODULES.i18n !== false;
 
     if (langChanged) {
       refreshHudPluginCardInPlace();
     }
     syncAllHudConfigControls();
 
-    if (langChanged && typeof window.__ag_set_i18n_locale === 'function') {
+    if (appLangChanged && typeof window.__ag_set_i18n_locale === 'function') {
       try {
-        window.__ag_set_i18n_locale(nextI18n ? nextLang : 'en');
-      } catch (e) {}
-    } else if (nextI18n !== prevI18n && typeof window.__ag_set_i18n_enabled === 'function') {
-      try {
-        if (!nextI18n) {
-          window.__ag_set_i18n_enabled(false);
-        } else if (typeof window.__ag_i18n_has_dict === 'function' && window.__ag_i18n_has_dict()) {
-          window.__ag_set_i18n_enabled(true);
-        }
+        window.__ag_set_i18n_locale(nextAppLang);
       } catch (e) {}
     }
 
     if (
       (langChanged ||
+        langPrefChanged ||
         nextCacheMode !== prevCacheMode ||
         nextPosition !== prevPosition ||
         nextMetrics !== prevMetrics ||
@@ -225,7 +227,26 @@
     const incomingSeq = Number(cfgUpdate.appliedSeq) || 0;
     const localSeq = Number(window.__ag_cfg_seq) || 0;
     if (incomingSeq > 0 && localSeq > 0 && incomingSeq < localSeq) {
-      // Ignore stale in-flight echo so rapid successive clicks never bounce back
+      // Opportunistically apply an in-flight host dictionary if it matches our desired appLanguage
+      // so rapid clicks after enabling localization do not drop the dictionary payload.
+      const desiredAppLang = getActiveAppLanguage();
+      const staleHasDict = Boolean(cfgUpdate.i18nDict && typeof cfgUpdate.i18nDict === 'object');
+      const staleHasSkip = Array.isArray(cfgUpdate.i18nSkip);
+      if (
+        desiredAppLang !== 'off' &&
+        MODULES.i18n !== false &&
+        staleHasDict &&
+        normalizeAppLanguage(cfgUpdate.appLanguage) === desiredAppLang &&
+        typeof window.__ag_set_i18n_locale === 'function'
+      ) {
+        try {
+          window.__ag_set_i18n_locale(
+            desiredAppLang,
+            cfgUpdate.i18nDict,
+            staleHasSkip ? cfgUpdate.i18nSkip : undefined
+          );
+        } catch (e) {}
+      }
       if (typeof cfgUpdate.version === 'string' && cfgUpdate.version) {
         window.__ag_patch_version = cfgUpdate.version;
       }
@@ -234,6 +255,8 @@
 
     const cfg = window.__ag_hud_runtime_cfg || (window.__ag_hud_runtime_cfg = {});
     const prevLang = getActiveHudLanguage();
+    const prevLangPref = getHudLanguagePreference();
+    const prevAppLang = getActiveAppLanguage();
     const prevHudI18nJson = cfg.hudI18n ? JSON.stringify(cfg.hudI18n) : '';
     const prevCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const prevPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
@@ -241,7 +264,6 @@
     const prevQuotaMod = MODULES.quota !== false;
     const prevI18n = MODULES.i18n !== false;
     const prevQuotaJson = JSON.stringify(getHudQuotaConfig());
-    const hadI18nDict = typeof window.__ag_i18n_has_dict === 'function' && window.__ag_i18n_has_dict();
 
     if (typeof cfgUpdate.language === 'string') {
       const normLang = normalizeHudLanguage(cfgUpdate.language);
@@ -250,6 +272,14 @@
         cfg.hudI18n = null;
         cfg.hudI18nLang = normLang;
       }
+    }
+    if (typeof cfgUpdate.languagePreference === 'string') {
+      cfg.languagePreference = normalizeHudLanguagePreference(cfgUpdate.languagePreference);
+    } else if (typeof cfgUpdate.language === 'string') {
+      cfg.languagePreference = normalizeHudLanguagePreference(cfgUpdate.language);
+    }
+    if (typeof cfgUpdate.appLanguage === 'string') {
+      cfg.appLanguage = normalizeAppLanguage(cfgUpdate.appLanguage);
     }
     if (cfgUpdate.hudI18n && typeof cfgUpdate.hudI18n === 'object') {
       cfg.hudI18n = cfgUpdate.hudI18n;
@@ -264,8 +294,8 @@
     if (cfgUpdate.modules && typeof cfgUpdate.modules === 'object') {
       Object.assign(MODULES, cfgUpdate.modules);
       cfg.modules = Object.assign({}, MODULES);
-    } else if (typeof cfgUpdate.language === 'string') {
-      MODULES.i18n = cfg.language !== 'en';
+    } else if (typeof cfgUpdate.appLanguage === 'string') {
+      MODULES.i18n = getActiveAppLanguage() !== 'off';
       cfg.modules = Object.assign({}, MODULES);
     }
     if (cfgUpdate.typography && typeof cfgUpdate.typography === 'object') {
@@ -295,7 +325,11 @@
     }
 
     const nextLang = getActiveHudLanguage();
+    const nextLangPref = getHudLanguagePreference();
+    const nextAppLang = getActiveAppLanguage();
     const langChanged = nextLang !== prevLang;
+    const langPrefChanged = nextLangPref !== prevLangPref;
+    const appLangChanged = nextAppLang !== prevAppLang;
     const hudI18nChanged = (cfg.hudI18n ? JSON.stringify(cfg.hudI18n) : '') !== prevHudI18nJson;
     const nextCacheMode = cfg.telemetryCacheMode === 'step' ? 'step' : 'session';
     const nextPosition = cfg.telemetryPosition === 'top-right' ? 'top-right' : 'bottom';
@@ -311,32 +345,38 @@
 
     const hasIncomingDict = Boolean(cfgUpdate.i18nDict && typeof cfgUpdate.i18nDict === 'object');
     const hasIncomingSkip = Array.isArray(cfgUpdate.i18nSkip);
+    const shouldRunHostI18n = nextI18n && nextAppLang !== 'off';
+    const loadedAppLocale =
+      typeof window.__ag_get_i18n_loaded_locale === 'function' ? window.__ag_get_i18n_loaded_locale() : '';
+
+    if (shouldRunHostI18n && !hasIncomingDict && loadedAppLocale !== nextAppLang) {
+      // Request full bundle re-injection from Sidecar so the missing host dictionary is restored cleanly
+      return false;
+    }
+
     if (typeof window.__ag_set_i18n_locale === 'function') {
-      if (langChanged || nextI18n !== prevI18n || hasIncomingDict || hasIncomingSkip) {
+      if (!shouldRunHostI18n) {
+        const curEngineLocale =
+          typeof window.__ag_get_i18n_locale === 'function' ? window.__ag_get_i18n_locale() : 'off';
+        if (prevI18n || prevAppLang !== 'off' || (curEngineLocale && curEngineLocale !== 'off')) {
+          try {
+            window.__ag_set_i18n_locale('off');
+          } catch (e) {}
+        }
+      } else if (appLangChanged || nextI18n !== prevI18n || hasIncomingDict || hasIncomingSkip) {
         try {
           window.__ag_set_i18n_locale(
-            nextI18n ? nextLang : 'en',
+            nextAppLang,
             hasIncomingDict ? cfgUpdate.i18nDict : undefined,
             hasIncomingSkip ? cfgUpdate.i18nSkip : undefined
           );
-        } catch (e) {}
-      }
-    } else if (typeof window.__ag_set_i18n_enabled === 'function') {
-      const incomingDict = hasIncomingDict && Object.keys(cfgUpdate.i18nDict).length > 0 ? cfgUpdate.i18nDict : null;
-      const incomingSkip = hasIncomingSkip ? cfgUpdate.i18nSkip : null;
-      if (nextI18n !== prevI18n) {
-        try {
-          window.__ag_set_i18n_enabled(nextI18n, incomingDict, incomingSkip);
-        } catch (e) {}
-      } else if (nextI18n && (incomingDict || incomingSkip) && (!hadI18nDict || !window.__ag_i18n_observer)) {
-        try {
-          window.__ag_set_i18n_enabled(true, incomingDict, incomingSkip);
         } catch (e) {}
       }
     }
 
     if (
       (langChanged ||
+        langPrefChanged ||
         hudI18nChanged ||
         nextCacheMode !== prevCacheMode ||
         nextPosition !== prevPosition ||
@@ -587,7 +627,8 @@
   function buildHudPluginCardInnerHtml() {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
-    const activeLang = getActiveHudLanguage();
+    const activeLangPref = getHudLanguagePreference();
+    const activeAppLang = getActiveAppLanguage();
     const typo = getHudTypographyConfig();
     const quota = getHudQuotaConfig();
     const db = quota.dailyBudget;
@@ -640,24 +681,63 @@
       escapeStatusHtml(hudT('settings.lang_name')) +
       '">' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (activeLang === 'zh-CN' ? ' is-active' : '') +
+      (activeLangPref === 'auto' ? ' is-active' : '') +
+      '" data-ag-cfg-key="language" data-ag-cfg-val="auto">' +
+      escapeStatusHtml(hudT('lang.opt_auto')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeLangPref === 'zh-CN' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="zh-CN">' +
       escapeStatusHtml(hudT('lang.opt_zh_cn')) +
       '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (activeLang === 'zh-HK' ? ' is-active' : '') +
+      (activeLangPref === 'zh-HK' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="zh-HK">' +
       escapeStatusHtml(hudT('lang.opt_zh_hk')) +
       '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (activeLang === 'ja' ? ' is-active' : '') +
+      (activeLangPref === 'ja' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="ja">' +
       escapeStatusHtml(hudT('lang.opt_ja')) +
       '</button>' +
       '<button type="button" class="ag-hud-seg-btn' +
-      (activeLang === 'en' ? ' is-active' : '') +
+      (activeLangPref === 'en' ? ' is-active' : '') +
       '" data-ag-cfg-key="language" data-ag-cfg-val="en">' +
       escapeStatusHtml(hudT('lang.opt_en')) +
+      '</button>' +
+      '</span>' +
+      '</div>' +
+      '<div class="ag-hud-row ag-hud-row-lang">' +
+      '<div class="ag-hud-row-text">' +
+      '<div class="ag-hud-row-name">' +
+      escapeStatusHtml(hudT('settings.app_lang_name')) +
+      '</div>' +
+      '<div class="ag-hud-row-desc">' +
+      escapeStatusHtml(hudT('settings.app_lang_desc')) +
+      '</div>' +
+      '</div>' +
+      '<span class="ag-hud-seg ag-hud-seg-lang" role="group" aria-label="' +
+      escapeStatusHtml(hudT('settings.app_lang_name')) +
+      '">' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeAppLang === 'off' ? ' is-active' : '') +
+      '" data-ag-cfg-key="appLanguage" data-ag-cfg-val="off">' +
+      escapeStatusHtml(hudT('lang.opt_off')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeAppLang === 'zh-CN' ? ' is-active' : '') +
+      '" data-ag-cfg-key="appLanguage" data-ag-cfg-val="zh-CN">' +
+      escapeStatusHtml(hudT('lang.opt_zh_cn')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeAppLang === 'zh-HK' ? ' is-active' : '') +
+      '" data-ag-cfg-key="appLanguage" data-ag-cfg-val="zh-HK">' +
+      escapeStatusHtml(hudT('lang.opt_zh_hk')) +
+      '</button>' +
+      '<button type="button" class="ag-hud-seg-btn' +
+      (activeAppLang === 'ja' ? ' is-active' : '') +
+      '" data-ag-cfg-key="appLanguage" data-ag-cfg-val="ja">' +
+      escapeStatusHtml(hudT('lang.opt_ja')) +
       '</button>' +
       '</span>' +
       '</div>' +
@@ -933,7 +1013,8 @@
   function syncAllHudConfigControls(specificRoot) {
     const cfg = window.__ag_hud_runtime_cfg || {};
     const mods = cfg.modules || MODULES;
-    const activeLang = getActiveHudLanguage();
+    const activeLangPref = getHudLanguagePreference();
+    const activeAppLang = getActiveAppLanguage();
     const typo = getHudTypographyConfig();
     const quota = getHudQuotaConfig();
     const quotaOn = mods.quota !== false;
@@ -949,7 +1030,14 @@
         const btn = segBtns[i];
         const key = btn.getAttribute('data-ag-cfg-key');
         const val = btn.getAttribute('data-ag-cfg-val');
-        const cur = key === 'language' ? activeLang : key ? cfg[key] : '';
+        const cur =
+          key === 'language'
+            ? activeLangPref
+            : key === 'appLanguage'
+            ? activeAppLang
+            : key
+            ? cfg[key]
+            : '';
         btn.classList.toggle('is-active', cur === val);
       }
       const modBtns = root.querySelectorAll('[data-ag-cfg-mod]');

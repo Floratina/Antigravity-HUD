@@ -257,7 +257,7 @@ function buildRealHudRuntimeJs(mode) {
   var IS_SWARM_PLUGIN_FRAME = ${mode === 'plugin-card' ? 'true' : 'false'};
   var MODULES = {
     theme: false,
-    i18n: true,
+    i18n: false,
     metrics: true,
     quota: true,
     sshRemote: false,
@@ -278,6 +278,8 @@ function buildRealHudRuntimeJs(mode) {
     version: '2.0.4',
     enabled: true,
     language: 'zh-CN',
+    languagePreference: 'auto',
+    appLanguage: 'off',
     hudI18nLang: 'zh-CN',
     hudI18n: null,
     telemetryCacheMode: 'session',
@@ -1017,7 +1019,7 @@ ${STUDIO_FONTS_HEAD_HTML}
         }
       }
 
-      var stageLang = state.language || (state.i18nOn === false ? 'en' : 'zh-CN');
+      var stageLang = state.language || 'zh-CN';
       document.documentElement.lang = stageLang;
       var mockPromptEl = document.querySelector('.composer-input-mock');
       if (mockPromptEl) {
@@ -1043,18 +1045,20 @@ ${STUDIO_FONTS_HEAD_HTML}
       }
 
       window.__ag_hud_runtime_cfg.language = stageLang;
+      window.__ag_hud_runtime_cfg.languagePreference = state.languagePreference || stageLang;
+      window.__ag_hud_runtime_cfg.appLanguage = state.appLanguage || 'off';
       window.__ag_hud_runtime_cfg.hudI18nLang = stageLang;
       window.__ag_hud_runtime_cfg.hudI18n = state.hudI18n || null;
       window.__ag_hud_runtime_cfg.telemetryCacheMode = state.cacheMode === 'step' ? 'step' : 'session';
       window.__ag_hud_runtime_cfg.telemetryPosition = posMode;
-      window.__ag_hud_runtime_cfg.modules.i18n = stageLang !== 'en';
+      window.__ag_hud_runtime_cfg.modules.i18n = window.__ag_hud_runtime_cfg.appLanguage !== 'off';
       window.__ag_hud_runtime_cfg.modules.metrics = true;
       window.__ag_hud_runtime_cfg.modules.quota = state.quotaOn !== false;
       window.__ag_hud_runtime_cfg.quota = Object.assign(
         { resetTimeFormat: 'countdown', dailyBudget: { enabled: false, mode: 'even', weights: [14, 14, 14, 14, 14, 15, 15] } },
         state.quotaConfig || {}
       );
-      E.MODULES.i18n = stageLang !== 'en';
+      E.MODULES.i18n = window.__ag_hud_runtime_cfg.appLanguage !== 'off';
       E.MODULES.metrics = true;
       E.MODULES.quota = state.quotaOn !== false;
       window.__ag_quota_payload = state.quotaPayload || null;
@@ -1395,9 +1399,11 @@ ${STUDIO_FONTS_HEAD_HTML}
     var stageLang = state.language || 'zh-CN';
     document.documentElement.lang = stageLang;
     window.__ag_hud_runtime_cfg.language = stageLang;
+    window.__ag_hud_runtime_cfg.languagePreference = state.languagePreference || stageLang;
+    window.__ag_hud_runtime_cfg.appLanguage = state.appLanguage || 'off';
     window.__ag_hud_runtime_cfg.hudI18nLang = stageLang;
     window.__ag_hud_runtime_cfg.hudI18n = state.hudI18n || null;
-    window.__ag_hud_runtime_cfg.modules.i18n = stageLang !== 'en';
+    window.__ag_hud_runtime_cfg.modules.i18n = window.__ag_hud_runtime_cfg.appLanguage !== 'off';
     var msgP = document.querySelector('#msg-frame .msg-body p');
     if (msgP) {
       msgP.textContent =
@@ -1562,7 +1568,7 @@ ${STUDIO_FONTS_HEAD_HTML}
     document.documentElement.setAttribute('data-ag-theme-mode', dark ? 'dark' : 'light');
     document.body.classList.toggle('dark', dark);
 
-    var stageLang = state.language || (state.modules && state.modules.i18n === false ? 'en' : 'zh-CN');
+    var stageLang = state.language || 'zh-CN';
     document.documentElement.lang = stageLang;
     var subEl = document.querySelector('.detail-sub');
     if (subEl) {
@@ -1576,12 +1582,15 @@ ${STUDIO_FONTS_HEAD_HTML}
           : '面向 Antigravity 桌面端的多语言界面本地化与原生融合实时 Token / 状态仪表盘';
     }
 
-    var mergedMods = Object.assign({}, E.MODULES, state.modules || {}, { i18n: stageLang !== 'en' });
+    var appLanguage = state.appLanguage || 'off';
+    var mergedMods = Object.assign({}, E.MODULES, state.modules || {}, { i18n: appLanguage !== 'off' });
     window.__ag_hud_runtime_cfg = {
       backend: state.backend || 'rust-sidecar',
       version: state.version || '2.0.4',
       enabled: true,
       language: stageLang,
+      languagePreference: state.languagePreference || stageLang,
+      appLanguage: appLanguage,
       hudI18nLang: stageLang,
       hudI18n: state.hudI18n || null,
       telemetryCacheMode: state.telemetryCacheMode === 'step' ? 'step' : 'session',
@@ -1667,7 +1676,9 @@ function buildAuxPreloadBridgeJs() {
     cdpConnected: false,
     attachedTargets: 0,
     activeChannel: 'stable',
-    i18nEnabled: true,
+    languagePreference: 'auto',
+    appLanguage: 'off',
+    i18nEnabled: false,
     metricsEnabled: true,
     launcher: {
       platform: 'win32',
@@ -1695,7 +1706,9 @@ function buildAuxPreloadBridgeJs() {
     if (!st || typeof st !== 'object') return st;
     var lk = (st.language === 'zh-HK' || st.language === 'ja' || st.language === 'en') ? st.language : 'zh-CN';
     st.language = lk;
-    st.i18nEnabled = lk !== 'en';
+    st.languagePreference = st.languagePreference || 'auto';
+    st.appLanguage = ['zh-CN', 'zh-HK', 'ja'].includes(st.appLanguage) ? st.appLanguage : 'off';
+    st.i18nEnabled = st.appLanguage !== 'off';
     st.hudI18n = resolveAuxHudI18n(lk, st.hudI18nOverride || null);
     return st;
   }

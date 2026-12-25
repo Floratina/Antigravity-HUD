@@ -215,8 +215,19 @@ test('60-i18n-engine honors i18nSkip, translates dynamic account/greeting/path v
   assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), 'モデル（現在：Claude）');
 
   sandbox.window.__ag_set_i18n_locale('en');
-  assert.equal(sandbox.window.__test_compute('3 files changed', null), null, 'English locale must return null');
-  assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), null, 'English attr must return null');
+  assert.equal(sandbox.window.__ag_get_i18n_locale(), 'off');
+  assert.equal(sandbox.window.__ag_get_i18n_loaded_locale(), '');
+  assert.equal(Object.keys(sandbox.window.__ag_i18n_dict).length, 0);
+  assert.equal(sandbox.window.__ag_i18n_skip.size, 0);
+  assert.equal(sandbox.window.__test_compute('3 files changed', null), null, 'Disabled locale must return null');
+  assert.equal(sandbox.window.__test_attr('Select model, current: Claude', null), null, 'Disabled attr must return null');
+
+  sandbox.window.__ag_set_i18n_locale('zh-HK', { Settings: '系統設定' }, ['Plan']);
+  assert.equal(sandbox.window.__ag_get_i18n_loaded_locale(), 'zh-HK');
+  sandbox.window.__ag_set_i18n_locale('off');
+  assert.equal(sandbox.window.__ag_get_i18n_locale(), 'off');
+  assert.equal(sandbox.window.__ag_get_i18n_loaded_locale(), '');
+  assert.equal(sandbox.window.__test_compute('Settings', null), null, 'Off locale must clear dictionary and return null');
 });
 
 test('Dev Studio server serves all live endpoints and round-trips multi-language app & HUD localization cleanly', async () => {
@@ -460,10 +471,20 @@ test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, ind
     part70 +
     '\nwindow.__test_buildCard = buildHudPluginCardInnerHtml;\n})(__BOOT__);';
 
+  const engineCalls = [];
+  let loadedEngineLocale = '';
+  win.__ag_set_i18n_locale = (loc, dict, skip) => {
+    engineCalls.push({ loc, hasDict: Boolean(dict), hasSkip: Array.isArray(skip) });
+    loadedEngineLocale = loc === 'off' ? '' : dict ? loc : loadedEngineLocale === loc ? loc : '';
+    return true;
+  };
+  win.__ag_get_i18n_locale = () => (loadedEngineLocale || 'off');
+  win.__ag_get_i18n_loaded_locale = () => loadedEngineLocale;
+
   const sandbox = {
     window: win,
     document: fakeDoc,
-    navigator: { platform: 'Win32' },
+    navigator: { platform: 'Win32', language: 'zh-CN', languages: ['zh-CN'] },
     performance: { now: () => 0 },
     setInterval: () => 1,
     clearInterval: () => {},
@@ -473,8 +494,11 @@ test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, ind
       backend: 'rust-sidecar',
       version: '2.0.0-test',
       enabled: true,
+      language: 'zh-CN',
+      languagePreference: 'auto',
+      appLanguage: 'off',
       typography: { enabled: false, replyFontSize: 15, uiFontSize: 14 },
-      modules: { i18n: true, metrics: true }
+      modules: { i18n: false, metrics: true }
     }
   };
   vm.runInNewContext(combined, sandbox);
@@ -538,27 +562,87 @@ test('00-head, 05-hud-i18n & 70-hud-settings-ui handle 4-language switching, ind
   assert.equal(win.__ag_hud_runtime_cfg.telemetryPosition, 'bottom');
   assert.equal(rerenderArg, true);
 
-  // Quota settings exist in plugin detail card (global settings), without removed family-group attribution toggle
+  // Settings card renders separate Panel Language (with Auto) and Interface Language (with Off) rows
+  assert.ok(html.includes('面板语言'));
+  assert.ok(html.includes('data-ag-cfg-key="language" data-ag-cfg-val="auto"'));
+  assert.ok(html.includes('自动'));
   assert.ok(html.includes('界面语言'));
+  assert.ok(html.includes('data-ag-cfg-key="appLanguage" data-ag-cfg-val="off"'));
+  assert.ok(html.includes('关闭'));
   assert.ok(html.includes('模型额度监控'));
   assert.ok(html.includes('周额度每日分配参考线'));
   assert.ok(!html.includes('估算账号在家人群组中的使用额度'));
   assert.ok(!html.includes('data-ag-quota-track-toggle'));
 
-  // 4-language switching updates HUD card strings & syncs MODULES.i18n
+  // Switching Panel Language updates HUD strings & languagePreference WITHOUT enabling host i18n
+  engineCalls.length = 0;
   win.__ag_update_hud_config({ language: 'zh-HK' });
   assert.equal(win.__ag_hud_runtime_cfg.language, 'zh-HK');
-  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, true);
-  assert.ok(win.__test_buildCard().includes('介面語言'));
+  assert.equal(win.__ag_hud_runtime_cfg.languagePreference, 'zh-HK');
+  assert.equal(win.__ag_hud_runtime_cfg.appLanguage, 'off');
+  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, false);
+  assert.equal(engineCalls.length, 0, 'Panel language change must not touch host i18n engine');
+  assert.ok(win.__test_buildCard().includes('面板語言'));
 
   win.__ag_update_hud_config({ language: 'ja' });
   assert.equal(win.__ag_hud_runtime_cfg.language, 'ja');
-  assert.ok(win.__test_buildCard().includes('表示言語'));
+  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, false);
+  assert.ok(win.__test_buildCard().includes('パネル言語'));
 
   win.__ag_update_hud_config({ language: 'en' });
   assert.equal(win.__ag_hud_runtime_cfg.language, 'en');
   assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, false);
+  assert.ok(win.__test_buildCard().includes('Panel Language'));
   assert.ok(win.__test_buildCard().includes('Interface Language'));
+
+  // Switching Panel Language back to Auto preserves languagePreference = 'auto'
+  win.__ag_update_hud_config({ language: 'auto' });
+  assert.equal(win.__ag_hud_runtime_cfg.languagePreference, 'auto');
+  assert.equal(win.__ag_hud_runtime_cfg.language, 'zh-CN');
+  assert.equal(sentPatches[sentPatches.length - 1].language, 'auto');
+
+  // Switching Interface Language (appLanguage) independently enables/disables host i18n without altering Panel Language
+  win.__ag_update_hud_config({ language: 'en' });
+  win.__ag_update_hud_config({ appLanguage: 'zh-HK' });
+  assert.equal(win.__ag_hud_runtime_cfg.language, 'en');
+  assert.equal(win.__ag_hud_runtime_cfg.appLanguage, 'zh-HK');
+  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, true);
+  assert.equal(engineCalls[engineCalls.length - 1].loc, 'zh-HK');
+
+  // Missing host dictionary on up-to-date runtime apply returns false to request full Sidecar re-injection
+  const seqAfterAppEnable = sentPatches[sentPatches.length - 1]._seq;
+  assert.equal(
+    win.__ag_apply_runtime_config({
+      appliedSeq: seqAfterAppEnable,
+      language: 'en',
+      languagePreference: 'en',
+      appLanguage: 'zh-HK',
+      modules: { i18n: true, metrics: true }
+    }),
+    false
+  );
+
+  // Receiving the dictionary succeeds and loads the locale
+  assert.equal(
+    win.__ag_apply_runtime_config({
+      appliedSeq: seqAfterAppEnable,
+      language: 'en',
+      languagePreference: 'en',
+      appLanguage: 'zh-HK',
+      modules: { i18n: true, metrics: true },
+      i18nDict: { Settings: '設定' },
+      i18nSkip: []
+    }),
+    true
+  );
+  assert.equal(loadedEngineLocale, 'zh-HK');
+
+  // Turning Interface Language back to off restores native UI while keeping Panel Language untouched
+  win.__ag_update_hud_config({ appLanguage: 'off' });
+  assert.equal(win.__ag_hud_runtime_cfg.language, 'en');
+  assert.equal(win.__ag_hud_runtime_cfg.appLanguage, 'off');
+  assert.equal(win.__ag_hud_runtime_cfg.modules.i18n, false);
+  assert.equal(loadedEngineLocale, '');
 
   // Teardown cleanly restores host DOM
   win.__ag_teardown_hud();
@@ -583,9 +667,12 @@ test('45-telemetry-renderer renders 2-col quota grid, Pro Argon full row, adapti
     sandbox
   );
 
-  // Quick preferences drawer in popover must NOT expose daily budget controls
-  const quickPrefsHtml = win.__test_buildPrefs();
+  // Quick preferences drawer in popover exposes Panel Language (with Auto) and omits host appLanguage & daily budget controls
+  const quickPrefsHtml = win.__test_buildPrefs({ language: 'zh-CN', languagePreference: 'auto', modules: { i18n: false } });
   assert.ok(!quickPrefsHtml.includes('周额度每日分配'));
+  assert.ok(quickPrefsHtml.includes('面板语言'));
+  assert.ok(quickPrefsHtml.includes('data-ag-cfg-key="language" data-ag-cfg-val="auto"'));
+  assert.ok(!quickPrefsHtml.includes('data-ag-cfg-key="appLanguage"'));
 
   const nowMs = Date.parse('2026-11-28T10:00:00Z');
   const wkReset = '2026-12-03T07:00:00Z';
