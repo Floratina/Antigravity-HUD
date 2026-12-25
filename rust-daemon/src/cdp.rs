@@ -1332,7 +1332,7 @@ mod tests {
         i18n_enabled: bool,
     ) -> BundleController {
         let mut b = BundleController::new(PathBuf::from("."), CliArgs::default());
-        b.cached_patch_version = "2.0.4-stable-test".to_string();
+        b.cached_patch_version = "2.0.5-stable-test".to_string();
         b.active_config.language = language.to_string();
         b.active_config.language_preference = language_preference.to_string();
         b.active_config.app_language = app_language.to_string();
